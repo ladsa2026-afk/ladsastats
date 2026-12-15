@@ -1020,6 +1020,10 @@ table.h2l td{border-top:0!important;border-bottom:0!important}
 .rres .rsh:first-child{padding-top:0}
 .rres .rbh{display:flex;justify-content:space-between;gap:6px}
 .rres .rbd{font-weight:400;color:#9a9290;flex:none}
+/* match overview: series map score */
+.mhd.mhs{align-items:center}
+.mhd.mhs .mm b{font-size:30px;font-weight:800;line-height:1.1;color:#9a9290}
+.mhd.mhs .mm b .W{color:#4fd06a}.mhd.mhs .mm b .L{color:#ff5a5f}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
 </style>
@@ -1885,7 +1889,7 @@ function renderMatch(id){
     if(mi!=='all'){const m=s.maps[mi],[p,q]=mapScore(m);
       sumBox=`<div class="msum"><div class="mhd"><div><b>${esc(s.A)}</b><span class="${wc(p,q)}">${p}</span></div><div class="mm"><small>Map</small><b>${esc(m.map)}</b></div><div><b>${esc(s.B)}</b><span class="${wc(q,p)}">${q}</span></div></div>
         <div class="kv"><span>Breakdown</span><span><span class="${wc(p,q)}">${p}</span> : <span class="${wc(q,p)}">${q}</span> &nbsp;(<span class="${m.st}">${m.a1}</span> : <span class="${opp(m.st)}">${m.b1}</span>) (<span class="${opp(m.st)}">${m.a2}</span> : <span class="${m.st}">${m.b2}</span>)${m.ao||m.bo?` (${m.ao} : ${m.bo})`:''}</span></div>`;
-    }else sumBox=`<div class="msum"><div class="mhd"><div><b>${esc(s.A)}</b><span class="${wc(x,y)}">${x}</span></div><div class="mm"><small>Maps</small><b>${shown.length}</b></div><div><b>${esc(s.B)}</b><span class="${wc(y,x)}">${y}</span></div></div>`;
+    }else sumBox=`<div class="msum"><div class="mhd mhs"><div><b>${esc(s.A)}</b></div><div class="mm"><small>Maps</small><b><span class="${wc(x,y)}">${x}</span> : <span class="${wc(y,x)}">${y}</span></b></div><div><b>${esc(s.B)}</b></div></div>`;
     const solo=shown.every(m=>(m.demo.ts||5)===1);
     sumBox+=`<div class="kv"><span>Team rating</span><span>${tr(TA)} : ${tr(TB)}</span></div>${solo?'':`<div class="kv"><span>First kills</span><span>${sumT(TA,'ok')} : ${sumT(TB,'ok')}</span></div><div class="kv"><span>Clutches won</span><span>${sumT(TA,'cw')} : ${sumT(TB,'cw')}</span></div>`}</div>`;
     const best=(f,fm)=>{let b=null,bv=-1e9;for(const z of all){const v=f(z);if(v>bv){bv=v;b=z}}return b&&bv>0?[b,fm(bv)]:null};
