@@ -787,7 +787,7 @@ tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 
 /* player picture upload */
 .pimgw{position:relative;line-height:0;cursor:pointer}
-.pimgw .av{display:block}
+.pimgw .av{display:grid!important;place-items:center;line-height:1!important}
 .pup{all:unset;box-sizing:border-box;position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 4px;font-size:12px;font-weight:700;line-height:1;color:#fff;background:rgb(0 0 0/.72);cursor:pointer;opacity:.85;transition:opacity .12s,background .12s}
 .pup svg{width:15px;height:15px}
 .pimgw:hover .pup,.pup:focus-visible{opacity:1;background:var(--ac)}
@@ -829,9 +829,6 @@ html.cloud .local-only,html.cloud:not(.is-admin) #fst{display:none!important}
 .clb{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:11px;color:#d6d0cd;background:#1f1d1d;padding:2px 6px 2px 2px}
 .trnb{margin-left:8px;vertical-align:4px}.trnf{display:flex;gap:6px;align-items:center;margin-bottom:4px}.trnf input{font-size:18px;font-weight:700;min-height:34px;width:240px}
 /* profile + admin pages */
-.meh{display:flex;align-items:center;gap:16px;padding:14px;margin-bottom:10px;background:linear-gradient(135deg,#3a1f20,#1c1b1b 60%);box-shadow:0 0 0 1px #000}
-.meh h2{margin:0;font-size:24px;color:#fff}.meh p{margin:4px 0 0;font-size:12px}
-.meav{position:relative;cursor:pointer;line-height:0}.meav span{position:absolute;left:0;right:0;bottom:0;padding:4px;font-size:11px;font-weight:700;line-height:1.2;text-align:center;color:#fff;background:rgb(0 0 0/.65);opacity:.85}.meav:hover span{opacity:1;background:var(--ac)}
 .mgr2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mgr2 .box{margin:0}
 .mef{display:flex;flex-direction:column;gap:8px;padding:10px 12px}.mef p{margin:0;font-size:13px}.mef label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#bdb5b2;width:auto}
 .mef .btns{display:flex;flex-wrap:wrap;gap:6px}.mef .fine{font-size:11px}
@@ -856,7 +853,8 @@ html.cloud #sbk{display:none!important}
   .srch{flex:1;min-width:0}.srch input,.srch input:focus{width:100%;font-size:16px;min-height:36px}
   .srch kbd{display:none}
   #gres{position:fixed;left:8px;right:8px;width:auto;top:50px}
-  #acct .acb span,#acct .acb em{display:none}
+  #acct .acb>span:not(.uav),#acct .acb em{display:none}
+  #acct .acb{padding:4px}#acct .acb .uav{width:30px!important;height:30px!important}
   .acl{padding:6px 6px}.acs{padding:7px 10px}
   .logo{display:none!important}.wrap>.cols{margin-top:10px}
   /* bottom tab bar */
@@ -957,6 +955,35 @@ html.cloud #sbk{display:none!important}
 html.pub .tup{display:none!important}
 .tln{display:inline-flex;align-items:center;gap:7px}
 @media(hover:none){.tlw .pdel{opacity:1}}
+
+/* av letters always centred */
+.av{display:inline-grid;place-items:center;line-height:1}
+/* favourite star: never the red "selected" box */
+button.fav,button.fav.on{background:none!important;border:0!important;box-shadow:none!important}
+button.fav.on{color:#e8b04a!important}button.fav:not(.on){color:#5a5353!important}button.fav:hover{color:#e8b04a!important}
+/* player header lines */
+.pnm{display:flex;align-items:center;justify-content:center;gap:4px}.pnm b{font-size:20px;color:#fff}
+.pteam{display:inline-flex;align-items:center;gap:6px;color:#bdb5b2;text-decoration:none;font-size:13px}.pteam:hover{color:#fff}.pteam .tl{width:18px;height:18px;font-size:10px}
+.clb{display:inline-flex;align-items:center;gap:6px;margin-top:2px;padding:3px 9px 3px 3px;background:#1a1818;box-shadow:0 0 0 1px #332e2e;font-size:12px;color:#ece8e6}
+.clb>span{display:flex;flex-direction:column;line-height:1.15;text-align:left}.clb small{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8d8582}
+/* match banner start time */
+.bbig.btime{font-size:58px!important;letter-spacing:-.01em;cursor:help;line-height:1}
+@media(max-width:760px){.bbig.btime{font-size:40px!important}}
+/* profile page */
+.meh{display:flex;align-items:center;gap:18px;padding:16px;margin-bottom:10px;background:linear-gradient(135deg,#3a1f20,#1c1b1b 60%);box-shadow:0 0 0 1px #000}
+.mepic{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none}
+.mepic .uav{width:88px;height:88px;border-radius:4px;box-shadow:0 0 0 2px rgb(255 255 255/.1)}
+.mepb{display:flex;gap:4px}.mepb button{font-size:11px;padding:3px 8px}
+.mei{min-width:0}.mei h2{margin:0;font-size:24px;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mei p{margin:3px 0 0;font-size:13px}
+.meplay{color:#d6d0cd!important}.meplay .pl{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.mepl{display:flex;align-items:center;gap:10px}.mepl>div{display:flex;flex-direction:column}.mepl b{color:#fff}
+.mgr2{align-items:start}
+.fvl{display:flex;flex-direction:column;gap:0}
+.fvi{display:grid;grid-template-columns:26px 1fr auto auto;align-items:center;gap:9px;padding:6px 0;border-top:1px solid #2a2626}.fvi:first-child{border-top:0}
+.fvi a{color:#ece8e6;text-decoration:none;font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fvi a:hover{color:#fff;text-decoration:underline}
+.fvi small{font-size:11px}.fvi .tl{width:26px;height:26px}
+.meout{margin-top:10px;text-align:right}
+@media(max-width:760px){.meh{flex-direction:column;align-items:flex-start}.mepic{flex-direction:row}}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
 </style>
@@ -1113,15 +1140,19 @@ function renderMe(){
   const pend=MYCLAIMS.filter(c=>c.status==='pending'),last=MYCLAIMS[0];
   const myP=ME.claimed_sid;
   const f=favs();
-  el.innerHTML=`<div class="meh">${`<div class="meav" data-act="myimg" title="Change picture">${uav(ME,96)}<span>Change</span></div>`}<div><h2>${esc(nameOf(ME))}</h2><span class="mu">@${esc(ME.username)}${isAdmin()?' · ':''}</span>${isAdmin()?'<em class="adb">Admin</em>':''}<p class="mu">Member since ${esc(fmtD(String(ME.created_at||'').slice(0,10)))}</p></div></div>
+  const nPend=pend.length;
+  el.innerHTML=`<div class="meh"><div class="mepic">${uav(ME,88)}<div class="mepb"><button type="button" class="sm" data-act="myimg">${ME.avatar?'Change picture':'Add picture'}</button>${ME.avatar?'<button type="button" class="sm" data-act="myimgx">Remove</button>':''}</div></div>
+      <div class="mei"><h2>${esc(nameOf(ME))}${isAdmin()?' <em class="adb">Admin</em>':''}</h2><p class="mu">@${esc(ME.username)}</p><p class="mu">Member since ${esc(fmtD(String(ME.created_at||'').slice(0,10)))}</p>
+      ${myP?`<p class="meplay">Plays as ${plink(myP,pName(myP,''))}</p>`:''}</div></div>
     <div class="mgr2">
-    <div class="box"><h2>Profile</h2><form class="mef" id="mef"><label>Display name<input name="n" maxlength="32" value="${esc(ME.display_name||'')}"></label><div class="btns"><button type="submit">Save</button>${ME.avatar?'<button type="button" data-act="myimgx">Remove picture</button>':''}</div></form></div>
-    <div class="box"><h2>Your player</h2><div class="mef">${myP?`<p>You are ${plink(myP,pName(myP,''))}.</p><p class="mu">Ask an admin if this is wrong.</p>`
-      :pend.length?`<p>Waiting for an admin to approve: <b>${esc(pName(pend[0].sid,''))}</b></p><div class="btns"><button type="button" data-act="claimx" data-id="${pend[0].id}">Cancel request</button></div>`
-      :`<p class="mu">Are you one of the players? Pick yourself and an admin will approve it.</p><label>Player<select id="clm"><option value="">Choose a player</option>${all.filter(([sid])=>!claimedBy(sid)).map(([sid,n])=>`<option value="${esc(sid)}">${esc(n)}</option>`).join('')}</select></label><div class="btns"><button type="button" data-act="claim">Claim player</button></div>${last&&last.status==='rejected'?`<p class="mu">Your last request (${esc(pName(last.sid,''))}) was turned down.</p>`:''}`}</div></div>
-    <div class="box"><h2>Favourites</h2><div class="mef">${(f.players||[]).length||(f.teams||[]).length?`<div class="fvl">${(f.players||[]).map(sid=>`<span>${av(sid,22,pName(sid,''))}${plink(sid,pName(sid,''))}${favBtn('players',sid)}</span>`).join('')}${(f.teams||[]).map(t=>`<span>${tLogo(t,'tl')}<a href="${tlink(t)}">${esc(t)}</a>${favBtn('teams',t)}</span>`).join('')}</div>`:'<p class="mu">Tap ★ on a player or team page to add favourites. They show first in the lists.</p>'}</div></div>
-    <div class="box"><h2>Password</h2><form class="mef" id="mepw"><label>New password<input name="p" type="password" minlength="6" maxlength="72" autocomplete="new-password" required></label><div class="btns"><button type="submit">Change password</button><button type="button" data-act="logout">Log out</button></div></form></div>
-    </div>`;
+    <div class="box"><h2>Profile</h2><form class="mef" id="mef"><label>Display name<input name="n" maxlength="32" value="${esc(ME.display_name||'')}" placeholder="${esc(ME.username)}"></label><p class="mu fine">Shown in the top bar and next to your player. Your username stays @${esc(ME.username)}.</p><div class="btns"><button type="submit">Save</button></div></form></div>
+    <div class="box"><h2>Your player</h2><div class="mef">${myP?`<div class="mepl">${av(myP,40,pName(myP,''))}<div><a href="#player/${esc(myP)}"><b>${esc(pName(myP,''))}</b></a><small class="mu">Linked to your account</small></div></div><p class="mu fine">Ask an admin if this is wrong.</p>`
+      :nPend?`<p>Waiting for an admin to approve <b>${esc(pName(pend[0].sid,''))}</b>.</p><div class="btns"><button type="button" data-act="claimx" data-id="${pend[0].id}">Cancel request</button></div>`
+      :`<p class="mu">Are you one of the players? Pick yourself and an admin will approve it.</p><label>Player<select id="clm"><option value="">Choose a player</option>${all.filter(([sid])=>!claimedBy(sid)).map(([sid,n])=>`<option value="${esc(sid)}">${esc(n)}</option>`).join('')}</select></label><div class="btns"><button type="button" data-act="claim">Claim player</button></div>${last&&last.status==='rejected'?`<p class="mu fine">Your last request (${esc(pName(last.sid,''))}) was turned down.</p>`:''}`}</div></div>
+    <div class="box"><h2>Favourites</h2><div class="mef">${(f.players||[]).length||(f.teams||[]).length?`<div class="fvl">${(f.players||[]).map(sid=>`<div class="fvi">${av(sid,26,pName(sid,''))}<a href="#player/${esc(sid)}">${esc(pName(sid,''))}</a><small class="mu">Player</small>${favBtn('players',sid)}</div>`).join('')}${(f.teams||[]).map(t=>`<div class="fvi">${tLogo(t,'tl')}<a href="${tlink(t)}">${esc(t)}</a><small class="mu">Team</small>${favBtn('teams',t)}</div>`).join('')}</div>`:'<p class="mu">Tap ★ on a player or team page to add favourites. They show first in the lists.</p>'}</div></div>
+    <div class="box"><h2>Password</h2><form class="mef" id="mepw"><label>New password<input name="p" type="password" minlength="6" maxlength="72" autocomplete="new-password" required></label><div class="btns"><button type="submit">Change password</button></div></form></div>
+    </div>
+    <div class="meout"><button type="button" data-act="logout">Log out</button></div>`;
 }
 /* ---- admin ---- */
 function renderAdmin(){
@@ -1774,9 +1805,14 @@ function renderMatch(id){
   /* banner */
   const logo=t=>tLogo(t,'blg',initials(t));
   const what=one?esc(s.maps[0].map):'Best of '+s.bo,big=s.time?esc(s.time):what;
+  /* end time: start + every map's length (from the demo), plus a short break between maps */
+  const mapSecs=m=>m.len||(m.demo?.rd?m.demo.rd.reduce((t,r)=>t+(r.d||0)+20,0):0);
+  const played=s.maps.reduce((t,m)=>t+mapSecs(m),0),breaks=Math.max(0,s.maps.length-1)*300;
+  let endTip='';if(s.time&&played){const [hh,mm]=s.time.split(':').map(Number),st=hh*60+mm,en=st+Math.round((played+breaks)/60),f=x=>`${String(Math.floor(x/60)%24).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`,dur=en-st;
+    endTip=`Started ${s.time}\nEnded about ${f(en)}${en>=1440?' (next day)':''}\nLength about ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m${s.maps.length>1?`\n${s.maps.length} maps, plus about 5 min between maps`:''}`}
   const head=`<div class="bnr" style="--ha:${hue(s.A)};--hb:${hue(s.B)}">
     <div class="bt"><a class="btl" href="${tlink(s.A)}">${logo(s.A)}<b>${esc(s.A)}</b></a><span class="${wc(top[0],top[1])}">${top[0]}</span></div>
-    <div class="bc"><div class="bbig">${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b>${l?`<a href="${esc(l)}" target="_blank" rel="noopener">Xplay match page</a>`:''}</div>
+    <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b>${l?`<a href="${esc(l)}" target="_blank" rel="noopener">Xplay match page</a>`:''}</div>
     <div class="bt"><a class="btl" href="${tlink(s.B)}">${logo(s.B)}<b>${esc(s.B)}</b></a><span class="${wc(top[1],top[0])}">${top[1]}</span></div>
     <div class="bact edit-only"><button type="button" class="sm" data-act="edit" data-id="${esc(s.id)}">Edit</button><button type="button" class="sm" data-act="del" data-id="${esc(s.id)}">Delete</button></div>
   </div>${s.notes?`<p class="bnote">${esc(s.notes)}</p>`:''}`;
@@ -2050,7 +2086,7 @@ function renderPlayer(sid){
   /* header */
   const side=k=>{const o2=G.reduce((t,g)=>{const z=roundMode()?roundStats(g.m,g.x,k):g.x[k];return z?sumO(t,z):t},zero());return rating(o2,eco)};
   const R=rating(o,eco),sw=swingPct(o);
-  const head=`<div class="ph2"><div class="pphoto"><div class="pimgw" data-act="pimg" data-id="${esc(sid)}" data-drop-img="${esc(sid)}" title="Click or drop an image to change the picture">${av(sid,150,nm)}<button type="button" class="pup" data-act="pimg" data-id="${esc(sid)}"><svg viewBox="0 0 20 20"><path d="M7 4l1.5-2h3L13 4h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2zm3 3.2a3.8 3.8 0 100 7.6 3.8 3.8 0 000-7.6z" fill="currentColor"/></svg>${p?.img?'Change picture':'Upload picture'}</button>${p?.img?`<button type="button" class="pdel" data-act="pimgx" data-id="${esc(sid)}" title="Remove picture" aria-label="Remove picture">×</button>`:''}</div><b>${esc(nm)} ${favBtn('players',sid)}</b><small>${team?`<a href="${tlink(team)}">${esc(team)}</a>`:''}${CLOUD&&claimedBy(sid)?`<span class="clb" title="This player’s account">${uav(claimedBy(sid),16)} ${esc(nameOf(claimedBy(sid)))}</span>`:''}</small></div>
+  const head=`<div class="ph2"><div class="pphoto"><div class="pimgw" data-act="pimg" data-id="${esc(sid)}" data-drop-img="${esc(sid)}" title="Click or drop an image to change the picture">${av(sid,150,nm)}<button type="button" class="pup" data-act="pimg" data-id="${esc(sid)}"><svg viewBox="0 0 20 20"><path d="M7 4l1.5-2h3L13 4h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2zm3 3.2a3.8 3.8 0 100 7.6 3.8 3.8 0 000-7.6z" fill="currentColor"/></svg>${p?.img?'Change picture':'Upload picture'}</button>${p?.img?`<button type="button" class="pdel" data-act="pimgx" data-id="${esc(sid)}" title="Remove picture" aria-label="Remove picture">×</button>`:''}</div><div class="pnm"><b>${esc(nm)}</b>${favBtn('players',sid)}</div>${team?`<a class="pteam" href="${tlink(team)}">${tLogo(team,'tl')}<span>${esc(team)}</span></a>`:''}${CLOUD&&claimedBy(sid)?`<span class="clb" title="This player has claimed this profile">${uav(claimedBy(sid),18)}<span><small>Account</small>@${esc(claimedBy(sid).username)}</span></span>`:''}<small></small></div>
     <div class="pstats"><div class="ptop"><span class="mu">${G.length} map${G.length===1?'':'s'}</span></div>${gauge(R,side('T'),side('CT'))}
     <div class="mts">${meter('Round swing',sw,v=>(v>0?'+':'')+v.toFixed(2)+'%',-5,5,1,-1)}${meter('DPR',o.r?(eco&&ecoOK(o)?o.ed:o.d)/o.r:null,v=>v.toFixed(2),0.4,0.9,0.62,0.72,1)}${meter('KAST',o.r?o.kast/o.r*100:null,v=>v.toFixed(1)+'%',50,90,75,65)}
       ${meter('Multi-kill',o.r?(o.nmk??0)/o.r/1.277:null,v=>v.toFixed(2),0.5,1.5,1.1,0.9)}${meter('ADR',o.r&&!o.nodmg?o.dmg/o.r:null,v=>v.toFixed(1),40,110,85,65)}${meter('KPR',o.r?(eco&&ecoOK(o)?o.ek:o.k)/o.r:null,v=>v.toFixed(2),0.4,1.0,0.75,0.6)}</div></div></div>`;
