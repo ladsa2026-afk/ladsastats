@@ -60,13 +60,11 @@ small{font-size:12px;color:var(--mu)}
     <div class="srch"><svg viewBox="0 0 16 16" class="sic"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6"/></svg><input id="gq" type="search" placeholder="Search players, teams, matches" autocomplete="off" aria-label="Search"><kbd>/</kbd><div id="gres" hidden></div></div></div>
   <nav id="nav">
     <a href="#results">Results</a>
-    <a href="#players">Players</a>
-    <a href="#leaders">Leaderboards</a>
+    <div class="dd" data-dd="stats"><button type="button" class="ddb" data-act="ddt" aria-haspopup="true">Stats<svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <div class="ddm"><a href="#players">Players</a><a href="#leaders">Leaderboards</a><a href="#teams">Teams</a></div></div>
     <a href="#h2h">Head-to-head</a>
-    <a href="#teams">Teams</a>
-    <a href="#import" class="edit-only">Import demos</a>
-    <a href="#files" class="edit-only">Match files</a>
-    <a href="#settings" class="edit-only">Settings</a>
+    <div class="dd edit-only" data-dd="manage"><button type="button" class="ddb" data-act="ddt" aria-haspopup="true">Manage<svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <div class="ddm"><a href="#import">Import demos</a><a href="#files">Import match files</a><a href="#settings">Settings</a><a href="#admin" class="cloud-only">Users and claims</a></div></div>
   </nav>
   <button id="fst" type="button" title="Save status"><i></i><span>Not saved to a file</span></button>
   <div id="acct" hidden></div>
@@ -686,7 +684,6 @@ tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 #nav{flex-wrap:nowrap;flex:0 1 auto}#nav a{padding:11px 10px;white-space:nowrap}
 .top .in{flex-wrap:nowrap;gap:12px}.srch input{width:210px}.srch input:focus{width:280px}
 #fst span{white-space:nowrap}
-@media(max-width:1300px){#fst span{display:none}}
 .lbr .av,.lb1 .av{flex:none}
 #gfil .fo .chip button:hover{color:#fff;background:none}
 #gfil .fo .opr button:hover{color:#fff;background:#332e2e}
@@ -984,6 +981,38 @@ button.fav.on{color:#e8b04a!important}button.fav:not(.on){color:#5a5353!importan
 .fvi small{font-size:11px}.fvi .tl{width:26px;height:26px}
 .meout{margin-top:10px;text-align:right}
 @media(max-width:760px){.meh{flex-direction:column;align-items:flex-start}.mepic{flex-direction:row}}
+/* top bar dropdowns (open on hover, or click/tap) */
+#nav{align-items:stretch}
+#nav .dd{position:relative;display:flex}
+#nav .ddb{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:11px 10px;color:inherit;font:inherit;white-space:nowrap}
+#nav .ddb svg{width:9px;height:6px;opacity:.7;transition:transform .15s}
+#nav .dd:hover .ddb,#nav .dd.open .ddb{color:#fff;background:#221f1f}
+#nav .dd:hover .ddb svg,#nav .dd.open .ddb svg{transform:rotate(180deg)}
+#nav .dd.cur .ddb{color:#fff;box-shadow:inset 0 -2px 0 var(--ac)}
+#nav .ddm{display:none;position:absolute;top:100%;left:0;min-width:190px;flex-direction:column;background:#141313;border:1px solid #3a3535;border-top:2px solid var(--ac);box-shadow:0 12px 28px rgb(0 0 0/.6);z-index:46;padding:4px 0}
+#nav .dd:hover .ddm,#nav .dd.open .ddm,#nav .dd:focus-within .ddm{display:flex}
+#nav .ddm a{padding:9px 14px!important;white-space:nowrap;border:0!important;box-shadow:none!important}
+#nav .ddm a:hover{background:#2a2626;color:#fff}
+#nav .ddm a[aria-current]{color:#fff;background:#221f1f;box-shadow:inset 3px 0 0 var(--ac)!important}
+html:not(.cloud) .cloud-only{display:none!important}
+html.pub #nav .dd.edit-only{display:none!important}
+/* save indicator */
+#fst.cst{display:inline-flex;align-items:center;gap:6px;align-self:center;height:26px;padding:0 10px;border-radius:13px;font-size:12px;line-height:1;background:#1a2a1d;color:#9fe0ad;border:1px solid #2c4a33;white-space:nowrap;cursor:default}
+#fst.cst i{display:none}
+#fst.cst::before{content:'';width:12px;height:12px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.3l2.6 2.5L10 3.4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.3l2.6 2.5L10 3.4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+#fst.cst.saving{background:#2a2517;color:#f0cf7a;border-color:#4a4127}
+#fst.cst.saving::before{-webkit-mask:none;mask:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;background:none;width:9px;height:9px;animation:spin .8s linear infinite}
+#fst.cst.err{background:#2e1a1b;color:#ff9a9d;border-color:#5a2b2d;cursor:pointer}
+#fst.cst.err::before{-webkit-mask:none;mask:none;content:'!';display:grid;place-items:center;font-weight:800;font-size:11px;background:none;color:currentColor}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:1300px){#fst.cst span{display:inline}}
+/* results: today / earlier */
+.rsec h2{display:flex;align-items:baseline;gap:10px;margin:14px 0 6px;font-size:18px;color:#fff;padding-bottom:6px;border-bottom:2px solid var(--ac)}
+.rsec:first-child h2{margin-top:2px}
+.rsec h2 small{font-size:12px;font-weight:400;color:#9a9290}
+.rsec .empty{padding:14px;margin:0 0 4px;background:#1c1b1b;text-align:left}
+/* head-to-head lists: no gaps */
+.h2l tr.gs td{border-top:0!important}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
 </style>
@@ -1034,7 +1063,7 @@ function applyRole(){
 /* ---- saving (admins only; the database refuses everyone else anyway) ---- */
 let SNAP={s:new Map(),p:new Map(),set:''},SAVEQ=null,SAVEST='ok';
 function snapAll(){SNAP.s=new Map(D.series.map(s=>[s.id,JSON.stringify(s)]));SNAP.p=new Map(Object.entries(PL.players).map(([k,v])=>[k,JSON.stringify(v)]));SNAP.set=JSON.stringify(D.settings||{})}
-function cloudStat(st){SAVEST=st;const b=$('#fst');if(!b||!CLOUD)return;b.className='cst '+st;b.querySelector('span').textContent=st==='saving'?'Saving…':st==='err'?'Not saved, retry':'Saved online'}
+function cloudStat(st){SAVEST=st;const b=$('#fst');if(!b||!CLOUD)return;b.className='cst '+st;b.title=st==='saving'?'Saving your changes to the database…':st==='err'?'Your last change didn’t save. Click to try again.':'Every change you make as admin is saved online for everyone straight away.';b.querySelector('span').textContent=st==='saving'?'Saving…':st==='err'?'Not saved, retry':'All changes saved'}
 function cloudSave(){if(!CLOUD||!isAdmin())return;cloudStat('saving');clearTimeout(SAVEQ);SAVEQ=setTimeout(cloudFlush,350)}
 async function cloudFlush(){
   const now=new Date().toISOString();
@@ -1220,7 +1249,7 @@ document.addEventListener('change',async e=>{
   if(error){toast('Couldn’t save');return}const p=PROF.get(id);if(p)Object.assign(p,patch);toast('Saved');
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden)closeDlg()});
-document.addEventListener('click',e=>{if(U.acm&&!e.target.closest('#acct')){U.acm=false;renderAcct()}if(e.target.id==='dlg')closeDlg()});
+document.addEventListener('click',e=>{if(!e.target.closest('#nav .dd'))$$('#nav .dd.open').forEach(x=>x.classList.remove('open'));if(U.acm&&!e.target.closest('#acct')){U.acm=false;renderAcct()}if(e.target.id==='dlg')closeDlg()});
 /* ---- demo reader on demand (online site loads it only when an admin imports demos) ---- */
 async function needParser(){
   if(document.getElementById('dp-src'))return;
@@ -1622,9 +1651,12 @@ function renderResults(){
   const l=gl().filter(s=>!q||[s.A,s.B,s.type,...s.maps.map(m=>m.map)].join(' ').toLowerCase().includes(q)).sort(byDate);
   if(!D.series.length){$('#r-list').innerHTML='<p class="empty">No matches yet. <a href="#import">Import your demos</a> to get started.</p>';return}
   if(!l.length){$('#r-list').innerHTML='<p class="empty">No matches fit these filters.</p>';return}
-  let h='',day='';
+  let h='',day='';const today=ymd(new Date()),nT=l.filter(s=>s.date===today).length;
+  h+=`<div class="rsec"><h2>Today <small>${esc(fmtDay(today))}</small></h2>${nT?'':'<p class="empty">No matches played today yet.</p>'}</div>`;
+  let earlier=false;
   for(const s of l){
-    if(s.date!==day){day=s.date;h+=`<div class="day">${esc(fmtDay(day))}</div>`}
+    if(s.date<today&&!earlier){earlier=true;h+=`<div class="rsec"><h2>Earlier results</h2></div>`}
+    if(s.date!==day){day=s.date;if(day!==today)h+=`<div class="day">${esc(fmtDay(day))}</div>`}
     const [x,y]=seriesScore(s),one=s.bo===1&&s.maps[0];
     const sc=one?mapScore(one):[x,y];
     const ts=[...new Set(s.maps.map(m=>m.demo?.ts).filter(t=>t&&t!==5))].map(t=>t+'v'+t).join(' ');
@@ -1880,7 +1912,7 @@ function renderMatch(id){
   let wa=0,wb=0,ot=0;const hr=[];
   for(const z of pair)for(const m of z.maps){const [p,q]=mapScore(m),ma=same(z.A,s.A)?p:q,mb=same(z.A,s.A)?q:p;if(ma>mb)wa++;else if(mb>ma)wb++;if(m.ao||m.bo)ot++;hr.push({z,m,ma,mb})}
   body+=`<div class="box"><h2><span>Head to head</span></h2><div class="h2s"><div>${esc(s.A)}</div><div><b>${wa}</b><small>Wins</small></div><div><b>${ot}</b><small>Overtimes</small></div><div><b>${wb}</b><small>Wins</small></div><div style="justify-content:flex-end">${esc(s.B)}</div></div>
-    <div class="scroll"><table class="h2l"><tbody>${hr.map(({z,m,ma,mb},i)=>{const gi=[...new Set(hr.slice(0,i+1).map(h=>h.z.id))].length-1,first=!i||hr[i-1].z.id!==z.id;return `<tr data-href="#match/${esc(z.id)}" style="cursor:pointer" class="${[gi%2?'g2':'g1',first&&i?'gs':'',z.id===s.id?'cur':''].join(' ')}"><td class="mu">${first?esc(dmy(z.date)):''}</td><td class="${ma>mb?'b':''}">${esc(s.A)}</td><td class="${mb>ma?'b':''}">${esc(s.B)}</td><td class="mu">${z.time?esc(z.time):'BO'+z.bo}${z.type?' '+esc(z.type):''}</td><td class="mu">${esc(m.map)}</td><td class="n"><span class="${wc(ma,mb)}">${ma}</span> - <span class="${wc(mb,ma)}">${mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
+    <div class="scroll"><table class="h2l"><tbody>${hr.map(({z,m,ma,mb},i)=>{const gi=[...new Set(hr.slice(0,i+1).map(h=>h.z.id))].length-1,first=!i||hr[i-1].z.id!==z.id;return `<tr data-href="#match/${esc(z.id)}" style="cursor:pointer" class="${[gi%2?'g2':'g1',z.id===s.id?'cur':''].join(' ')}"><td class="mu">${esc(dmy(z.date))}</td><td class="${ma>mb?'b':''}">${esc(s.A)}</td><td class="${mb>ma?'b':''}">${esc(s.B)}</td><td class="mu">${first?`${z.time?esc(z.time):'BO'+z.bo}${z.type?' '+esc(z.type):''}`:''}</td><td class="mu">${esc(m.map)}</td><td class="n"><span class="${wc(ma,mb)}">${ma}</span> - <span class="${wc(mb,ma)}">${mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
   /* page tabs: Overview / Performance / Economy */
   const pg=U.mpage||'overview',anyDemo=s.maps.some(m=>m.demo);
   const ptabs=`<div class="tabs mpt">${[['overview','Overview'],['perf','Performance'],['eco','Economy']].map(([k,l])=>`<button type="button" data-act="mpage" data-v="${k}" class="${pg===k?'on':''}"${k!=='overview'&&!anyDemo?' disabled title="Needs a demo"':''}>${l}</button>`).join('')}</div>`;
@@ -2217,10 +2249,11 @@ function renderH2H(){
   /* players */
   const keepT=name=>(s,m,p)=>same(p.g==='a'?s.A:s.B,name);
   const pa=pAgg(list,U.side,keepT(a)),pb=pAgg(list,U.side,keepT(b));
-  const players=pa.length||pb.length?`<div class="box"><h2>Players <span class="ctl"><span class="tg">${[['all','Both'],['T','Terrorist'],['CT','Counter-Terrorist']].map(([v,t])=>`<button type="button" data-act="side" data-v="${v}" class="${U.side===v?'on':''}">${t}</button>`).join('')}</span></span></h2><div class="h2p"><div><h3>${esc(a)}</h3>${scoreboard(pa,false,'Player',true)}</div><div><h3>${esc(b)}</h3>${scoreboard(pb,false,'Player',true)}</div></div></div>`:'';
+  const solo=MP.length&&MP.every(z=>(z.m.demo?.ts||z.m.demo?.players.length/2)<=1);
+  const players=!solo&&(pa.length||pb.length)?`<div class="box"><h2>Players <span class="ctl"><span class="tg">${[['all','Both'],['T','Terrorist'],['CT','Counter-Terrorist']].map(([v,t])=>`<button type="button" data-act="side" data-v="${v}" class="${U.side===v?'on':''}">${t}</button>`).join('')}</span></span></h2><div class="h2p"><div><h3>${esc(a)}</h3>${scoreboard(pa,false,'Player',true)}</div><div><h3>${esc(b)}</h3>${scoreboard(pb,false,'Player',true)}</div></div></div>`:'';
   /* history grouped by series */
   const hist=`<div class="box"><h2>History <small>${list.length} series</small></h2><div class="scroll"><table class="h2l"><tbody>${MP.map((z,i)=>{const first=!i||MP[i-1].s.id!==z.s.id,gi=[...new Set(MP.slice(0,i+1).map(h=>h.s.id))].length-1;
-    return `<tr data-href="#match/${esc(z.s.id)}" data-tab="${z.s.maps.indexOf(z.m)}" style="cursor:pointer" class="${[gi%2?'g2':'g1',first&&i?'gs':''].join(' ')}"><td class="mu">${first?esc(dmy(z.s.date)):''}</td><td class="${z.ma>z.mb?'b':''}">${esc(a)}</td><td class="${z.mb>z.ma?'b':''}">${esc(b)}</td><td class="mu">${first?`${z.s.time?esc(z.s.time):'BO'+z.s.bo} ${esc(EVN[evOf(z.s)])}`:''}</td><td class="mu">${esc(z.m.map)}</td><td class="n"><span class="${wc(z.ma,z.mb)}">${z.ma}</span> - <span class="${wc(z.mb,z.ma)}">${z.mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
+    return `<tr data-href="#match/${esc(z.s.id)}" data-tab="${z.s.maps.indexOf(z.m)}" style="cursor:pointer" class="${gi%2?'g2':'g1'}"><td class="mu">${esc(dmy(z.s.date))}</td><td class="${z.ma>z.mb?'b':''}">${esc(a)}</td><td class="${z.mb>z.ma?'b':''}">${esc(b)}</td><td class="mu">${first?`${z.s.time?esc(z.s.time):'BO'+z.s.bo} ${esc(EVN[evOf(z.s)])}`:''}</td><td class="mu">${esc(z.m.map)}</td><td class="n"><span class="${wc(z.ma,z.mb)}">${z.ma}</span> - <span class="${wc(z.mb,z.ma)}">${z.mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
   el.innerHTML=ban+tiles+`<div class="h2g">${cmp}${maps}</div>`+players+hist;
 }
 const tlink=t=>`#team/${encodeURIComponent(t)}`;
@@ -2535,6 +2568,7 @@ document.addEventListener('click',e=>{
   if(a==='swap'){U.sel=[U.sel[1],U.sel[0]];saveUI();render()}
   if(RO()&&['pimg','pimgx','pname','edit','del','addtype','rmtype','bkdir','bkoff','choose','open','wipe','isave','impj','iclear','rmf','mgone','exp','rec','publish'].includes(a))return;
   if(a==='publish'){publishSite();return}
+  if(a==='ddt'){const d=b.closest('.dd');const o=!d.classList.contains('open');$$('#nav .dd.open').forEach(x=>x.classList.remove('open'));d.classList.toggle('open',o);return}
   if(a==='drawer'){document.body.classList.toggle('dopen');return}
   if(a==='timg'){const t=b.dataset.v;pickFile('image/*').then(async([f])=>{if(!f)return;try{const url=await smallImage(f,256);D.settings.timg={...(D.settings.timg||{}),[t.trim().toLowerCase()]:url};commit();render();toast('Team picture saved')}catch(x){toast('Couldn’t read that image')}});return}
   if(a==='timgx'){const t=b.dataset.v,k=t.trim().toLowerCase(),old=(D.settings.timg||{})[k];if(D.settings.timg)delete D.settings.timg[k];commit();render();toast('Team picture removed',()=>{D.settings.timg={...(D.settings.timg||{}),[k]:old};commit();render()});return}
@@ -2784,6 +2818,9 @@ function route(){
   for(const x of VIEWS)if(x!=='files')$('#v-'+x).hidden=x!==(v==='files'?'import':v);
   const navv=v==='match'?'results':v==='player'?'players':v==='team'?'teams':v;
   for(const a of $$('#nav a, .lnav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+navv);
+  for(const d of $$('#nav .dd'))d.classList.toggle('cur',!!d.querySelector('a[aria-current]'));
+  for(const d of $$('#nav .dd.open'))d.classList.remove('open');
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#nav .dd'))document.activeElement.blur();
   for(const a of $$('#mnav a'))a.classList.toggle('on',a.dataset.m===navv||(navv==='team'||navv==='teams')&&false);
 
   render();scrollTo(0,0);
