@@ -1115,16 +1115,14 @@ button.dang+.pv{margin-right:auto;margin-left:10px}
 .mhead,.mrow{grid-template-columns:16px 22px minmax(100px,150px) 124px 80px minmax(0,1fr) auto}
 .msch b{max-width:52px}
 @media(max-width:760px){.mhead,.mrow{grid-template-columns:14px 18px minmax(0,1fr) auto}}
-/* match info box */
-.minfo .mib{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
-.minfo .mib p{margin:0;padding-left:14px;position:relative;color:#d6d0cd;font-size:13.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
-.minfo .mib p::before{content:'';position:absolute;left:2px;top:.6em;width:5px;height:5px;background:var(--ac)}
+/* match information box (like HLTV) */
+.minfo{margin:0 0 12px}
+.minfo h3{margin:0 0 6px;font-size:16px;font-weight:700;color:#fff}
+.minfo .mib{background:#1f1d1d;box-shadow:0 0 0 1px #2f2b2b;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.minfo .mib p{margin:0;color:#d6d0cd;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}
 .minfo .mib p a{color:#fff}
-.watch{display:flex;align-items:center;gap:10px;margin-top:4px;padding:9px 12px;background:#2a2626;color:#fff!important;text-decoration:none;border-left:3px solid var(--ac);align-self:flex-start;max-width:100%}
-.watch:hover{background:#3a3434}
-.watch svg{width:16px;height:16px;flex:none;color:var(--ac)}
-.watch span{font-weight:700;white-space:nowrap}
-.watch small{color:#9a9290;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.minfo .xpl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;word-break:break-all;color:#fff;font-size:13.5px;line-height:1.45;text-decoration:underline;text-underline-offset:3px}
+.minfo .xpl:hover{color:var(--ac)}
 #af textarea{width:100%;min-height:72px;resize:vertical;font:inherit}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
@@ -1961,7 +1959,7 @@ function renderMatch(id){
   /* info box: your own text plus the Xplay link, only when there is something to show */
   const lk=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>{const v=safeUrl(u.replace(/&amp;/g,'&'));return v?`<a href="${esc(v)}" target="_blank" rel="noopener">${u}</a>`:u});
   const lines=String(s.notes||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
-  const info=lines.length||l?`<div class="box minfo"><h2>Info</h2><div class="mib">${lines.map(x=>`<p>${lk(x.replace(/^[*•-]\s*/,''))}</p>`).join('')}${l?`<a class="watch" href="${esc(l)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg><span>Watch on Xplay</span><small>${esc(l.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'').slice(0,60))}</small></a>`:''}</div></div>`:'';
+  const info=lines.length||l?`<div class="minfo"><h3>Information</h3><div class="mib">${lines.map(x=>`<p>${lk(x)}</p>`).join('')}${l?`<a class="xpl" href="${esc(l)}" target="_blank" rel="noopener" title="${esc(l)}">${esc(l)}</a>`:''}</div></div>`:'';
   /* players of the shown maps */
   const shown=(mi==='all'?s.maps:[s.maps[mi]]).filter(m=>m&&m.demo);
   const team=g=>{const M=new Map();for(const m of shown)for(const p of m.demo.players){if(p.g!==g)continue;const z=M.get(p.sid)||{sid:p.sid,name:p.name,lastName:p.name,o:zero(),wk:{}};sumO(z.o,p[sk]);for(const w in p.wk||{}){const q=z.wk[w]||(z.wk[w]={k:0});q.k+=p.wk[w].k}M.set(p.sid,z)}
