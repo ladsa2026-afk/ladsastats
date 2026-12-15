@@ -1115,6 +1115,17 @@ button.dang+.pv{margin-right:auto;margin-left:10px}
 .mhead,.mrow{grid-template-columns:16px 22px minmax(100px,150px) 124px 80px minmax(0,1fr) auto}
 .msch b{max-width:52px}
 @media(max-width:760px){.mhead,.mrow{grid-template-columns:14px 18px minmax(0,1fr) auto}}
+/* match info box */
+.minfo .mib{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.minfo .mib p{margin:0;padding-left:14px;position:relative;color:#d6d0cd;font-size:13.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.minfo .mib p::before{content:'';position:absolute;left:2px;top:.6em;width:5px;height:5px;background:var(--ac)}
+.minfo .mib p a{color:#fff}
+.watch{display:flex;align-items:center;gap:10px;margin-top:4px;padding:9px 12px;background:#2a2626;color:#fff!important;text-decoration:none;border-left:3px solid var(--ac);align-self:flex-start;max-width:100%}
+.watch:hover{background:#3a3434}
+.watch svg{width:16px;height:16px;flex:none;color:var(--ac)}
+.watch span{font-weight:700;white-space:nowrap}
+.watch small{color:#9a9290;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#af textarea{width:100%;min-height:72px;resize:vertical;font:inherit}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
 </style>
@@ -1943,10 +1954,14 @@ function renderMatch(id){
     endTip=`Started ${s.time}\nEnded about ${f(en)}${en>=1440?' (next day)':''}\nLength about ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m${s.maps.length>1?`\n${s.maps.length} maps, plus about 5 min between maps`:''}`}
   const head=`<div class="bnr" style="--ha:${hue(s.A)};--hb:${hue(s.B)}">
     <div class="bt"><a class="btl" href="${tlink(s.A)}">${logo(s.A)}<b>${esc(s.A)}</b></a><span class="${wc(top[0],top[1])}">${top[0]}</span></div>
-    <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b>${l?`<a href="${esc(l)}" target="_blank" rel="noopener">Xplay match page</a>`:''}</div>
+    <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b></div>
     <div class="bt"><a class="btl" href="${tlink(s.B)}">${logo(s.B)}<b>${esc(s.B)}</b></a><span class="${wc(top[1],top[0])}">${top[1]}</span></div>
     <div class="bact edit-only"><button type="button" class="sm" data-act="edit" data-id="${esc(s.id)}">Edit maps and details</button><button type="button" class="sm" data-act="del" data-id="${esc(s.id)}">Delete</button></div>
-  </div>${s.notes?`<p class="bnote">${esc(s.notes)}</p>`:''}`;
+  </div>`;
+  /* info box: your own text plus the Xplay link, only when there is something to show */
+  const lk=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>{const v=safeUrl(u.replace(/&amp;/g,'&'));return v?`<a href="${esc(v)}" target="_blank" rel="noopener">${u}</a>`:u});
+  const lines=String(s.notes||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
+  const info=lines.length||l?`<div class="box minfo"><h2>Info</h2><div class="mib">${lines.map(x=>`<p>${lk(x.replace(/^[*•-]\s*/,''))}</p>`).join('')}${l?`<a class="watch" href="${esc(l)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg><span>Watch on Xplay</span><small>${esc(l.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'').slice(0,60))}</small></a>`:''}</div></div>`:'';
   /* players of the shown maps */
   const shown=(mi==='all'?s.maps:[s.maps[mi]]).filter(m=>m&&m.demo);
   const team=g=>{const M=new Map();for(const m of shown)for(const p of m.demo.players){if(p.g!==g)continue;const z=M.get(p.sid)||{sid:p.sid,name:p.name,lastName:p.name,o:zero(),wk:{}};sumO(z.o,p[sk]);for(const w in p.wk||{}){const q=z.wk[w]||(z.wk[w]={k:0});q.k+=p.wk[w].k}M.set(p.sid,z)}
@@ -2020,7 +2035,7 @@ function renderMatch(id){
     const m=s.maps[mj];
     body=mapCards(s,mj)+(pg==='perf'?perfView(s,m):ecoView(s,m));
   }
-  el.innerHTML=head+ptabs+body;
+  el.innerHTML=head+(pg==='overview'?info:'')+ptabs+body;
 }
 
 function renderPlayers(){
@@ -2666,7 +2681,7 @@ $('#imp').addEventListener('input',e=>{const t=e.target;
 
 /* ================= edit a match ================= */
 let draft=null,editing=null,ED={pend:[],undo:null};
-function startEdit(id){const s=D.series.find(x=>x.id===id);if(!s)return;editing=id;draft=JSON.parse(JSON.stringify(s));draft.moves=[];draft.newp=[];ED={pend:[],undo:null,more:!!(s.link||s.notes||s.event)};go('add')}
+function startEdit(id){const s=D.series.find(x=>x.id===id);if(!s)return;editing=id;draft=JSON.parse(JSON.stringify(s));draft.moves=[];draft.newp=[];ED={pend:[],undo:null,more:!!s.event};go('add')}
 function flipMap(m){
   const fp=x=>x==='a'?'b':x==='b'?'a':x;
   [m.a1,m.b1]=[m.b1,m.a1];[m.a2,m.b2]=[m.b2,m.a2];[m.ao,m.bo]=[m.bo,m.ao];m.st=opp(m.st);m.p1=fp(m.p1);m.p2=fp(m.p2);
@@ -2698,9 +2713,9 @@ function renderAdd(){
     <div><label class="l" for="a-time">Start time</label><input id="a-time" type="time" data-h="time" value="${esc(d.time||'')}"></div>
     <div><span class="l">Format</span><div class="seg" role="radiogroup">${BOS.map(([v,t])=>`<label><input type="radio" name="bo" value="${v}" data-h="bo"${d.bo==v?' checked':''}>${t}</label>`).join('')}</div></div>
     <div><label class="l" for="a-type">Match type</label><select id="a-type" data-h="type"><option value="">No type</option>${ty.map(t=>`<option${t===d.type?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
-    ${ED.more?`<div><label class="l" for="a-ev">Event type</label><select id="a-ev" data-h="event">${[['','From match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,t])=>`<option value="${v}"${(d.event||'')===v?' selected':''}>${t}</option>`).join('')}</select></div>
-    <div><label class="l" for="a-link">Xplay link</label><input id="a-link" type="url" data-h="link" value="${esc(d.link)}" placeholder="https://" autocomplete="off"></div>
-    <div class="w2"><label class="l" for="a-notes">Notes</label><input id="a-notes" data-h="notes" value="${esc(d.notes)}" autocomplete="off"></div>`:`<div class="w2"><button type="button" class="lnk" data-act="emore">More details (event type, Xplay link, notes)</button></div>`}
+    <div class="w2"><label class="l" for="a-notes">Info <small>(shown in an Info box on the match page; one point per line, links work)</small></label><textarea id="a-notes" data-h="notes" rows="3" placeholder="For example: Played on LAN at Henry’s place. Tias had a broken mouse in map 2.">${esc(d.notes)}</textarea></div>
+    <div class="w2"><label class="l" for="a-link">Xplay link <small>(shows a Watch on Xplay button)</small></label><input id="a-link" type="url" data-h="link" value="${esc(d.link)}" placeholder="https://xplay.com/…" autocomplete="off"></div>
+    ${ED.more?`<div><label class="l" for="a-ev">Event type</label><select id="a-ev" data-h="event">${[['','From match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,t])=>`<option value="${v}"${(d.event||'')===v?' selected':''}>${t}</option>`).join('')}</select></div>`:`<div class="w2"><button type="button" class="lnk" data-act="emore">Event type</button></div>`}
   </div></div>
   <div class="box"><h2>Maps <small>${nM} map${nM===1?'':'s'}${nM>bo?`, more than BO${bo} allows, so it will be saved as BO${nM<=3?3:5}`:''}</small></h2>
     <div class="mhead"><span></span><span>#</span><span>Map</span><span class="msch"><b>${esc(d.A||'Team 1')}</b><i>–</i><b>${esc(d.B||'Team 2')}</b></span><span>Rounds</span><span></span><span></span></div>
