@@ -225,7 +225,7 @@ label.l,span.l{display:block;font-size:12px;color:var(--mu);margin-bottom:3px;fo
 .cst td,.cst th{padding:3px 6px;vertical-align:middle}
 .cst input{min-height:30px;max-width:90px;margin-left:auto;display:block}
 </style>
-<section id="v-add" hidden><form id="af" novalidate></form></section>
+<section id="v-add" hidden><form id="af" novalidate></form><input type="file" id="ed-in" accept=".dem,.json" multiple hidden></section>
 
 <style>
 .set{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
@@ -1024,6 +1024,97 @@ table.h2l td{border-top:0!important;border-bottom:0!important}
 .mhd.mhs{align-items:center}
 .mhd.mhs .mm b{font-size:30px;font-weight:800;line-height:1.1;color:#9a9290}
 .mhd.mhs .mm b .W{color:#4fd06a}.mhd.mhs .mm b .L{color:#ff5a5f}
+/* upload page and match editor */
+.drop.mini{padding:12px 14px;min-height:0;display:flex;flex-direction:row;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.drop.mini b{font-size:14px}
+.ipend{display:flex;flex-direction:column;gap:4px;margin:0 0 10px}
+.ipf{display:flex;align-items:center;gap:10px;padding:7px 10px;background:#1c1b1b;font-size:13px}
+.ipf .ib{margin-left:auto}
+.ig{margin-bottom:10px}
+.igh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid #2a2626}
+.igh h2{border:0!important;margin:0}
+.igt{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:13px;color:#9a9290}
+.igt select{min-width:220px;max-width:420px}
+.igf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 10px 0}
+.igf input:not([type=radio]),.igf select{width:auto;min-height:34px}
+.igf input[data-gk=A],.igf input[data-gk=B]{width:170px;font-weight:700}
+.igf input[type=url]{flex:1;min-width:220px}
+.igf .vs{color:#9a9290;font-size:13px}
+.igf .seg{min-height:34px}
+.igx{padding:10px 10px 0;margin:0;color:#c9c2bf;font-size:13px}
+.igp{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 10px 10px}
+.igp .chips{padding:0}
+button.lnk{all:unset;cursor:pointer;color:#9a9290;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+button.lnk:hover{color:#fff}
+.mhead,.mrow{display:grid;grid-template-columns:16px 22px minmax(110px,170px) 92px 84px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px}
+.mhead{margin-top:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#9a9290;padding-bottom:4px}
+.msch{display:flex;gap:4px;justify-content:center;overflow:hidden}
+.msch b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:42px}
+.msch i{font-style:normal}
+.mlist{display:flex;flex-direction:column}
+.mrow{background:#1c1b1b;border-top:1px solid #262323;min-height:44px}
+.mrow:nth-child(even){background:#201e1e}
+.mrow.lock{opacity:.55}
+.mrow.off{opacity:.5}
+.mrow.off .mnm{text-decoration:line-through}
+.mrow.dragging{opacity:.35}
+.mrow.dropb{box-shadow:inset 0 3px 0 var(--ac)}
+.mlist.dropend{box-shadow:inset 0 -3px 0 var(--ac)}
+.hdl{cursor:grab;color:#6f6866;display:grid;place-items:center;touch-action:none}
+.hdl svg{width:8px;height:14px}
+.hdl:hover{color:#fff}
+.mno{color:#9a9290;font-size:13px;text-align:center}
+.mnm{font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow select,.mrow input{min-height:32px;width:100%}
+.msc{display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px}
+.msc b{color:#c9c2bf;min-width:20px;text-align:center}.msc b.W{color:#4fd06a}.msc b.L{color:#ff5a5f}
+.msc i{font-style:normal;color:#6f6866}
+.msc.in input{width:40px;padding:0 4px;text-align:center;-moz-appearance:textfield}
+.msc.in input::-webkit-inner-spin-button{display:none}
+.mnote{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dmk{display:inline-block;padding:1px 6px;border-radius:3px;background:#1a2a1d;color:#9fe0ad;font-weight:700;font-size:11px}
+.macts{display:flex;gap:4px;align-items:center;justify-content:flex-end}
+.macts .mmv{width:84px;min-height:28px;padding:0 4px;font-size:12px}
+.ib{all:unset;cursor:pointer;width:28px;height:28px;display:inline-grid;place-items:center;border-radius:3px;color:#c9c2bf;background:#2a2626;flex:none}
+.ib svg{width:12px;height:12px}
+.ib:hover{background:#3a3434;color:#fff}
+.ib[data-act=irm]:hover,.ib[data-act=erm]:hover{background:#8a2a2d}
+.ibx{width:28px;flex:none}
+.mlist.newm{display:none;margin:0 0 10px;padding:16px;border:2px dashed #4a4343;color:#9a9290;text-align:center;font-size:13px}
+body.mdrag .mlist.newm{display:block}
+.mlist.newm.dropend{border-color:var(--ac);color:#fff;box-shadow:none}
+.eadd{display:flex;gap:10px;align-items:stretch;padding:10px;flex-wrap:wrap}
+.eadd .drop{flex:1;margin:0;min-width:240px}
+.eadd>button{flex:none}
+.undo{padding:0 10px 10px;font-size:13px;color:#c9c2bf}
+button.dang{background:transparent;color:#ff8a8d;border:1px solid #5a2b2d;margin-right:auto}
+button.dang:hover,button.dang[data-arm="1"]{background:#8a2a2d;color:#fff}
+.bar2 .pv{margin-right:auto}
+button.dang+.pv{margin-right:auto;margin-left:10px}
+@media(max-width:760px){
+  .mhead{display:none}
+  .mrow{grid-template-columns:14px 18px minmax(0,1fr) auto;row-gap:6px;padding:8px}
+  .mrow .msc{justify-content:flex-end}
+  .mrow .mrs{grid-column:3;width:auto;justify-self:start}
+  .mrow .mnote{grid-column:3/-1;grid-row:3}
+  .mrow .macts{grid-column:1/-1;flex-wrap:wrap}
+  .mrow .mrs+.mnote{grid-row:auto}
+  .igf input[data-gk=A],.igf input[data-gk=B]{width:calc(50% - 20px)}
+  .igt{width:100%}.igt select{flex:1;min-width:0}
+  .igp{grid-template-columns:1fr}
+  .eadd>button{width:100%}
+}
+.mhead,.mrow{grid-template-columns:16px 22px minmax(110px,170px) 150px 84px minmax(60px,1fr) auto}
+.msch b{max-width:66px;font-size:11px}
+.igt span{white-space:nowrap}
+@media(max-width:760px){
+  .mhead,.mrow{grid-template-columns:14px 18px minmax(0,1fr) auto}
+  .bar2 button.dang~.pv{display:none}
+}
+.macts .mmv{flex:none;width:84px!important;min-width:84px}
+.mhead,.mrow{grid-template-columns:16px 22px minmax(100px,150px) 124px 80px minmax(0,1fr) auto}
+.msch b{max-width:52px}
+@media(max-width:760px){.mhead,.mrow{grid-template-columns:14px 18px minmax(0,1fr) auto}}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
 </style>
@@ -1854,7 +1945,7 @@ function renderMatch(id){
     <div class="bt"><a class="btl" href="${tlink(s.A)}">${logo(s.A)}<b>${esc(s.A)}</b></a><span class="${wc(top[0],top[1])}">${top[0]}</span></div>
     <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b>${l?`<a href="${esc(l)}" target="_blank" rel="noopener">Xplay match page</a>`:''}</div>
     <div class="bt"><a class="btl" href="${tlink(s.B)}">${logo(s.B)}<b>${esc(s.B)}</b></a><span class="${wc(top[1],top[0])}">${top[1]}</span></div>
-    <div class="bact edit-only"><button type="button" class="sm" data-act="edit" data-id="${esc(s.id)}">Edit</button><button type="button" class="sm" data-act="del" data-id="${esc(s.id)}">Delete</button></div>
+    <div class="bact edit-only"><button type="button" class="sm" data-act="edit" data-id="${esc(s.id)}">Edit maps and details</button><button type="button" class="sm" data-act="del" data-id="${esc(s.id)}">Delete</button></div>
   </div>${s.notes?`<p class="bnote">${esc(s.notes)}</p>`:''}`;
   /* players of the shown maps */
   const shown=(mi==='all'?s.maps:[s.maps[mi]]).filter(m=>m&&m.demo);
@@ -2294,7 +2385,6 @@ function renderTeams(){
 }
 
 /* ================= demo import ================= */
-let IMP={files:[],mode:'new',target:'',busy:false};
 function rosterIndex(){
   const ix=new Map();
   for(const s of D.series)for(const m of s.maps)if(m.demo)for(const p of m.demo.players){const t=p.g==='a'?s.A:s.B,k=t.toLowerCase();if(!ix.has(k))ix.set(k,{name:t,ids:new Set()});ix.get(k).ids.add(p.sid)}
@@ -2310,18 +2400,6 @@ function flipRes(r){
 }
 const ids=(r,g)=>r.res.players.filter(p=>p.g===g).map(p=>p.sid);
 const overlap=(x,y)=>x.filter(i=>y.includes(i)).length;
-function alignAll(){
-  const done=IMP.files.filter(f=>f.res&&f.inc);if(!done.length)return;
-  let refA=null,refB=null;
-  if(IMP.mode==='add'){const s=D.series.find(x=>x.id===IMP.target);if(s){const ix=rosterIndex();refA=[...(ix.get(s.A.toLowerCase())?.ids||[])];refB=[...(ix.get(s.B.toLowerCase())?.ids||[])]}}
-  if(!refA||!refA.length&&!refB.length){refA=ids(done[0],'a');refB=ids(done[0],'b')}
-  for(const f of done){if(f.manual)continue;const a=ids(f,'a'),b=ids(f,'b');if(overlap(a,refB)+overlap(b,refA)>overlap(a,refA)+overlap(b,refB))flipRes(f)}
-}
-function suggestNames(){
-  const f=IMP.files.find(x=>x.res&&x.inc);if(!f||IMP.named)return;
-  const ix=rosterIndex(),name=g=>{const x=f.res.players.filter(p=>p.g===g);const k=x.slice().sort((p,q)=>q.all.k-p.all.k)[0];return guessTeam(x.map(p=>p.sid),ix)||(g==='a'?f.res.clanA:f.res.clanB)||('Team '+(k?pName(k.sid,k.name):g.toUpperCase()))};
-  IMP.A=name('a');IMP.B=name('b');IMP.named=true;
-}
 function cleanRes(o){
   if(!o||o.app!=='h2h-demo'||!Array.isArray(o.players)||!Array.isArray(o.rounds))return null;
   const d=cleanDemo(o);if(!d||!d.players.length||!d.rounds.length)return null;
@@ -2342,38 +2420,6 @@ async function parseDemo(buf){
   if(!mainDP){(0,eval)($('#dp-src').textContent+';self.__dpRun=runDemo;');mainDP=self.__dpRun}
   return await mainDP(wb.slice(0),buf);
 }
-function afterAdd(){
-  IMP.files.sort((a,b)=>(a.res?.series?.id||'').localeCompare(b.res?.series?.id||'')||(a.res?.series?.n||0)-(b.res?.series?.n||0)||a.lm-b.lm);
-  const inc=IMP.files.filter(x=>x.res&&x.inc),sids=[...new Set(inc.map(x=>x.res.series?.id).filter(Boolean))];
-  if(sids.length===1){const ex=D.series.find(s=>s.cid===sids[0]);if(ex&&!IMP.touched){IMP.mode='add';IMP.target=ex.id}}
-  alignAll();suggestNames();
-  if(!IMP.dateSet){const d=inc[0];if(d)IMP.date=ymd(new Date(d.lm))}
-  if(!IMP.timeSet){const d=inc.find(f=>f.res.time);IMP.time=d?d.res.time:''}
-  if(!IMP.boSet){const bos=[...new Set(inc.map(x=>x.res.series?.bo).filter(Boolean))];const k=inc.length;IMP.bo=bos.length===1?bos[0]:k<=1?1:k<=3?3:5}
-}
-async function addFiles(list){
-  for(const file of list){
-    const f={name:file.name,size:file.size,lm:file.lastModified,status:'read',inc:true};IMP.files.push(f);
-    if(/\.dem$/i.test(file.name)){f.status='wait';f.file=file;f.dem=true;continue}
-    if(!/\.json$/i.test(file.name)){f.status='err';f.err='Not a .dem file';continue}
-    try{const r=cleanRes(JSON.parse(await file.text()));if(!r)throw 0;f.res=r;f.status='done';if(r.date){const [y,m,d]=r.date.split('-').map(Number);f.lm=new Date(y,m-1,d,12).getTime()}f.dup=isDup(r);if(f.dup)f.inc=false}
-    catch(e){f.status='err';f.err='Not a LadsaStats match file'}
-  }
-  afterAdd();renderImport();
-  if(IMP.busy)return;IMP.busy=true;
-  for(const f of IMP.files){
-    if(f.status!=='wait')continue;f.status='read';renderImport();
-    try{
-      const r=await parseDemo(await f.file.arrayBuffer());
-      const est=r.len?new Date(f.lm-((r.len||0)+(r.tail||0))*1000):null;
-      const c=cleanRes({...r,app:'h2h-demo',file:f.name,date:ymd(est||new Date(f.lm)),time:est?String(est.getHours()).padStart(2,'0')+':'+String(est.getMinutes()).padStart(2,'0'):''});if(!c)throw new Error('No rounds found in this demo');
-      if(est)f.lm=est.getTime();
-      f.res=c;f.status='done';f.dup=isDup(c);if(f.dup)f.inc=false;
-    }catch(e){f.status='err';f.err=String(e&&e.message||e).replace(/^Error:\s*/,'')}
-    f.file=null;afterAdd();renderImport();
-  }
-  IMP.busy=false;renderImport();
-}
 /* optional backup folder: one small match file per imported demo */
 let BK=null,bkOk=false;
 if('showDirectoryPicker' in window)kvGet('bk').then(async h=>{if(!h)return;BK=h;try{bkOk=(await h.queryPermission({mode:'readwrite'}))==='granted'}catch(e){}});
@@ -2393,40 +2439,6 @@ function isDup(r){
   for(const s of D.series)for(const m of s.maps)if(m.demo&&m.demo.rounds.length===r.rounds.length&&same(m.map,niceMap(r.map))&&key(m.demo)===k)return s;
   return null;
 }
-function renderImport(){
-  const files=view()[0]==='files';
-  $('#drop').hidden=files;$('#drop2').hidden=!files;
-  const el=$('#imp'),F=IMP.files;
-  if(!F.length){el.innerHTML=D.series.some(s=>s.maps.some(m=>m.demo))?'':`<div class="box"><p>Each demo becomes one map with full player stats, round history, kill feed, economy and side splits. Players are matched by SteamID, so names and pictures you set stay with them. ${BK?`Match files are also saved to “${esc(BK.name)}”.`:'Want a small backup file of every match too? Pick a folder in <a href="#settings">Settings</a>.'}</p></div>`;return}
-  const done=F.filter(f=>f.res&&f.inc);
-  const list=`<div class="box"><h2>Demos <small>${F.length}</small></h2><div class="scroll"><table><thead><tr><th></th><th>File</th><th>Map</th><th class="n">Score</th><th>Status</th><th></th></tr></thead><tbody>${F.map((f,i)=>{
-    const r=f.res,[p,q]=r?[r.a1+r.a2+r.ao,r.b1+r.b2+r.bo]:[0,0];
-    return `<tr><td>${r?`<input type="checkbox" data-act="inc" data-i="${i}" ${f.inc?'checked':''} style="width:auto;min-height:0" aria-label="Include">`:''}</td><td>${esc(f.name)} ${f.size?`<small>${f.size>1048576?(f.size/1048576).toFixed(0)+' MB':Math.ceil(f.size/1024)+' KB'}</small>`:''}</td><td>${r?esc(r.map):''}${r?` <select data-imr="${i}" aria-label="Rounds format" style="width:auto;min-height:24px;padding:0 4px;font-size:12px;margin-left:4px${r.mr?'':';border-color:var(--ac)'}"><option value="0">MR?</option>${[8,12,15].map(v=>`<option value="${v}"${r.mr===v?' selected':''}>MR${v}</option>`).join('')}</select>`:''}</td><td class="n">${r?`<b>${p}–${q}</b> <small>${r.rounds.length} rounds</small>`:''}</td>
-      <td>${f.status==='wait'?'<span class="mu">Waiting</span>':f.status==='read'?'<span class="prog"><i></i></span> <span class="mu">Reading</span>':f.status==='err'?`<span class="err">${esc(f.err)}</span>`:(f.dup?`<span class="err">Already saved in <a href="#match/${esc(f.dup.id)}">${esc(f.dup.A)} vs ${esc(f.dup.B)}</a></span>`:'<span class="W">Read</span>')}</td>
-      <td>${r?`<button type="button" class="sm" data-act="flip" data-i="${i}" title="Use if the two teams ended up the wrong way round">Swap teams</button>`:''} <button type="button" class="sm" data-act="rmf" data-i="${i}">Remove</button></td></tr>`}).join('')}</tbody></table></div></div>`;
-  if(!done.length){el.innerHTML=list;return}
-  const ty=typesAll(),recent=[...D.series].sort(byDate).slice(0,30);
-  const tside=g=>{const ps=done.flatMap(f=>f.res.players.filter(p=>p.g===g));const seen=new Set(),u=ps.filter(p=>!seen.has(p.sid)&&seen.add(p.sid));
-    return u.map(p=>`<span class="chip ${PL.players[p.sid]?'':'new'}" title="${esc(p.sid)}${PL.players[p.sid]?'':' (new player)'}">${av(p.sid,18,p.name)}${esc(pName(p.sid,p.name))}</span>`).join('')};
-  const tgt=D.series.find(s=>s.id===IMP.target);
-  const nA=IMP.mode==='add'&&tgt?tgt.A:IMP.A||'',nB=IMP.mode==='add'&&tgt?tgt.B:IMP.B||'';
-  const nser=new Set(done.map(f=>f.res.series?.id||'_')).size;
-  const prev=(nser>1?`${nser} series: `:'')+done.map(f=>{const r=f.res,p=r.a1+r.a2+r.ao,q=r.b1+r.b2+r.bo;return esc(r.map)+' '+p+'–'+q}).join(', ');
-  el.innerHTML=list+`<div class="box"><h2>Save as</h2><div class="fg">
-    <div class="w2"><span class="l">Where should these maps go?</span><div class="seg"><label><input type="radio" name="imode" value="new" data-ih="mode" ${IMP.mode==='new'?'checked':''}>New series</label><label><input type="radio" name="imode" value="add" data-ih="mode" ${IMP.mode==='add'?'checked':''} ${recent.length?'':'disabled'}>Add to an existing series</label></div></div>
-    ${IMP.mode==='add'?`<div class="w2"><label class="l" for="i-target">Series</label><select id="i-target" data-ih="target"><option value="">Pick a series</option>${recent.map(s=>`<option value="${esc(s.id)}"${s.id===IMP.target?' selected':''}>${esc(fmtD(s.date)+', '+s.A+' vs '+s.B+', BO'+s.bo+': '+s.maps.map(m=>m.map).join(', '))}</option>`).join('')}</select></div>`:`
-    <div><label class="l" for="i-A">Team 1</label><input id="i-A" list="teams" data-ih="A" value="${esc(IMP.A||'')}" autocomplete="off"></div>
-    <div><label class="l" for="i-B">Team 2</label><input id="i-B" list="teams" data-ih="B" value="${esc(IMP.B||'')}" autocomplete="off"></div>
-    <div><label class="l" for="i-date">Date</label><input id="i-date" type="date" data-ih="date" value="${esc(IMP.date||today())}"></div>
-    <div><label class="l" for="i-time">Start time${done.some(f=>f.res.time)&&!IMP.timeSet?' <small>(estimated)</small>':''}</label><input id="i-time" type="time" data-ih="time" value="${esc(IMP.time||'')}"></div>
-    <div><label class="l" for="i-ev">Event type</label><select id="i-ev" data-ih="event">${[['','From match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,t])=>`<option value="${v}"${(IMP.event||'')===v?' selected':''}>${t}</option>`).join('')}</select></div>
-    <div><label class="l" for="i-type">Match type</label><select id="i-type" data-ih="type"><option value="">No type</option>${ty.map(t=>`<option${t===(IMP.type??U.lastType)?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
-    <div><span class="l">Format${nser>1?' <small>(each series keeps the format it was converted with)</small>':done.some(f=>f.res.series)?' <small>(from the converter)</small>':''}</span><div class="seg">${BOS.map(([v,t])=>`<label><input type="radio" name="ibo" value="${v}" data-ih="bo" ${+IMP.bo===v?'checked':''}>${t}</label>`).join('')}</div></div>
-    <div class="w2"><label class="l" for="i-link">Xplay link</label><input id="i-link" type="url" data-ih="link" value="${esc(IMP.link||'')}" placeholder="https://" autocomplete="off"></div>`}
-  </div>
-  <div class="grid" style="padding:0 10px 10px;gap:10px"><div><span class="l">${esc(nA||'Team 1')} <small>(orange border = new player)</small></span><div class="chips" style="padding:0">${tside('a')}</div></div><div><span class="l">${esc(nB||'Team 2')}</span><div class="chips" style="padding:0">${tside('b')}</div></div></div></div>
-  <div class="bar2"><div class="pv">${esc(nA||'Team 1')} vs ${esc(nB||'Team 2')} <small>${prev}</small></div><span class="err" id="ierr"></span><button type="button" data-act="iclear">Clear</button><button type="button" class="pri" data-act="isave" ${IMP.busy?'disabled':''}>Save ${done.length} map${done.length>1?'s':''}</button></div>`;
-}
 const TMAP={plants:['pl','T'],defuses:['df','CT'],clutch:['cw','both']};
 const TSTATS=[{id:'plants',name:'Bomb plants',side:'T'},{id:'defuses',name:'Defuses',side:'CT'},{id:'clutch',name:'Clutches won',side:'both'}];
 function demoToMap(r){
@@ -2434,35 +2446,6 @@ function demoToMap(r){
   for(const st of TSTATS){const b=TMAP[st.id];
     for(const g of ['a','b'])for(const sd of ['T','CT']){if(st.side!=='both'&&st.side!==sd)continue;m.stats[g][sd][st.id]=r.players.filter(p=>p.g===g).reduce((t,p)=>t+(p[sd][b[0]]||0),0)}}
   return m;
-}
-function saveImport(){
-  const done=IMP.files.filter(f=>f.res&&f.inc),er=m=>{$('#ierr').textContent=m};
-  if(!done.length)return er('No demos to save.');
-  const canon=x=>{x=String(x||'').trim();return teams().find(t=>same(t,x))||x};
-  const maps=done.map(f=>demoToMap(f.res));let s,date;
-  if(IMP.mode==='add'){
-    s=D.series.find(x=>x.id===IMP.target);if(!s)return er('Pick the series to add these maps to.');
-    for(const m of maps){const i=s.maps.findIndex(x=>!x.demo&&same(x.map,m.map));if(i>-1)s.maps[i]=cleanMap(m);else s.maps.push(cleanMap(m))}
-    if(!s.time&&IMP.time)s.time=IMP.time;
-    const sr=done.find(f=>f.res.series)?.res.series;if(sr){if(!s.cid)s.cid=sr.id;if(sr.bo>s.bo)s.bo=sr.bo}
-    if(s.maps.length>s.bo)s.bo=s.maps.length<=3?3:5;date=s.date;
-  }else{
-    const A=canon(IMP.A),B=canon(IMP.B);
-    if(!A||!B)return er('Enter both team names.');if(same(A,B))return er('The two teams need different names.');
-    date=IMP.date||today();
-    const groups=new Map();done.forEach((f,i)=>{const k=f.res.series?.id||'_';if(!groups.has(k))groups.set(k,{bo:f.res.series?.bo,maps:[],date:ymd(new Date(f.lm))});groups.get(k).maps.push(maps[i])});
-    const multi=groups.size>1;
-    for(const [cid,g] of groups){
-      const bo=multi&&g.bo?g.bo:Math.max(+IMP.bo||1,g.maps.length>3?5:g.maps.length>1?3:1);
-      s=cleanSeries({id:uid(),cid:cid==='_'?'':cid,event:IMP.event||'',time:multi?'':(IMP.time||''),date:multi?g.date:date,type:IMP.type??U.lastType??'',bo,A,B,link:multi?'':safeUrl((IMP.link||'').trim()),notes:'',maps:g.maps});
-      D.series.push(s);
-    }
-    U.lastType=s.type;U.sel=[A,B];
-  }
-  const np=notePlayers(done.flatMap(f=>f.res.players),date);
-  commit();saveUI();const saved=s;IMP={files:[],mode:'new',target:'',busy:false};
-  toast(`Saved ${maps.length} map${maps.length>1?'s':''}${np?` and ${np} new player${np>1?'s':''}`:''}`);go('match/'+saved.id);
-  backupFiles(done,saved).then(k=>{if(k)toast(`Backed up ${k} match file${k>1?'s':''}`)});
 }
 for(const drop of [$('#drop'),$('#drop2')]){
   const want=drop.dataset.kind==='dem'?/\.dem$/i:/\.json$/i;
@@ -2473,53 +2456,331 @@ for(const drop of [$('#drop'),$('#drop2')]){
 }
 $('#dem-in').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
 $('#json-in').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
-$('#imp').addEventListener('input',e=>{const t=e.target,k=t.dataset.ih;if(!k)return;
-  if(k==='mode'||k==='target')IMP.touched=true;
-  if(k==='mode'){IMP.mode=t.value;alignAll();renderImport();return}
-  if(k==='target'){IMP.target=t.value;for(const f of IMP.files)f.manual=false;alignAll();renderImport();return}
-  IMP[k]=k==='bo'?+t.value:t.value;if(k==='bo')IMP.boSet=true;if(k==='date')IMP.dateSet=true;if(k==='time')IMP.timeSet=true;
-  if(k==='A'||k==='B'){const pv=$('#imp .pv');if(pv)pv.firstChild.textContent=(IMP.A||'Team 1')+' vs '+(IMP.B||'Team 2')+' '}
+
+/* ================= import: demos sort themselves into matches ================= */
+let IMP={files:[],groups:[],busy:false,gn:0};
+const fEnd=f=>f.lm+((f.res?.len||0)+(f.res?.tail||0))*1000;
+const gFiles=g=>IMP.files.filter(f=>f.res&&f.g===g.id).sort((a,b)=>a.o-b.o);
+const sidsOf=(fs,g)=>[...new Set(fs.flatMap(f=>f.res.players.filter(p=>p.g===g).map(p=>p.sid)))];
+const serRoster=(s,g)=>[...new Set(s.maps.flatMap(m=>m.demo?m.demo.players.filter(p=>p.g===g).map(p=>p.sid):[]))];
+const teamRoster=name=>[...(rosterIndex().get(String(name||'').toLowerCase())?.ids||[])];
+const fixBo=s=>{if(s.maps.length>s.bo)s.bo=s.maps.length<=3?3:5};
+function alignTo(f,refA,refB){
+  if(f.manual||(!refA.length&&!refB.length))return;
+  const a=ids(f,'a'),b=ids(f,'b');
+  if(overlap(a,refB)+overlap(b,refA)>overlap(a,refA)+overlap(b,refB))flipRes(f);
+}
+function guessMR(r){
+  const x=r.a1+r.a2,y=r.b1+r.b2,t=Math.max(x,y);
+  if(x===y)return [8,12,15].includes(t)?t:0;
+  return t===9?8:t===13?12:t===16?15:0;
+}
+function newGroup(f){
+  const g={id:++IMP.gn,cid:f.res.series?.id||'',A:'',B:'',named:false,date:ymd(new Date(f.lm)),time:f.res.time||'',bo:0,type:U.lastType??'',event:'',link:'',target:'',picked:false,more:false};
+  IMP.groups.push(g);return g;
+}
+function boOf(g){
+  if(g.bo)return g.bo;const fs=gFiles(g).filter(f=>f.inc),k=fs.length;
+  const cb=Math.max(0,...fs.map(f=>f.res.series?.bo||0));
+  return Math.max(cb,k<=1?1:k<=3?3:5);
+}
+function setupGroup(g){
+  const fs=gFiles(g);if(!fs.length)return;
+  if(!g.picked&&!g.target&&g.cid){const ex=D.series.find(s=>s.cid===g.cid);if(ex)g.target=ex.id}
+  const t=D.series.find(s=>s.id===g.target);
+  let refA=[],refB=[];
+  if(t){refA=serRoster(t,'a');refB=serRoster(t,'b');if(!refA.length&&!refB.length){refA=teamRoster(t.A);refB=teamRoster(t.B)}}
+  else if(g.named){refA=teamRoster(g.A);refB=teamRoster(g.B)}
+  if(!refA.length&&!refB.length){refA=sidsOf([fs[0]],'a');refB=sidsOf([fs[0]],'b')}
+  for(const f of fs)alignTo(f,refA,refB);
+  if(!g.named){
+    const ix=rosterIndex();
+    const nm=k=>{const x=fs.flatMap(f=>f.res.players.filter(p=>p.g===k)),u=[...new Set(x.map(p=>p.sid))];
+      const top=x.slice().sort((p,q)=>q.all.k-p.all.k)[0];
+      return guessTeam(u,ix)||(k==='a'?fs[0].res.clanA:fs[0].res.clanB)||(top?(u.length>1?'Team ':'')+pName(top.sid,top.name):'Team '+k.toUpperCase())};
+    g.A=nm('a');g.B=nm('b');g.named=true;
+    if(!g.picked&&!g.target){
+      const ex=D.series.find(s=>s.date===g.date&&s.maps.length<s.bo&&((same(s.A,g.A)&&same(s.B,g.B))||(same(s.A,g.B)&&same(s.B,g.A))));
+      if(ex){g.target=ex.id;setupGroup(g)}
+    }
+  }
+}
+function sortIntoGroups(){
+  const fresh=IMP.files.filter(f=>f.res&&!f.g).sort((a,b)=>a.lm-b.lm);
+  for(const f of fresh){
+    let g=null;const cid=f.res.series?.id;
+    if(cid)g=IMP.groups.find(x=>x.cid===cid);
+    if(!g&&!cid){
+      const me=[...ids(f,'a'),...ids(f,'b')];
+      g=IMP.groups.find(x=>{if(x.cid)return false;const fs=gFiles(x);if(!fs.length)return false;
+        const all=[...sidsOf(fs,'a'),...sidsOf(fs,'b')];if(overlap(me,all)<Math.ceil(me.length/2))return false;
+        return fs.some(y=>Math.abs(f.lm-fEnd(y))<75*60e3||Math.abs(fEnd(f)-y.lm)<75*60e3)});
+    }
+    if(!g)g=newGroup(f);
+    f.g=g.id;f.o=(f.res.series?.n||0)*1e14+f.lm;
+  }
+  for(const g of IMP.groups){gFiles(g).forEach((f,i)=>f.o=i);setupGroup(g)}
+  IMP.groups=IMP.groups.filter(g=>IMP.files.some(f=>f.res&&f.g===g.id));
+}
+function afterAdd(){sortIntoGroups()}
+async function addFiles(list){
+  for(const file of list){
+    const f={name:file.name,size:file.size,lm:file.lastModified,status:'read',inc:true};IMP.files.push(f);
+    if(/\.dem$/i.test(file.name)){f.status='wait';f.file=file;f.dem=true;continue}
+    if(!/\.json$/i.test(file.name)){f.status='err';f.err='Not a .dem file';continue}
+    try{const r=cleanRes(JSON.parse(await file.text()));if(!r)throw 0;if(!r.mr)r.mr=guessMR(r);f.res=r;f.status='done';if(r.date){const [y,m,d]=r.date.split('-').map(Number);f.lm=new Date(y,m-1,d,12).getTime()}f.dup=isDup(r);if(f.dup)f.inc=false}
+    catch(e){f.status='err';f.err='Not a LadsaStats match file'}
+  }
+  afterAdd();renderImport();
+  if(IMP.busy)return;IMP.busy=true;
+  for(const f of IMP.files){
+    if(f.status!=='wait')continue;f.status='read';renderImport();
+    try{
+      const r=await parseDemo(await f.file.arrayBuffer());
+      const est=r.len?new Date(f.lm-((r.len||0)+(r.tail||0))*1000):null;
+      const c=cleanRes({...r,app:'h2h-demo',file:f.name,date:ymd(est||new Date(f.lm)),time:est?String(est.getHours()).padStart(2,'0')+':'+String(est.getMinutes()).padStart(2,'0'):''});if(!c)throw new Error('No rounds found in this demo');
+      if(!c.mr)c.mr=guessMR(c);
+      if(est)f.lm=est.getTime();
+      f.res=c;f.status='done';f.dup=isDup(c);if(f.dup)f.inc=false;
+    }catch(e){f.status='err';f.err=String(e&&e.message||e).replace(/^Error:\s*/,'')}
+    f.file=null;afterAdd();renderImport();
+  }
+  IMP.busy=false;renderImport();
+}
+const IC={up:'<svg viewBox="0 0 12 12"><path d="M6 10V2M2.5 5.5L6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  down:'<svg viewBox="0 0 12 12"><path d="M6 2v8M2.5 6.5L6 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  swap:'<svg viewBox="0 0 14 12"><path d="M1 3.5h11M9 1l3 2.5L9 6M13 8.5H2M5 6L2 8.5 5 11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+  x:'<svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  up2:'<svg viewBox="0 0 12 12"><path d="M6 8V1.5M3 4.5L6 1.5l3 3M1.5 10.5h9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+  grip:'<svg viewBox="0 0 8 14"><g fill="currentColor"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></g></svg>'};
+const ib=(act,ic,tip,extra='')=>`<button type="button" class="ib" data-act="${act}" ${extra} title="${tip}" aria-label="${tip}">${IC[ic]}</button>`;
+const scoreHTML=(p,q)=>`<span class="msc"><b class="${p>q?'W':p<q?'L':''}">${p}</b><i>–</i><b class="${q>p?'W':q<p?'L':''}">${q}</b></span>`;
+const mrSel=(v,attrs)=>`<select class="mrs" ${attrs} aria-label="Rounds format" title="Rounds format">${[[0,'MR ?'],[8,'MR8'],[12,'MR12'],[15,'MR15']].map(([x,t])=>`<option value="${x}"${(+v||0)===x?' selected':''}>${t}</option>`).join('')}</select>`;
+function renderImport(){
+  const files=view()[0]==='files';
+  $('#drop').hidden=files;$('#drop2').hidden=!files;
+  const F=IMP.files,el=$('#imp');
+  for(const d of [$('#drop'),$('#drop2')])d.classList.toggle('mini',F.length>0);
+  if(!F.length){el.innerHTML=D.series.some(s=>s.maps.some(m=>m.demo))?'':`<div class="box"><p>Each demo becomes one map with full player stats, round history, kill feed, economy and side splits. Drop every demo from a session at once: maps played together are put into the same match for you. ${BK?`Match files are also saved to “${esc(BK.name)}”.`:''}</p></div>`;return}
+  const fi=f=>F.indexOf(f);
+  const pend=F.filter(f=>f.status!=='done');
+  const pendHTML=pend.length?`<div class="ipend">${pend.map(f=>`<div class="ipf ${f.status}">${f.status==='err'?`<span class="err">${esc(f.name)}: ${esc(f.err)}</span>`:`<span class="prog"><i></i></span><span>${esc(f.name)}</span><span class="mu">${f.status==='wait'?'Waiting':'Reading'}</span>`}${ib('irm','x','Remove',`data-f="${fi(f)}"`)}</div>`).join('')}</div>`:'';
+  const G=IMP.groups.map(g=>[g,gFiles(g)]).filter(x=>x[1].length);
+  const ty=typesAll(),chip=p=>`<span class="chip ${PL.players[p.sid]?'':'new'}" title="${PL.players[p.sid]?'':'New player'}">${av(p.sid,18,p.name)}${esc(pName(p.sid,p.name))}</span>`;
+  const uniqP=(fs,k)=>{const seen=new Set();return fs.flatMap(f=>f.res.players.filter(p=>p.g===k)).filter(p=>!seen.has(p.sid)&&seen.add(p.sid))};
+  const cards=G.map(([g,fs],k)=>{
+    const t=D.series.find(s=>s.id===g.target),A=t?t.A:g.A,B=t?t.B:g.B;
+    const cands=[...D.series].sort((a,b)=>{const m=s=>(same(s.A,A)||same(s.B,A)||same(s.A,B)||same(s.B,B))?0:1;return m(a)-m(b)||byDate(a,b)}).slice(0,30);
+    const head=`<div class="igh"><h2>${G.length>1?`Match ${k+1}`:'Match'} <small>${fs.length} map${fs.length>1?'s':''}</small></h2>
+      <label class="igt"><span>Save to</span><select data-gk="target" data-g="${g.id}"><option value="">A new match</option><optgroup label="Add to an existing match">${cands.map(s=>`<option value="${esc(s.id)}"${s.id===g.target?' selected':''}>${esc(`${s.A} vs ${s.B}, ${dmy(s.date)}, BO${s.bo} (${s.maps.map(m=>m.map).join(', ')||'no maps'})`)}</option>`).join('')}</optgroup></select></label></div>`;
+    const fields=t?`<p class="igx">These maps are added after the ${t.maps.length} map${t.maps.length===1?'':'s'} already in <a href="#match/${esc(t.id)}">${esc(t.A)} vs ${esc(t.B)}</a>. You can change the order later with Edit on the match page.</p>`:
+      `<div class="igf">
+        <input data-gk="A" data-g="${g.id}" list="teams" value="${esc(g.A)}" aria-label="Team 1" autocomplete="off"><span class="vs">vs</span><input data-gk="B" data-g="${g.id}" list="teams" value="${esc(g.B)}" aria-label="Team 2" autocomplete="off">
+        <input type="date" data-gk="date" data-g="${g.id}" value="${esc(g.date||today())}" aria-label="Date">
+        <input type="time" data-gk="time" data-g="${g.id}" value="${esc(g.time)}" aria-label="Start time" title="Start time">
+        <div class="seg">${BOS.map(([v,tx])=>`<label><input type="radio" name="bo${g.id}" value="${v}" data-gk="bo" data-g="${g.id}" ${boOf(g)===v?'checked':''}>${tx}</label>`).join('')}</div>
+        <select data-gk="type" data-g="${g.id}" aria-label="Match type"><option value="">No match type</option>${ty.map(x=>`<option${x===g.type?' selected':''}>${esc(x)}</option>`).join('')}</select>
+        <button type="button" class="lnk" data-act="imore" data-g="${g.id}">${g.more?'Fewer details':'More details'}</button>
+      </div>${g.more?`<div class="igf"><select data-gk="event" data-g="${g.id}" aria-label="Event type">${[['','Event: from match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,tx])=>`<option value="${v}"${g.event===v?' selected':''}>${tx}</option>`).join('')}</select><input class="w2" type="url" data-gk="link" data-g="${g.id}" value="${esc(g.link)}" placeholder="Xplay link (https://…)" autocomplete="off"></div>`:''}`;
+    const old=t?t.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<div class="mrow lock"><span></span><span class="mno">${i+1}</span><span class="mnm">${esc(m.map)}</span>${scoreHTML(p,q)}<span class="mu">${m.mr?'MR'+m.mr:''}</span><span class="mnote mu">Already in this match</span><span></span></div>`}).join(''):'';
+    const n0=t?t.maps.length:0;
+    const rows=fs.map((f,i)=>{const r=f.res,p=r.a1+r.a2+r.ao,q=r.b1+r.b2+r.bo,j=fi(f);
+      return `<div class="mrow${f.inc?'':' off'}" data-f="${j}"><span class="hdl" title="Drag to change the order or move to another match">${IC.grip}</span><span class="mno">${n0+i+1}</span><span class="mnm">${esc(niceMap(r.map))}</span>${scoreHTML(p,q)}${mrSel(r.mr,`data-ik="mr" data-f="${j}"`)}
+        <span class="mnote">${f.dup?`<span class="err">Already saved in <a href="#match/${esc(f.dup.id)}">${esc(f.dup.A)} vs ${esc(f.dup.B)}</a></span> <button type="button" class="lnk" data-act="iinc" data-f="${j}">${f.inc?'Skip it':'Save it anyway'}</button>`:`<span class="mu">${esc(f.name)}</span>`}</span>
+        <span class="macts">${i?ib('iup','up','Move up',`data-f="${j}"`):'<i class="ibx"></i>'}${i<fs.length-1?ib('idn','down','Move down',`data-f="${j}"`):'<i class="ibx"></i>'}${ib('iflip','swap','Swap the two teams on this map',`data-f="${j}"`)}${ib('irm','x','Remove this map',`data-f="${j}"`)}</span></div>`}).join('');
+    const pa=uniqP(fs,'a'),pb=uniqP(fs,'b');
+    return `<div class="box ig" data-g="${g.id}">${head}${fields}
+      <div class="mhead"><span></span><span>#</span><span>Map</span><span class="msch"><b>${esc(A||'Team 1')}</b><i>–</i><b>${esc(B||'Team 2')}</b></span><span>Rounds</span><span></span><span></span></div>
+      <div class="mlist" data-dl="${g.id}">${old}${rows}</div>
+      <div class="igp"><div><span class="l">${esc(A||'Team 1')}</span><div class="chips">${pa.map(chip).join('')}</div></div><div><span class="l">${esc(B||'Team 2')}</span><div class="chips">${pb.map(chip).join('')}</div></div></div></div>`}).join('');
+  const sv=G.reduce((t,[g,fs])=>t+fs.filter(f=>f.inc).length,0),sg=G.filter(([g,fs])=>fs.some(f=>f.inc)).length;
+  const newZone=G.length?`<div class="mlist newm" data-dl="new">Drop a map here to make it its own match</div>`:'';
+  el.innerHTML=pendHTML+cards+newZone+(G.length?`<div class="bar2"><div class="pv">${sv} map${sv===1?'':'s'}${sg>1?` in ${sg} matches`:''} <small>New players get an orange border.</small></div><span class="err" id="ierr"></span><button type="button" data-act="iclear">Clear all</button><button type="button" class="pri" data-act="isave" ${IMP.busy||!sv?'disabled':''}>${IMP.busy?'Reading demos…':sg>1?`Save ${sg} matches`:'Save match'}</button></div>`:'');
+}
+function moveImp(f,to,pos){
+  const old=f.g,og=IMP.groups.find(x=>x.id===old);let g;
+  if(to==='new'){g=newGroup(f);if(og)Object.assign(g,{A:og.A,B:og.B,named:true,type:og.type,event:og.event,date:og.date})}
+  else g=IMP.groups.find(x=>x.id===+to);
+  if(!g)return;
+  f.g=g.id;const fs=gFiles(g).filter(x=>x!==f);fs.splice(Math.max(0,Math.min(pos,fs.length)),0,f);fs.forEach((x,i)=>x.o=i);
+  if(old!==g.id){if(og)gFiles(og).forEach((x,i)=>x.o=i);f.manual=false;setupGroup(g)}
+  IMP.groups=IMP.groups.filter(x=>IMP.files.some(y=>y.res&&y.g===x.id));
+  renderImport();
+}
+function saveImport(){
+  const er=m=>{const e=$('#ierr');if(e)e.textContent=m};
+  const canon=x=>{x=String(x||'').trim();return teams().find(t=>same(t,x))||x};
+  const G=IMP.groups.map(g=>[g,gFiles(g).filter(f=>f.inc)]).filter(x=>x[1].length);
+  if(!G.length)return er('No maps to save.');
+  for(const [g] of G)if(!D.series.some(s=>s.id===g.target)){
+    if(!g.A.trim()||!g.B.trim())return er('Enter both team names.');
+    if(same(canon(g.A),canon(g.B)))return er('The two teams in a match need different names.');
+  }
+  let n=0,np=0,last=null;
+  for(const [g,fs] of G){
+    let s=D.series.find(x=>x.id===g.target);
+    if(s){for(const f of fs){const m=cleanMap(demoToMap(f.res)),i=s.maps.findIndex(x=>!x.demo&&same(x.map,m.map));if(i>-1)s.maps[i]=m;else s.maps.push(m)}
+      if(!s.time&&g.time)s.time=g.time;if(g.cid&&!s.cid)s.cid=g.cid;fixBo(s)}
+    else{s=cleanSeries({id:uid(),cid:g.cid,event:g.event,time:g.time,date:g.date||today(),type:g.type,bo:boOf(g),A:canon(g.A),B:canon(g.B),link:safeUrl((g.link||'').trim()),notes:'',maps:fs.map(f=>demoToMap(f.res))});
+      fixBo(s);D.series.push(s);U.lastType=s.type;U.sel=[s.A,s.B]}
+    n+=fs.length;np+=notePlayers(fs.flatMap(f=>f.res.players),s.date);last=s;
+    backupFiles(fs,s).then(k=>{if(k)toast(`Backed up ${k} match file${k>1?'s':''}`)});
+  }
+  commit();saveUI();IMP={files:[],groups:[],busy:false,gn:0};
+  toast(`Saved ${n} map${n>1?'s':''}${G.length>1?` in ${G.length} matches`:''}${np?` and ${np} new player${np>1?'s':''}`:''}`);
+  go(G.length===1?'match/'+last.id:'results');
+}
+/* drag rows by their handle, inside a list or onto another list */
+function dragRows(root,onDrop){
+  let drag=null,at=null;
+  const clear=()=>{$$('.dropb',root).forEach(x=>x.classList.remove('dropb'));$$('.dropend',root).forEach(x=>x.classList.remove('dropend'))};
+  root.addEventListener('pointerdown',e=>{const h=e.target.closest('.hdl');if(h){const r=h.closest('.mrow');if(r)r.draggable=true}});
+  root.addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('.mrow[draggable=true]');if(!r)return;drag=r;r.classList.add('dragging');document.body.classList.add('mdrag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','map')}catch(x){}});
+  root.addEventListener('dragend',()=>{if(drag){drag.classList.remove('dragging');drag.draggable=false}drag=null;clear();document.body.classList.remove('mdrag')});
+  root.addEventListener('dragover',e=>{if(!drag)return;const l=e.target.closest('[data-dl]');if(!l)return;e.preventDefault();clear();
+    const rows=[...l.querySelectorAll('.mrow[data-f],.mrow[data-i]')].filter(x=>x!==drag);let pos=rows.length;
+    for(let i=0;i<rows.length;i++){const b=rows[i].getBoundingClientRect();if(e.clientY<b.top+b.height/2){pos=i;rows[i].classList.add('dropb');break}}
+    if(pos===rows.length)l.classList.add('dropend');at=[l.dataset.dl,pos]});
+  root.addEventListener('drop',e=>{if(!drag||!at)return;e.preventDefault();const r=drag;clear();onDrop(r,at[0],at[1])});
+}
+dragRows($('#imp'),(r,to,pos)=>{const f=IMP.files[+r.dataset.f];if(f)moveImp(f,to,pos)});
+$('#imp').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,f=IMP.files[+b.dataset.f],g=IMP.groups.find(x=>x.id===+b.dataset.g);
+  if(a==='imore'&&g){g.more=!g.more;renderImport()}
+  if(a==='iup'&&f){const fs=gFiles(IMP.groups.find(x=>x.id===f.g));moveImp(f,f.g,fs.indexOf(f)-1)}
+  if(a==='idn'&&f){const fs=gFiles(IMP.groups.find(x=>x.id===f.g));moveImp(f,f.g,fs.indexOf(f)+1)}
+  if(a==='iflip'&&f&&f.res){flipRes(f);f.manual=true;renderImport()}
+  if(a==='iinc'&&f){f.inc=!f.inc;renderImport()}
+  if(a==='irm'&&f){const i=IMP.files.indexOf(f);IMP.files.splice(i,1);IMP.groups=IMP.groups.filter(x=>IMP.files.some(y=>y.res&&y.g===x.id));renderImport();
+    if(f.res)toast(`Removed ${niceMap(f.res.map)}`,()=>{IMP.files.splice(i,0,f);if(!IMP.groups.some(x=>x.id===f.g)){f.g=0;sortIntoGroups()}renderImport()})}
+  if(a==='iclear'&&!IMP.busy){IMP={files:[],groups:[],busy:false,gn:0};renderImport()}
+  if(a==='isave')saveImport();
+});
+$('#imp').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.ik==='mr'){const f=IMP.files[+t.dataset.f];if(f&&f.res)f.res.mr=+t.value;return}
+  const k=t.dataset.gk,g=IMP.groups.find(x=>x.id===+t.dataset.g);if(!k||!g)return;
+  if(k==='target'){g.target=t.value;g.picked=true;for(const f of gFiles(g))f.manual=false;setupGroup(g);renderImport();return}
+  g[k]=k==='bo'?+t.value:t.value;
+  if(k==='A'||k==='B'){const card=t.closest('.ig');const nm=[g.A||'Team 1',g.B||'Team 2'];card.querySelectorAll('.msch b').forEach((x,i)=>x.textContent=nm[i]);card.querySelectorAll('.igp .l').forEach((x,i)=>x.textContent=nm[i])}
 });
 
-/* ================= edit a series ================= */
-let draft=null,editing=null;
-function startEdit(id){const s=D.series.find(x=>x.id===id);if(!s)return;editing=id;draft=JSON.parse(JSON.stringify(s));go('add')}
+/* ================= edit a match ================= */
+let draft=null,editing=null,ED={pend:[],undo:null};
+function startEdit(id){const s=D.series.find(x=>x.id===id);if(!s)return;editing=id;draft=JSON.parse(JSON.stringify(s));draft.moves=[];draft.newp=[];ED={pend:[],undo:null,more:!!(s.link||s.notes||s.event)};go('add')}
+function flipMap(m){
+  const fp=x=>x==='a'?'b':x==='b'?'a':x;
+  [m.a1,m.b1]=[m.b1,m.a1];[m.a2,m.b2]=[m.b2,m.a2];[m.ao,m.bo]=[m.bo,m.ao];m.st=opp(m.st);m.p1=fp(m.p1);m.p2=fp(m.p2);
+  if(m.stats)[m.stats.a,m.stats.b]=[m.stats.b,m.stats.a];
+  const d=m.demo;if(d){d.rounds=d.rounds.map(x=>[fp(x[0]),x[1],opp(x[2])]);for(const p of d.players)p.g=fp(p.g);if(d.rd)for(const x of d.rd){x.eq.reverse();x.sc.reverse()}}
+}
+const draftRoster=g=>[...new Set(draft.maps.flatMap(m=>m.demo?m.demo.players.filter(p=>p.g===g).map(p=>p.sid):[]))];
 function renderAdd(){
   const s=D.series.find(x=>x.id===editing);
   if(!s||!draft){$('#af').innerHTML='<div class="box"><p class="empty">Pick a match and press Edit to change it. New matches come from <a href="#import">importing demos</a>.</p></div>';return}
   const d=draft,ty=typesAll();if(d.type&&!ty.includes(d.type))ty.push(d.type);
-  $('#af').innerHTML=`<div class="box"><h2>Edit match</h2><div class="fg">
+  const others=[...D.series].filter(x=>x.id!==s.id).sort((a,b)=>{const m=x=>(same(x.A,d.A)||same(x.B,d.A)||same(x.A,d.B)||same(x.B,d.B))?0:1;return m(a)-m(b)||byDate(a,b)}).slice(0,25);
+  const mapOpts=m=>{const l=MAPS.includes(m.map)||!m.map?MAPS:[m.map,...MAPS];return `<option value=""${m.map?'':' selected'}>Pick a map</option>`+l.map(x=>`<option${x===m.map?' selected':''}>${esc(x)}</option>`).join('')};
+  const rows=d.maps.map((m,i)=>{const [p,q]=mapScore(m);
+    return `<div class="mrow" data-i="${i}"><span class="hdl" title="Drag to change the order">${IC.grip}</span><span class="mno">${i+1}</span>
+      <select class="mmap" data-mk="map" data-i="${i}" aria-label="Map">${mapOpts(m)}</select>
+      ${m.demo?scoreHTML(p,q):`<span class="msc in"><input type="number" min="0" max="99" inputmode="numeric" data-mk="sa" data-i="${i}" value="${p}" aria-label="${esc(d.A)} rounds"><i>–</i><input type="number" min="0" max="99" inputmode="numeric" data-mk="sb" data-i="${i}" value="${q}" aria-label="${esc(d.B)} rounds"></span>`}
+      ${mrSel(m.mr,`data-mk="mr" data-i="${i}"`)}
+      <span class="mnote">${m.demo?`<span class="dmk" title="${esc(m.demo.file||'')}">Demo</span>`:'<span class="mu" title="No demo, so only the score is saved">Score only</span>'}</span>
+      <span class="macts">${i?ib('eup','up','Move up',`data-i="${i}"`):'<i class="ibx"></i>'}${i<d.maps.length-1?ib('edn','down','Move down',`data-i="${i}"`):'<i class="ibx"></i>'}${ib('eflip','swap','Swap the two teams on this map',`data-i="${i}"`)}${ib('erep','up2',m.demo?'Replace the demo':'Upload the demo for this map',`data-i="${i}"`)}
+        <select class="mmv" data-mk="move" data-i="${i}" aria-label="Move to another match" title="Move to another match"><option value="">Move…</option><option value="new">To a new match</option>${others.map(x=>`<option value="${esc(x.id)}">To ${esc(`${x.A} vs ${x.B}, ${dmy(x.date)}`)}</option>`).join('')}</select>
+        ${ib('erm','x','Remove this map',`data-i="${i}"`)}</span></div>`}).join('');
+  const pend=ED.pend.map(p=>`<div class="mrow lock"><span></span><span></span><span class="mnm">${esc(p.name)}</span><span></span><span></span><span class="mnote">${p.err?`<span class="err">${esc(p.err)}</span>`:'<span class="prog"><i></i></span> <span class="mu">Reading</span>'}</span><span class="macts">${p.err?ib('epx','x','Hide',`data-p="${ED.pend.indexOf(p)}"`):''}</span></div>`).join('');
+  const nM=d.maps.length,bo=+d.bo;
+  $('#af').innerHTML=`<div class="box"><h2>Edit match <small><a href="#match/${esc(s.id)}">Back to the match</a></small></h2><div class="fg">
     <div><label class="l" for="a-A">Team 1</label><input id="a-A" list="teams" data-h="A" value="${esc(d.A)}" autocomplete="off"></div>
     <div><label class="l" for="a-B">Team 2</label><input id="a-B" list="teams" data-h="B" value="${esc(d.B)}" autocomplete="off"></div>
     <div><label class="l" for="a-date">Date</label><input id="a-date" type="date" data-h="date" value="${esc(d.date)}"></div>
-    <div><label class="l" for="a-ev">Event type</label><select id="a-ev" data-h="event">${[['','From match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,t])=>`<option value="${v}"${(d.event||'')===v?' selected':''}>${t}</option>`).join('')}</select></div>
     <div><label class="l" for="a-time">Start time</label><input id="a-time" type="time" data-h="time" value="${esc(d.time||'')}"></div>
-    <div><label class="l" for="a-type">Match type</label><select id="a-type" data-h="type"><option value="">No type</option>${ty.map(t=>`<option${t===d.type?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
     <div><span class="l">Format</span><div class="seg" role="radiogroup">${BOS.map(([v,t])=>`<label><input type="radio" name="bo" value="${v}" data-h="bo"${d.bo==v?' checked':''}>${t}</label>`).join('')}</div></div>
-    <div class="w2"><label class="l" for="a-link">Xplay link</label><input id="a-link" type="url" data-h="link" value="${esc(d.link)}" placeholder="https://" autocomplete="off"></div>
-    <div class="w2"><label class="l" for="a-notes">Notes</label><input id="a-notes" data-h="notes" value="${esc(d.notes)}" autocomplete="off"></div>
+    <div><label class="l" for="a-type">Match type</label><select id="a-type" data-h="type"><option value="">No type</option>${ty.map(t=>`<option${t===d.type?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
+    ${ED.more?`<div><label class="l" for="a-ev">Event type</label><select id="a-ev" data-h="event">${[['','From match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,t])=>`<option value="${v}"${(d.event||'')===v?' selected':''}>${t}</option>`).join('')}</select></div>
+    <div><label class="l" for="a-link">Xplay link</label><input id="a-link" type="url" data-h="link" value="${esc(d.link)}" placeholder="https://" autocomplete="off"></div>
+    <div class="w2"><label class="l" for="a-notes">Notes</label><input id="a-notes" data-h="notes" value="${esc(d.notes)}" autocomplete="off"></div>`:`<div class="w2"><button type="button" class="lnk" data-act="emore">More details (event type, Xplay link, notes)</button></div>`}
   </div></div>
-  <div class="box"><h2>Maps</h2><div class="scroll"><table><thead><tr><th>#</th><th>Map</th><th class="n">Score</th><th>Rounds format</th><th>Demo</th><th></th></tr></thead><tbody>${d.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<tr${m.gone?' style="opacity:.4"':''}><td>${i+1}</td><td>${esc(m.map)}</td><td class="n">${esc(d.A)} <b>${p}–${q}</b> ${esc(d.B)}</td><td><select data-m="${i}" data-k="mr" style="width:auto">${[[0,'Unknown'],[8,'MR8'],[12,'MR12'],[15,'MR15']].map(([v,t])=>`<option value="${v}"${(+m.mr||0)===v?' selected':''}>${t}</option>`).join('')}</select></td><td class="mu">${m.demo?esc(m.demo.file||'yes'):'none'}</td><td><button type="button" class="sm" data-act="mgone" data-i="${i}">${m.gone?'Keep map':'Remove map'}</button></td></tr>`}).join('')}</tbody></table></div></div>
-  <div class="bar2"><div class="pv">${esc(d.A||'Team 1')} vs ${esc(d.B||'Team 2')}</div><span class="err" id="err"></span><button type="button" data-act="cancel">Cancel</button><button type="submit" class="pri">Save changes</button></div>`;
+  <div class="box"><h2>Maps <small>${nM} map${nM===1?'':'s'}${nM>bo?`, more than BO${bo} allows, so it will be saved as BO${nM<=3?3:5}`:''}</small></h2>
+    <div class="mhead"><span></span><span>#</span><span>Map</span><span class="msch"><b>${esc(d.A||'Team 1')}</b><i>–</i><b>${esc(d.B||'Team 2')}</b></span><span>Rounds</span><span></span><span></span></div>
+    <div class="mlist" data-dl="ed">${rows}${pend}${nM?'':'<p class="empty">No maps. Add one below, or delete the match.</p>'}</div>
+    <div class="eadd"><label class="drop mini" id="ed-drop" for="ed-in"><b>Add maps from demos</b><span class="mu">Drop .dem files (or match files) here, or click to choose</span></label><button type="button" data-act="eadd">Add a map without a demo</button></div>
+    ${ED.undo?`<div class="undo">${esc(ED.undo.msg)} <button type="button" class="lnk" data-act="eundo">Undo</button></div>`:''}
+    ${d.moves.length?`<div class="undo mu">When you save: ${d.moves.map(x=>`${esc(x.m.map)} moves ${x.to==='new'?'to a new match':`to ${esc((D.series.find(y=>y.id===x.to)||{}).A||'')} vs ${esc((D.series.find(y=>y.id===x.to)||{}).B||'')}`}`).join(', ')}</div>`:''}
+  </div>
+  <div class="bar2"><button type="button" class="dang" data-act="del" data-id="${esc(s.id)}">Delete match</button><div class="pv">${esc(d.A||'Team 1')} vs ${esc(d.B||'Team 2')}</div><span class="err" id="err"></span><button type="button" data-act="cancel">Cancel</button><button type="submit" class="pri"${ED.pend.some(p=>!p.err)?' disabled':''}>Save changes</button></div>`;
 }
+async function edFiles(list,rep){
+  for(const file of list){
+    const p={name:file.name,err:''};ED.pend.push(p);renderAdd();
+    try{
+      let r;
+      if(/\.json$/i.test(file.name)){r=cleanRes(JSON.parse(await file.text()));if(!r)throw new Error('Not a LadsaStats match file')}
+      else if(/\.dem$/i.test(file.name)){const x=await parseDemo(await file.arrayBuffer());r=cleanRes({...x,app:'h2h-demo',file:file.name});if(!r)throw new Error('No rounds found in this demo')}
+      else throw new Error('Not a .dem file');
+      if(!draft)return;
+      if(!r.mr)r.mr=guessMR(r);
+      const f={res:r};let refA=draftRoster('a'),refB=draftRoster('b');
+      if(!refA.length&&!refB.length){refA=teamRoster(draft.A);refB=teamRoster(draft.B)}
+      alignTo(f,refA,refB);
+      const dup=isDup(r),m=cleanMap(demoToMap(r));draft.newp.push(...r.players);
+      if(rep!=null&&draft.maps[rep]){m.mr=m.mr||draft.maps[rep].mr;draft.maps[rep]=m}
+      else{const i=draft.maps.findIndex(x=>!x.demo&&same(x.map,m.map));if(i>-1)draft.maps[i]=m;else draft.maps.push(m)}
+      ED.pend.splice(ED.pend.indexOf(p),1);
+      if(dup)toast(`${m.map} is already saved in ${dup.A} vs ${dup.B}${dup.id===editing?' (this match)':''}`);
+    }catch(e){p.err=file.name.endsWith('.dem')||file.name.endsWith('.json')?String(e&&e.message||e).replace(/^Error:\s*/,''):'Not a .dem file'}
+    renderAdd();
+  }
+}
+let edRep=null;
+$('#ed-in').onchange=e=>{const fs=[...e.target.files];e.target.value='';const r=edRep;edRep=null;edFiles(r!=null?fs.slice(0,1):fs,r)};
+dragRows($('#af'),(r,to,pos)=>{if(!draft||to!=='ed')return;const i=+r.dataset.i,[m]=draft.maps.splice(i,1);draft.maps.splice(pos,0,m);renderAdd()});
+$('#af').addEventListener('dragover',e=>{const z=e.target.closest('#ed-drop');if(z&&e.dataTransfer.types.includes('Files')){e.preventDefault();z.classList.add('over')}});
+$('#af').addEventListener('dragleave',e=>{const z=e.target.closest('#ed-drop');if(z)z.classList.remove('over')});
+$('#af').addEventListener('drop',e=>{const z=e.target.closest('#ed-drop');if(!z||!e.dataTransfer.files.length)return;e.preventDefault();z.classList.remove('over');edFiles([...e.dataTransfer.files])});
+$('#af').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||!draft)return;const a=b.dataset.act,i=+b.dataset.i,M=draft.maps;
+  const mv=(j)=>{const [m]=M.splice(i,1);M.splice(j,0,m);renderAdd()};
+  if(a==='eup')mv(i-1);
+  if(a==='edn')mv(i+1);
+  if(a==='eflip'){flipMap(M[i]);renderAdd()}
+  if(a==='erep'){edRep=i;$('#ed-in').click()}
+  if(a==='erm'){const [m]=M.splice(i,1);ED.undo={msg:`Removed ${m.map||'a map'}.`,fn:()=>M.splice(i,0,m)};renderAdd()}
+  if(a==='eundo'&&ED.undo){ED.undo.fn();ED.undo=null;renderAdd()}
+  if(a==='eadd'){M.push({map:'',mr:M[0]?.mr||0,len:0,st:'T',a1:0,b1:0,a2:0,b2:0,ao:0,bo:0,p1:'',p2:'',stats:{a:{T:{},CT:{}},b:{T:{},CT:{}}}});renderAdd();const l=$$('#af .mmap');l[l.length-1]?.focus()}
+  if(a==='emore'){ED.more=true;renderAdd()}
+  if(a==='epx'){ED.pend.splice(+b.dataset.p,1);renderAdd()}
+});
 $('#af').addEventListener('input',e=>{
   const t=e.target,d=draft;if(!d)return;
-  if(t.dataset.h){d[t.dataset.h]=t.dataset.h==='bo'?+t.value:t.value}
-  else if(t.dataset.m){d.maps[+t.dataset.m][t.dataset.k]=t.dataset.k==='mr'?+t.value:t.value}
-  $('#err').textContent='';
+  if(t.dataset.h){d[t.dataset.h]=t.dataset.h==='bo'?+t.value:t.value;if(t.dataset.h==='bo')renderAdd();else if(t.dataset.h==='A'||t.dataset.h==='B'){const nm=$$('#af .msch b');if(nm.length)nm[t.dataset.h==='A'?0:1].textContent=t.value||(t.dataset.h==='A'?'Team 1':'Team 2')}}
+  else if(t.dataset.mk){const i=+t.dataset.i,m=d.maps[i],k=t.dataset.mk;if(!m)return;
+    if(k==='map')m.map=t.value;
+    if(k==='mr')m.mr=+t.value;
+    if(k==='sa'||k==='sb'){const v=Math.max(0,parseInt(t.value,10)||0);if(k==='sa'){m.a1=v;m.a2=0;m.ao=0}else{m.b1=v;m.b2=0;m.bo=0}}
+    if(k==='move'&&t.value){const to=t.value,[mm]=d.maps.splice(i,1);d.moves.push({m:mm,to});ED.undo={msg:`${mm.map||'The map'} will move when you save.`,fn:()=>{const j=d.moves.findIndex(x=>x.m===mm);if(j>-1)d.moves.splice(j,1);d.maps.splice(i,0,mm)}};renderAdd()}
+  }
+  const er=$('#err');if(er)er.textContent='';
 });
 $('#af').addEventListener('submit',e=>{
-  e.preventDefault();const d=draft;
+  e.preventDefault();const d=draft;if(!d)return;
   const canon=x=>{x=String(x).trim();return teams().find(t=>same(t,x))||x};
-  const A=canon(d.A),B=canon(d.B),ms=d.maps.filter(m=>!m.gone);
-  let er='';
+  const A=canon(d.A),B=canon(d.B),ms=d.maps;
+  let er='';const nameless=ms.findIndex(m=>!m.map);
   if(!A||!B)er='Enter both teams.';else if(same(A,B))er='Pick two different teams.';
-  else if(!d.date)er='Enter the date.';else if(!ms.length)er='A match needs at least one map. Use Delete on the match page to remove the whole match.';
-  else if(String(d.link).trim()&&!safeUrl(String(d.link).trim()))er='The link should start with https://';
+  else if(!d.date)er='Enter the date.';else if(!ms.length)er='A match needs at least one map. Use Delete match to remove the whole match.';
+  else if(nameless>-1)er=`Pick the map for map ${nameless+1}.`;
+  else if(String(d.link||'').trim()&&!safeUrl(String(d.link).trim()))er='The link should start with https://';
   if(er){$('#err').textContent=er;return}
-  const s=cleanSeries({...d,A,B,link:String(d.link).trim(),notes:String(d.notes).trim(),maps:ms});
+  const s=cleanSeries({...d,A,B,link:String(d.link||'').trim(),notes:String(d.notes||'').trim(),maps:ms});fixBo(s);
   const i=D.series.findIndex(x=>x.id===editing);if(i>-1)D.series[i]=s;
-  U.sel=[A,B];saveUI();commit();toast('Match updated');editing=null;draft=null;go('match/'+s.id);
+  const nw=d.moves.filter(x=>x.to==='new').map(x=>x.m);
+  if(nw.length){const ns=cleanSeries({...s,id:uid(),cid:'',link:'',notes:'',bo:nw.length>3?5:nw.length>1?3:1,maps:nw});D.series.push(ns)}
+  for(const x of d.moves){if(x.to==='new')continue;const t=D.series.find(y=>y.id===x.to);if(!t)continue;
+    if(same(t.A,s.B)&&same(t.B,s.A))flipMap(x.m);t.maps.push(cleanMap(x.m));fixBo(t)}
+  if(d.newp.length)notePlayers(d.newp,s.date);
+  U.sel=[A,B];saveUI();commit();toast(d.moves.length?`Match updated, ${d.moves.length} map${d.moves.length>1?'s':''} moved`:'Match updated');editing=null;draft=null;go('match/'+s.id);
 });
 
 /* ================= settings ================= */
@@ -2571,7 +2832,6 @@ document.addEventListener('click',e=>{
   if(CLOUD&&CLOUDACTS.has(a)){if(b.tagName==='A')e.preventDefault();cloudAction(a,b,e);return}
   if(RO()&&['pimg','pimgx','pname','edit','del','addtype','rmtype','bkdir','bkoff','choose','open','wipe','isave','impj','iclear','rmf','mgone','exp','rec','publish','trn','trnok','timg','timgx'].includes(a))return;
   if(a==='edit')startEdit(b.dataset.id);
-  if(a==='mgone'&&draft){const m=draft.maps[+b.dataset.i];m.gone=!m.gone;renderAdd()}
   if(a==='ptab'){U.pv.tab=b.dataset.v;saveUI();render()}
   if(a==='swap'){U.sel=[U.sel[1],U.sel[0]];saveUI();render()}
   if(RO()&&['pimg','pimgx','pname','edit','del','addtype','rmtype','bkdir','bkoff','choose','open','wipe','isave','impj','iclear','rmf','mgone','exp','rec','publish'].includes(a))return;
@@ -2606,10 +2866,6 @@ document.addEventListener('click',e=>{
   if(a==='pname'){const sid=b.dataset.id,v=$('#pn').value.trim();(PL.players[sid]||(PL.players[sid]={name:'',dn:'',img:'',note:'',seen:''})).name=v;commitP();render();toast(v?'Name saved':'Using the in-game name')}
   if(a==='pimg')pickImage(b.dataset.id);
   if(a==='pimgx'){const p=PL.players[b.dataset.id];if(p){const old=p.img;p.img='';commitP();render();toast('Picture removed',()=>{p.img=old;commitP();render()})}}
-  if(a==='flip'){const f=IMP.files[+b.dataset.i];if(f&&f.res){flipRes(f);f.manual=true;renderImport()}}
-  if(a==='rmf'){IMP.files.splice(+b.dataset.i,1);if(!IMP.files.some(f=>f.res))IMP.named=false;renderImport()}
-  if(a==='iclear'){if(!IMP.busy){IMP={files:[],mode:'new',target:'',busy:false};renderImport()}}
-  if(a==='isave')saveImport();
   if(a==='choose')SS(b.dataset.s).choose();
   if(a==='open')SS(b.dataset.s).open();
   if(a==='rec')SS(b.dataset.s).reconnect();
@@ -2631,8 +2887,6 @@ document.addEventListener('change',e=>{
   if(t.dataset.gfs){U.gf[t.dataset.gfs]=t.value;saveUI();render()}
   if(t.dataset.afs){U.af[t.dataset.afs]=t.value;saveUI();render()}
   if(t.dataset.act==='det'){U.det=t.checked;saveUI();render()}
-  if(t.dataset.imr!=null){const f=IMP.files[+t.dataset.imr];if(f&&f.res){f.res.mr=+t.value;t.style.borderColor=f.res.mr?'':'var(--ac)'}}
-  if(t.dataset.act==='inc'){const f=IMP.files[+t.dataset.i];if(f){f.inc=t.checked;afterAdd();renderImport()}}
 });
 
 for(const [id,o,k] of [['p-min','p','min']])
