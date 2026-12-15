@@ -947,6 +947,16 @@ html.cloud #sbk{display:none!important}
   .gsv{width:130px}
   #mnav a span,#mnav button span{font-size:10px}
 }
+/* team pictures */
+.blg.hasimg,.tl.hasimg{background:#1a1818!important;padding:0;overflow:hidden}
+.blg.hasimg img,.tl.hasimg img{width:100%;height:100%;object-fit:cover;display:block}
+.tlw{position:relative;flex:none;line-height:0}
+.tlw .tup{all:unset;box-sizing:border-box;position:absolute;left:0;right:0;bottom:0;padding:4px 2px;font-size:10px;font-weight:700;line-height:1.2;text-align:center;color:#fff;background:rgb(0 0 0/.72);cursor:pointer;opacity:.85}
+.tlw:hover .tup,.tlw .tup:focus-visible{opacity:1;background:var(--ac)}
+.tlw .pdel{top:2px;right:2px;width:18px;height:18px;font-size:14px}.tlw:hover .pdel{opacity:1}
+html.pub .tup{display:none!important}
+.tln{display:inline-flex;align-items:center;gap:7px}
+@media(hover:none){.tlw .pdel{opacity:1}}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
 </style>
@@ -1109,7 +1119,7 @@ function renderMe(){
     <div class="box"><h2>Your player</h2><div class="mef">${myP?`<p>You are ${plink(myP,pName(myP,''))}.</p><p class="mu">Ask an admin if this is wrong.</p>`
       :pend.length?`<p>Waiting for an admin to approve: <b>${esc(pName(pend[0].sid,''))}</b></p><div class="btns"><button type="button" data-act="claimx" data-id="${pend[0].id}">Cancel request</button></div>`
       :`<p class="mu">Are you one of the players? Pick yourself and an admin will approve it.</p><label>Player<select id="clm"><option value="">Choose a player</option>${all.filter(([sid])=>!claimedBy(sid)).map(([sid,n])=>`<option value="${esc(sid)}">${esc(n)}</option>`).join('')}</select></label><div class="btns"><button type="button" data-act="claim">Claim player</button></div>${last&&last.status==='rejected'?`<p class="mu">Your last request (${esc(pName(last.sid,''))}) was turned down.</p>`:''}`}</div></div>
-    <div class="box"><h2>Favourites</h2><div class="mef">${(f.players||[]).length||(f.teams||[]).length?`<div class="fvl">${(f.players||[]).map(sid=>`<span>${av(sid,22,pName(sid,''))}${plink(sid,pName(sid,''))}${favBtn('players',sid)}</span>`).join('')}${(f.teams||[]).map(t=>`<span><span class="tl" style="--h:${hue(t)}">${esc(t.trim()[0]?.toUpperCase())}</span><a href="${tlink(t)}">${esc(t)}</a>${favBtn('teams',t)}</span>`).join('')}</div>`:'<p class="mu">Tap ★ on a player or team page to add favourites. They show first in the lists.</p>'}</div></div>
+    <div class="box"><h2>Favourites</h2><div class="mef">${(f.players||[]).length||(f.teams||[]).length?`<div class="fvl">${(f.players||[]).map(sid=>`<span>${av(sid,22,pName(sid,''))}${plink(sid,pName(sid,''))}${favBtn('players',sid)}</span>`).join('')}${(f.teams||[]).map(t=>`<span>${tLogo(t,'tl')}<a href="${tlink(t)}">${esc(t)}</a>${favBtn('teams',t)}</span>`).join('')}</div>`:'<p class="mu">Tap ★ on a player or team page to add favourites. They show first in the lists.</p>'}</div></div>
     <div class="box"><h2>Password</h2><form class="mef" id="mepw"><label>New password<input name="p" type="password" minlength="6" maxlength="72" autocomplete="new-password" required></label><div class="btns"><button type="submit">Change password</button><button type="button" data-act="logout">Log out</button></div></form></div>
     </div>`;
 }
@@ -1166,6 +1176,7 @@ document.addEventListener('submit',async e=>{
   const f=e.target;
   if(f.id==='trnf'){e.preventDefault();if(RO())return;const old=U.trn,nw=f.t.value.trim();if(!nw||!old){U.trn='';render();return}
     let n=0;for(const x of D.series){if(same(x.A,old)){x.A=nw;n++}if(same(x.B,old)){x.B=nw;n++}}
+    {const ti=D.settings.timg||{},ko=old.trim().toLowerCase(),kn=nw.trim().toLowerCase();if(ti[ko]&&ko!==kn){ti[kn]=ti[ko];delete ti[ko]}}
     U.sel=U.sel.map(x=>same(x,old)?nw:x);U.trn='';commit();toast(`Renamed in ${n} match${n===1?'':'es'}`);location.hash=tlink(nw);render();return}
   if(f.id==='authf'){e.preventDefault();authSubmit(f)}
   if(f.id==='mef'){e.preventDefault();const n=f.n.value.trim().slice(0,32);const {error}=await SB.from('profiles').update({display_name:n}).eq('id',ME.id);if(error){toast('Couldn’t save');return}ME.display_name=n;PROF.set(ME.id,ME);toast('Profile saved');route()}
@@ -1294,11 +1305,16 @@ function cleanMap(r){
   const d=cleanDemo(r.demo);if(d)m.demo=d;return m;
 }
 const cleanSeries=r=>({id:String(r.id||uid()),cid:String(r.cid||'').slice(0,40),event:['tournament','friendly'].includes(r.event)?r.event:'',time:/^\d\d:\d\d$/.test(r.time||'')?r.time:'',date:/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:today(),type:String(r.type||''),bo:[1,3,5].includes(+r.bo)?+r.bo:1,A:String(r.A||'').trim(),B:String(r.B||'').trim(),link:String(r.link||''),notes:String(r.notes||''),maps:(Array.isArray(r.maps)?r.maps:[]).map(cleanMap).filter(m=>m.map)});
+/* team pictures live in settings.timg, keyed by lower-case team name */
+const timg=t=>(D.settings.timg||{})[String(t||'').trim().toLowerCase()]||'';
+const tLogo=(t,cls,txt)=>{const i=timg(t),x=txt??((String(t||'').trim()[0]||'?').toUpperCase());return i?`<span class="${cls} hasimg" style="--h:${hue(t)}"><img src="${esc(i)}" alt=""></span>`:`<span class="${cls}" style="--h:${hue(t)}">${esc(x)}</span>`};
+const initials=t=>String(t).trim().split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()||'?';
 function normD(o){
   const d=blankD();if(!o||typeof o!=='object')return d;
   if(Array.isArray(o))o={matches:o};
   if(o.settings){
     if(Array.isArray(o.settings.types))d.settings.types=[...new Set(o.settings.types.map(String).filter(Boolean))];
+    if(o.settings.timg&&typeof o.settings.timg==='object')d.settings.timg=Object.fromEntries(Object.entries(o.settings.timg).filter(([k,v])=>typeof v==='string'&&v.startsWith('data:image/')).map(([k,v])=>[k.toLowerCase(),v]));
     if(Array.isArray(o.settings.stats))d.settings.stats=o.settings.stats.filter(s=>s&&s.name).map(s=>({id:String(s.id||uid()),name:String(s.name),side:['T','CT','both'].includes(s.side)?s.side:'both'}));
   }
   if(Array.isArray(o.series))d.series=o.series.map(cleanSeries).filter(s=>s.A&&s.B&&s.maps.length);
@@ -1756,7 +1772,7 @@ function renderMatch(id){
   const sideBtns=`<span class="tg">${[['all','Both sides'],['T','T side'],['CT','CT side']].map(([v,t])=>`<button type="button" data-act="side" data-v="${v}" class="${side===v?'on':''}">${t}</button>`).join('')}</span><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-act="det" ${det?'checked':''} style="width:auto;min-height:0"> More columns</label>`;
   const fmt=m=>[m.demo?.ts?m.demo.ts+'v'+m.demo.ts:'',m.mr?'MR'+m.mr:''].filter(Boolean).join(', ');
   /* banner */
-  const logo=t=>`<span class="blg" style="--h:${hue(t)}">${esc(String(t).trim().split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()||'?')}</span>`;
+  const logo=t=>tLogo(t,'blg',initials(t));
   const what=one?esc(s.maps[0].map):'Best of '+s.bo,big=s.time?esc(s.time):what;
   const head=`<div class="bnr" style="--ha:${hue(s.A)};--hb:${hue(s.B)}">
     <div class="bt"><a class="btl" href="${tlink(s.A)}">${logo(s.A)}<b>${esc(s.A)}</b></a><span class="${wc(top[0],top[1])}">${top[0]}</span></div>
@@ -2132,7 +2148,7 @@ function renderH2H(){
   const MP=[];for(const s of list)for(const m of s.maps){const [x,y]=mapScore(m),ia=same(s.A,a);MP.push({s,m,ma:ia?x:y,mb:ia?y:x,wa:ia?'a':'b'})}
   const rA=MP.reduce((t,z)=>t+z.ma,0),rB=MP.reduce((t,z)=>t+z.mb,0),ot=MP.filter(z=>z.m.ao||z.m.bo).length;
   let streak=0,who='';for(const z of MP){const w=z.ma>z.mb?'a':z.mb>z.ma?'b':'';if(!who&&w){who=w;streak=1}else if(w&&w===who)streak++;else if(who)break}
-  const lg=(t,cls)=>`<a class="h2t ${cls}" href="${tlink(t)}"><span class="blg" style="--h:${hue(t)}">${esc((t.trim()[0]||'?').toUpperCase())}</span></a>`;
+  const lg=(t,cls)=>`<a class="h2t ${cls}" href="${tlink(t)}">${tLogo(t,'blg')}</a>`;
   const ban=`<div class="h2b">
     <div class="h2side">${lg(a,'')}${sel(0,a)}</div>
     <div class="h2mid"><div class="h2big"><b class="${A.s.w>B.s.w?'W':''}">${A.s.w}</b><span>-</span><b class="${B.s.w>A.s.w?'W':''}">${B.s.w}</b></div><small>Series won${A.s.d?`, ${A.s.d} drawn`:''}</small>
@@ -2177,7 +2193,7 @@ function renderTeam(name){
   if(!t){el.innerHTML='<div class="box"><p class="empty">No team with that name. <a href="#teams">Back to teams</a></p></div>';return}
   const list=gl(true).filter(s=>(same(s.A,t)||same(s.B,t))&&oppOK(s,t)).sort(byDate),r=agg(list,t);
   const pc=(w,p)=>p?Math.round(w/p*100)+'%':'—';
-  const logo=`<span class="blg" style="--h:${hue(t)}">${esc(String(t).trim().split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase())}</span>`;
+  const logo=`<div class="tlw">${tLogo(t,'blg',initials(t))}${RO()?'':`<button type="button" class="tup" data-act="timg" data-v="${esc(t)}">${timg(t)?'Change':'Upload'} picture</button>${timg(t)?`<button type="button" class="pdel" data-act="timgx" data-v="${esc(t)}" title="Remove picture" aria-label="Remove picture">×</button>`:''}`}</div>`;
   const head=`<div class="tbn" style="--ha:${hue(t)}">${logo}<div>${U.trn&&same(U.trn,t)&&!RO()?`<form class="trnf" id="trnf"><input name="t" value="${esc(t)}" maxlength="40" required><button type="submit">Save</button><button type="button" data-act="trnx">Cancel</button></form>`:`<h2>${esc(t)} ${favBtn('teams',t)}<button type="button" class="sm edit-only trnb" data-act="trn" data-v="${esc(t)}">Rename team</button></h2>`}<span class="mu">${r.s.n} series played${r.last?`, last on ${esc(fmtD(r.last))}`:''}</span></div></div>`;
   const tiles=`<div class="tiles t6">${[[`${r.s.w}-${r.s.l}${r.s.d?'-'+r.s.d:''}`,'Series won-lost'],[`${r.m.w}-${r.m.l}${r.m.d?'-'+r.m.d:''}`,'Maps won-lost'],[rdS(r.rd),'Round difference'],[pc(r.T.w,r.T.p),'T rounds won'],[pc(r.CT.w,r.CT.p),'CT rounds won'],[pc(r.T.pw+r.CT.pw,r.T.pp+r.CT.pp),'Pistol rounds won']].map(([v,l])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`;
   const ps=pAgg(list,'all',(s,m,p)=>same(p.g==='a'?s.A:s.B,t));
@@ -2196,7 +2212,7 @@ function renderTeams(){
   const l=gl(true),T=teams();
   if(!T.length){$('#t-list').innerHTML='<p class="empty">No teams yet.</p>';return}
   const rows=T.map(t=>[t,agg(l.filter(s=>oppOK(s,t)),t)]).filter(x=>x[1].m.n).sort((x,y)=>(y[1].s.w/y[1].s.n)-(x[1].s.w/x[1].s.n)||y[1].s.n-x[1].s.n).sort((x,y)=>CLOUD&&ME?isFav('teams',y[0])-isFav('teams',x[0]):0).map(([t,r])=>
-    `<tr${CLOUD&&isFav('teams',t)?' class="fvr"':''}><td>${CLOUD&&isFav('teams',t)?'<span class="fvm" title="Favourite">★</span>':''}<a href="${tlink(t)}">${esc(t)}</a></td><td class="n">${r.s.n}</td><td class="n">${wl(r.s.w,r.s.l,r.s.d)}</td><td class="n">${PC(r.s.w,r.s.n)}%</td><td class="n">${r.m.n}</td><td class="n">${wl(r.m.w,r.m.l,r.m.d)}</td><td class="n">${PC(r.m.w,r.m.n)}%</td><td class="n">${rdS(r.rd)}</td>${pcell(r.T.w,r.T.p,'T')}${pcell(r.CT.w,r.CT.p,'CT')}${pcell(r.T.pw+r.CT.pw,r.T.pp+r.CT.pp,'')}<td class="n mu">${esc(fmtD(r.last))}</td></tr>`).join('');
+    `<tr${CLOUD&&isFav('teams',t)?' class="fvr"':''}><td>${CLOUD&&isFav('teams',t)?'<span class="fvm" title="Favourite">★</span>':''}<a class="tln" href="${tlink(t)}">${tLogo(t,'tl')}${esc(t)}</a></td><td class="n">${r.s.n}</td><td class="n">${wl(r.s.w,r.s.l,r.s.d)}</td><td class="n">${PC(r.s.w,r.s.n)}%</td><td class="n">${r.m.n}</td><td class="n">${wl(r.m.w,r.m.l,r.m.d)}</td><td class="n">${PC(r.m.w,r.m.n)}%</td><td class="n">${rdS(r.rd)}</td>${pcell(r.T.w,r.T.p,'T')}${pcell(r.CT.w,r.CT.p,'CT')}${pcell(r.T.pw+r.CT.pw,r.T.pp+r.CT.pp,'')}<td class="n mu">${esc(fmtD(r.last))}</td></tr>`).join('');
   $('#t-list').innerHTML=`<div class="scroll"><table><thead><tr><th>Team</th><th class="n">Series</th><th class="n">W–L</th><th class="n">Win %</th><th class="n">Maps</th><th class="n">W–L</th><th class="n">Win %</th><th class="n">Rd</th><th class="n T">T rounds</th><th class="n CT">CT rounds</th><th class="n">Pistols</th><th class="n">Last played</th></tr></thead><tbody>${rows||'<tr><td colspan="12" class="empty">No matches with these filters.</td></tr>'}</tbody></table></div>`;
 }
 
@@ -2476,7 +2492,7 @@ document.addEventListener('click',e=>{
   const th=e.target.closest('th[data-sort]');if(th){const k=th.dataset.sort;if(U.p.sort===k)U.p.dir*=-1;else{U.p.sort=k;U.p.dir=k==='name'?1:-1}saveUI();renderPlayers();return}
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(CLOUD&&CLOUDACTS.has(a)){if(b.tagName==='A')e.preventDefault();cloudAction(a,b,e);return}
-  if(RO()&&['pimg','pimgx','pname','edit','del','addtype','rmtype','bkdir','bkoff','choose','open','wipe','isave','impj','iclear','rmf','mgone','exp','rec','publish','trn','trnok'].includes(a))return;
+  if(RO()&&['pimg','pimgx','pname','edit','del','addtype','rmtype','bkdir','bkoff','choose','open','wipe','isave','impj','iclear','rmf','mgone','exp','rec','publish','trn','trnok','timg','timgx'].includes(a))return;
   if(a==='edit')startEdit(b.dataset.id);
   if(a==='mgone'&&draft){const m=draft.maps[+b.dataset.i];m.gone=!m.gone;renderAdd()}
   if(a==='ptab'){U.pv.tab=b.dataset.v;saveUI();render()}
@@ -2484,6 +2500,8 @@ document.addEventListener('click',e=>{
   if(RO()&&['pimg','pimgx','pname','edit','del','addtype','rmtype','bkdir','bkoff','choose','open','wipe','isave','impj','iclear','rmf','mgone','exp','rec','publish'].includes(a))return;
   if(a==='publish'){publishSite();return}
   if(a==='drawer'){document.body.classList.toggle('dopen');return}
+  if(a==='timg'){const t=b.dataset.v;pickFile('image/*').then(async([f])=>{if(!f)return;try{const url=await smallImage(f,256);D.settings.timg={...(D.settings.timg||{}),[t.trim().toLowerCase()]:url};commit();render();toast('Team picture saved')}catch(x){toast('Couldn’t read that image')}});return}
+  if(a==='timgx'){const t=b.dataset.v,k=t.trim().toLowerCase(),old=(D.settings.timg||{})[k];if(D.settings.timg)delete D.settings.timg[k];commit();render();toast('Team picture removed',()=>{D.settings.timg={...(D.settings.timg||{}),[k]:old};commit();render()});return}
   if(a==='trn'){U.trn=b.dataset.v;render();setTimeout(()=>$('#trnf input')?.select(),20);return}
   if(a==='trnx'){U.trn='';render();return}
   if(a==='potw'){e.preventDefault();U.gf.from=b.dataset.from;U.gf.to=b.dataset.to;U.gf.time='';U.lbWk={from:b.dataset.from,to:b.dataset.to,sid:b.dataset.sid};U.lbMin='1';saveUI();if(location.hash==='#leaders')render();else location.hash='#leaders';return}
@@ -2559,7 +2577,7 @@ function resultsBox(){
   if(!rec.length)return '<div class="rbx empty-r"><span class="mu">No matches yet</span></div>';
   return rec.map(s=>{const one=s.bo===1&&s.maps[0],[x,y]=one?mapScore(one):seriesScore(s);
     const lab=s.time?s.time+(one?' '+one.map:' '+(s.type||EVN[evOf(s)])):(s.type||EVN[evOf(s)])+(s.bo>1?' BO'+s.bo:one?' '+one.map:'');
-    const row=(t,v,o)=>`<div class="rbt"><span class="tl" style="--h:${hue(t)}">${esc((t.trim()[0]||'?').toUpperCase())}</span><span class="tn">${esc(t)}</span><b class="${v>o?'W':v<o?'L':''}">${v}</b></div>`;
+    const row=(t,v,o)=>`<div class="rbt">${tLogo(t,'tl')}<span class="tn">${esc(t)}</span><b class="${v>o?'W':v<o?'L':''}">${v}</b></div>`;
     return `<a class="rbx" href="#match/${esc(s.id)}" title="${esc(fmtD(s.date))}"><div class="rbh">${esc(lab)}</div>${row(s.A,x,y)}${row(s.B,y,x)}</a>`}).join('');
 }
 /* ===== player of the week ===== */
@@ -2575,7 +2593,10 @@ function potw(){
   /* AWP kills for this week, needed by two of the stats */
   w.awp=0;for(const s2 of list)for(const m of s2.maps)for(const p of m.demo?.players||[])if(p.sid===w.sid)w.awp+=p.wk?.awp?.k||0;
   /* a random stat from the leaderboard list, picked once per visit */
-  const ok=LB.map((st,i)=>[st,i]).filter(([st])=>st[0]!=='Rating 3.0'&&(()=>{const v=st[1](w);return v!=null&&isFinite(v)&&(st[3]||st[4]||v>0)})());
+  /* every week player's agg, with AWP kills, to find the stats this player leads */
+  for(const z of P){if(z===w)continue;z.awp=0;for(const s2 of list)for(const m of s2.maps)for(const p of m.demo?.players||[])if(p.sid===z.sid)z.awp+=p.wk?.awp?.k||0}
+  const ok=LB.map((st,i)=>[st,i]).filter(([st])=>{if(st[0]==='Rating 3.0')return false;const v=st[1](w);if(v==null||!isFinite(v)||!(st[3]||st[4]||v>0))return false;
+    return P.every(z=>{if(z===w)return true;const o2=st[1](z);return o2==null||!isFinite(o2)||(st[4]?v<=o2:v>=o2)})});
   if(POTW_SEED==null)POTW_SEED=Math.random();
   const [st]=ok.length?ok[Math.floor(POTW_SEED*ok.length)]:[null];
   let pick=st?[st[0],st[2](st[1](w))]:null;
@@ -2588,7 +2609,7 @@ function searchHits(q){
   const out=[],seen=new Set();
   for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])if(!seen.has(p.sid)){const n=pName(p.sid,p.name);if(n.toLowerCase().includes(q)||p.name.toLowerCase().includes(q)||p.sid.includes(q)){seen.add(p.sid);out.push({k:'Players',h:'#player/'+p.sid,t:n,sub:p.g==='a'?s.A:s.B,ic:av(p.sid,22,p.name)})}}
   const P=out.slice(0,6);
-  const T=teams().filter(t=>t.toLowerCase().includes(q)).slice(0,5).map(t=>({k:'Teams',h:tlink(t),t,sub:'',ic:`<span class="tl" style="--h:${hue(t)}">${esc(t.trim()[0].toUpperCase())}</span>`}));
+  const T=teams().filter(t=>t.toLowerCase().includes(q)).slice(0,5).map(t=>({k:'Teams',h:tlink(t),t,sub:'',ic:tLogo(t,'tl')}));
   const M=[...D.series].sort(byDate).filter(s=>[s.A,s.B,s.type,...s.maps.map(m=>m.map),...s.maps.map(m=>m.demo?.file||'')].join(' ').toLowerCase().includes(q)).slice(0,5).map(s=>{const [x,y]=s.bo===1&&s.maps[0]?mapScore(s.maps[0]):seriesScore(s);return {k:'Matches',h:'#match/'+s.id,t:`${s.A} vs ${s.B}`,sub:`${x}-${y}  ${dmy(s.date)}`,ic:''}});
   return [...P,...T,...M];
 }
