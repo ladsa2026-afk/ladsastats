@@ -1124,6 +1124,25 @@ button.dang+.pv{margin-right:auto;margin-left:10px}
 .minfo .xpl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;word-break:break-all;color:#fff;font-size:13.5px;line-height:1.45;text-decoration:underline;text-underline-offset:3px}
 .minfo .xpl:hover{color:var(--ac)}
 #af textarea{width:100%;min-height:72px;resize:vertical;font:inherit}
+.mnote .dfn{color:#c9c2bf}
+/* maps + information row under the banner (like HLTV) */
+.mirow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:0 0 12px;align-items:start}
+.mirow .minfo{margin:0}
+.mmaps h3{margin:0 0 6px;font-size:16px;font-weight:700;color:#fff}
+.mmb{background:#1f1d1d;box-shadow:0 0 0 1px #2f2b2b;display:flex;flex-direction:column}
+.mmh,.mmr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 12px}
+.mmh{padding-top:8px;padding-bottom:4px;font-size:11px;color:#9a9290;text-transform:uppercase;letter-spacing:.04em}
+.mmh .mms b{color:#9a9290;font-weight:700;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mmr{all:unset;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;cursor:pointer;border-top:1px solid #2a2626;font-size:13.5px}
+.mmr:hover{background:#2a2626}
+.mmr b{color:#fff}
+.mms{display:flex;gap:6px;align-items:center;justify-content:flex-end;min-width:110px}
+.mms b{min-width:22px;text-align:center}.mms b.W{color:#4fd06a}.mms b.L{color:#ff5a5f}
+.mms i{font-style:normal;color:#6f6866}
+@media(max-width:760px){.mirow{grid-template-columns:minmax(0,1fr)}}
+.mrow .dfl{grid-column:3/-1;margin-top:-4px;font-size:12px;color:#9a9290;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media(max-width:760px){.mrow .dfl{grid-column:3/-1;grid-row:auto}}
+@media(max-width:760px){html.is-admin .bnr,html:not(.pub) .bnr{padding-top:46px}}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
 </style>
@@ -1959,7 +1978,7 @@ function renderMatch(id){
   /* info box: your own text plus the Xplay link, only when there is something to show */
   const lk=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>{const v=safeUrl(u.replace(/&amp;/g,'&'));return v?`<a href="${esc(v)}" target="_blank" rel="noopener">${u}</a>`:u});
   const lines=String(s.notes||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
-  const info=lines.length||l?`<div class="minfo"><h3>Information</h3><div class="mib">${lines.map(x=>`<p>${lk(x)}</p>`).join('')}${l?`<a class="xpl" href="${esc(l)}" target="_blank" rel="noopener" title="${esc(l)}">${esc(l)}</a>`:''}</div></div>`:'';
+  const info=lines.length||l?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map)}</b><span class="mms"><b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b></span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${lines.map(x=>`<p>${lk(x)}</p>`).join('')}${l?`<a class="xpl" href="${esc(l)}" target="_blank" rel="noopener" title="${esc(l)}">${esc(l)}</a>`:''}</div></div></div>`:'';
   /* players of the shown maps */
   const shown=(mi==='all'?s.maps:[s.maps[mi]]).filter(m=>m&&m.demo);
   const team=g=>{const M=new Map();for(const m of shown)for(const p of m.demo.players){if(p.g!==g)continue;const z=M.get(p.sid)||{sid:p.sid,name:p.name,lastName:p.name,o:zero(),wk:{}};sumO(z.o,p[sk]);for(const w in p.wk||{}){const q=z.wk[w]||(z.wk[w]={k:0});q.k+=p.wk[w].k}M.set(p.sid,z)}
@@ -2698,10 +2717,10 @@ function renderAdd(){
       <select class="mmap" data-mk="map" data-i="${i}" aria-label="Map">${mapOpts(m)}</select>
       ${m.demo?scoreHTML(p,q):`<span class="msc in"><input type="number" min="0" max="99" inputmode="numeric" data-mk="sa" data-i="${i}" value="${p}" aria-label="${esc(d.A)} rounds"><i>–</i><input type="number" min="0" max="99" inputmode="numeric" data-mk="sb" data-i="${i}" value="${q}" aria-label="${esc(d.B)} rounds"></span>`}
       ${mrSel(m.mr,`data-mk="mr" data-i="${i}"`)}
-      <span class="mnote">${m.demo?`<span class="dmk" title="${esc(m.demo.file||'')}">Demo</span>`:'<span class="mu" title="No demo, so only the score is saved">Score only</span>'}</span>
+      <span class="mnote">${m.demo?`<span class="dmk">Demo</span>`:'<span class="mu" title="No demo, so only the score is saved">Score only</span>'}</span>
       <span class="macts">${i?ib('eup','up','Move up',`data-i="${i}"`):'<i class="ibx"></i>'}${i<d.maps.length-1?ib('edn','down','Move down',`data-i="${i}"`):'<i class="ibx"></i>'}${ib('eflip','swap','Swap the two teams on this map',`data-i="${i}"`)}${ib('erep','up2',m.demo?'Replace the demo':'Upload the demo for this map',`data-i="${i}"`)}
         <select class="mmv" data-mk="move" data-i="${i}" aria-label="Move to another match" title="Move to another match"><option value="">Move…</option><option value="new">To a new match</option>${others.map(x=>`<option value="${esc(x.id)}">To ${esc(`${x.A} vs ${x.B}, ${dmy(x.date)}`)}</option>`).join('')}</select>
-        ${ib('erm','x','Remove this map',`data-i="${i}"`)}</span></div>`}).join('');
+        ${ib('erm','x','Remove this map',`data-i="${i}"`)}</span>${m.demo?`<span class="dfl" title="${esc(m.demo.file||'')}">${m.demo.file?esc(m.demo.file):'Demo file name wasn’t saved for this map'}</span>`:''}</div>`}).join('');
   const pend=ED.pend.map(p=>`<div class="mrow lock"><span></span><span></span><span class="mnm">${esc(p.name)}</span><span></span><span></span><span class="mnote">${p.err?`<span class="err">${esc(p.err)}</span>`:'<span class="prog"><i></i></span> <span class="mu">Reading</span>'}</span><span class="macts">${p.err?ib('epx','x','Hide',`data-p="${ED.pend.indexOf(p)}"`):''}</span></div>`).join('');
   const nM=d.maps.length,bo=+d.bo;
   $('#af').innerHTML=`<div class="box"><h2>Edit match <small><a href="#match/${esc(s.id)}">Back to the match</a></small></h2><div class="fg">
@@ -2711,8 +2730,8 @@ function renderAdd(){
     <div><label class="l" for="a-time">Start time</label><input id="a-time" type="time" data-h="time" value="${esc(d.time||'')}"></div>
     <div><span class="l">Format</span><div class="seg" role="radiogroup">${BOS.map(([v,t])=>`<label><input type="radio" name="bo" value="${v}" data-h="bo"${d.bo==v?' checked':''}>${t}</label>`).join('')}</div></div>
     <div><label class="l" for="a-type">Match type</label><select id="a-type" data-h="type"><option value="">No type</option>${ty.map(t=>`<option${t===d.type?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
-    <div class="w2"><label class="l" for="a-notes">Info <small>(shown in an Info box on the match page; one point per line, links work)</small></label><textarea id="a-notes" data-h="notes" rows="3" placeholder="For example: Played on LAN at Henry’s place. Tias had a broken mouse in map 2.">${esc(d.notes)}</textarea></div>
-    <div class="w2"><label class="l" for="a-link">Xplay link <small>(shows a Watch on Xplay button)</small></label><input id="a-link" type="url" data-h="link" value="${esc(d.link)}" placeholder="https://xplay.com/…" autocomplete="off"></div>
+    <div class="w2"><label class="l" for="a-notes">Information <small>(shown on the match page, links work)</small></label><textarea id="a-notes" data-h="notes" rows="3" placeholder="For example: Played on LAN at Henry’s place. Tias had a broken mouse in map 2.">${esc(d.notes)}</textarea></div>
+    <div class="w2"><label class="l" for="a-link">Xplay link <small>(shown in the Information box)</small></label><input id="a-link" type="url" data-h="link" value="${esc(d.link)}" placeholder="https://xplay.com/…" autocomplete="off"></div>
     ${ED.more?`<div><label class="l" for="a-ev">Event type</label><select id="a-ev" data-h="event">${[['','From match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,t])=>`<option value="${v}"${(d.event||'')===v?' selected':''}>${t}</option>`).join('')}</select></div>`:`<div class="w2"><button type="button" class="lnk" data-act="emore">Event type</button></div>`}
   </div></div>
   <div class="box"><h2>Maps <small>${nM} map${nM===1?'':'s'}${nM>bo?`, more than BO${bo} allows, so it will be saved as BO${nM<=3?3:5}`:''}</small></h2>
