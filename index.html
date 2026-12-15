@@ -2465,12 +2465,6 @@ async function backupFiles(list,s){
     try{const h=await BK.getFileHandle(name,{create:true}),w=await h.createWritable();await w.write(JSON.stringify({app:'h2h-demo',version:2,...r,teamA:s.A,teamB:s.B}));await w.close();k++}catch(e){bkOk=false}}
   return k;
 }
-function isDup(r){
-  const key=p=>p.players.map(x=>x.sid+':'+x.all.k+':'+x.all.d).sort().join('|');
-  const k=key(r);
-  for(const s of D.series)for(const m of s.maps)if(m.demo&&m.demo.rounds.length===r.rounds.length&&same(m.map,niceMap(r.map))&&key(m.demo)===k)return s;
-  return null;
-}
 const TMAP={plants:['pl','T'],defuses:['df','CT'],clutch:['cw','both']};
 const TSTATS=[{id:'plants',name:'Bomb plants',side:'T'},{id:'defuses',name:'Defuses',side:'CT'},{id:'clutch',name:'Clutches won',side:'both'}];
 function demoToMap(r){
@@ -2560,7 +2554,7 @@ async function addFiles(list){
     const f={name:file.name,size:file.size,lm:file.lastModified,status:'read',inc:true};IMP.files.push(f);
     if(/\.dem$/i.test(file.name)){f.status='wait';f.file=file;f.dem=true;continue}
     if(!/\.json$/i.test(file.name)){f.status='err';f.err='Not a .dem file';continue}
-    try{const r=cleanRes(JSON.parse(await file.text()));if(!r)throw 0;if(!r.mr)r.mr=guessMR(r);f.res=r;f.status='done';if(r.date){const [y,m,d]=r.date.split('-').map(Number);f.lm=new Date(y,m-1,d,12).getTime()}f.dup=isDup(r);if(f.dup)f.inc=false}
+    try{const r=cleanRes(JSON.parse(await file.text()));if(!r)throw 0;if(!r.mr)r.mr=guessMR(r);f.res=r;f.status='done';if(r.date){const [y,m,d]=r.date.split('-').map(Number);f.lm=new Date(y,m-1,d,12).getTime()}}
     catch(e){f.status='err';f.err='Not a LadsaStats match file'}
   }
   afterAdd();renderImport();
@@ -2573,7 +2567,7 @@ async function addFiles(list){
       const c=cleanRes({...r,app:'h2h-demo',file:f.name,date:ymd(est||new Date(f.lm)),time:est?String(est.getHours()).padStart(2,'0')+':'+String(est.getMinutes()).padStart(2,'0'):''});if(!c)throw new Error('No rounds found in this demo');
       if(!c.mr)c.mr=guessMR(c);
       if(est)f.lm=est.getTime();
-      f.res=c;f.status='done';f.dup=isDup(c);if(f.dup)f.inc=false;
+      f.res=c;f.status='done';
     }catch(e){f.status='err';f.err=String(e&&e.message||e).replace(/^Error:\s*/,'')}
     f.file=null;afterAdd();renderImport();
   }
@@ -2618,7 +2612,7 @@ function renderImport(){
     const n0=t?t.maps.length:0;
     const rows=fs.map((f,i)=>{const r=f.res,p=r.a1+r.a2+r.ao,q=r.b1+r.b2+r.bo,j=fi(f);
       return `<div class="mrow${f.inc?'':' off'}" data-f="${j}"><span class="hdl" title="Drag to change the order or move to another match">${IC.grip}</span><span class="mno">${n0+i+1}</span><span class="mnm">${esc(niceMap(r.map))}</span>${scoreHTML(p,q)}${mrSel(r.mr,`data-ik="mr" data-f="${j}"`)}
-        <span class="mnote">${f.dup?`<span class="err">Already saved in <a href="#match/${esc(f.dup.id)}">${esc(f.dup.A)} vs ${esc(f.dup.B)}</a></span> <button type="button" class="lnk" data-act="iinc" data-f="${j}">${f.inc?'Skip it':'Save it anyway'}</button>`:`<span class="mu">${esc(f.name)}</span>`}</span>
+        <span class="mnote"><span class="mu">${esc(f.name)}</span></span>
         <span class="macts">${i?ib('iup','up','Move up',`data-f="${j}"`):'<i class="ibx"></i>'}${i<fs.length-1?ib('idn','down','Move down',`data-f="${j}"`):'<i class="ibx"></i>'}${ib('iflip','swap','Swap the two teams on this map',`data-f="${j}"`)}${ib('irm','x','Remove this map',`data-f="${j}"`)}</span></div>`}).join('');
     const pa=uniqP(fs,'a'),pb=uniqP(fs,'b');
     return `<div class="box ig" data-g="${g.id}">${head}${fields}
@@ -2682,7 +2676,6 @@ $('#imp').addEventListener('click',e=>{
   if(a==='iup'&&f){const fs=gFiles(IMP.groups.find(x=>x.id===f.g));moveImp(f,f.g,fs.indexOf(f)-1)}
   if(a==='idn'&&f){const fs=gFiles(IMP.groups.find(x=>x.id===f.g));moveImp(f,f.g,fs.indexOf(f)+1)}
   if(a==='iflip'&&f&&f.res){flipRes(f);f.manual=true;renderImport()}
-  if(a==='iinc'&&f){f.inc=!f.inc;renderImport()}
   if(a==='irm'&&f){const i=IMP.files.indexOf(f);IMP.files.splice(i,1);IMP.groups=IMP.groups.filter(x=>IMP.files.some(y=>y.res&&y.g===x.id));renderImport();
     if(f.res)toast(`Removed ${niceMap(f.res.map)}`,()=>{IMP.files.splice(i,0,f);if(!IMP.groups.some(x=>x.id===f.g)){f.g=0;sortIntoGroups()}renderImport()})}
   if(a==='iclear'&&!IMP.busy){IMP={files:[],groups:[],busy:false,gn:0};renderImport()}
@@ -2756,11 +2749,10 @@ async function edFiles(list,rep){
       const f={res:r};let refA=draftRoster('a'),refB=draftRoster('b');
       if(!refA.length&&!refB.length){refA=teamRoster(draft.A);refB=teamRoster(draft.B)}
       alignTo(f,refA,refB);
-      const dup=isDup(r),m=cleanMap(demoToMap(r));draft.newp.push(...r.players);
+      const m=cleanMap(demoToMap(r));draft.newp.push(...r.players);
       if(rep!=null&&draft.maps[rep]){m.mr=m.mr||draft.maps[rep].mr;draft.maps[rep]=m}
       else{const i=draft.maps.findIndex(x=>!x.demo&&same(x.map,m.map));if(i>-1)draft.maps[i]=m;else draft.maps.push(m)}
       ED.pend.splice(ED.pend.indexOf(p),1);
-      if(dup)toast(`${m.map} is already saved in ${dup.A} vs ${dup.B}${dup.id===editing?' (this match)':''}`);
     }catch(e){p.err=file.name.endsWith('.dem')||file.name.endsWith('.json')?String(e&&e.message||e).replace(/^Error:\s*/,''):'Not a .dem file'}
     renderAdd();
   }
