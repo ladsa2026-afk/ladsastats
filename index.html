@@ -1019,6 +1019,11 @@ table.h2l td{border-left:0!important;border-right:0!important;padding:8px 10px;w
 table.h2l td:nth-child(5){width:auto}
 table.h2l td:last-child{text-align:right;font-weight:700;padding-right:14px}
 table.h2l tr+tr td{border-top:1px solid #1a1818}
+/* right-side results: today / earlier */
+.rres .rsh{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#fff;padding:6px 2px 2px;border-bottom:2px solid var(--ac);margin-bottom:2px}
+.rres .rsh:first-child{padding-top:0}
+.rres .rbh{display:flex;justify-content:space-between;gap:6px}
+.rres .rbd{font-weight:400;color:#9a9290;flex:none}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
 </style>
@@ -2651,10 +2656,12 @@ function go(v){if(location.hash==='#'+v)route();else location.hash='#'+v}
 function resultsBox(){
   const rec=[...D.series].sort(byDate).slice(0,10);
   if(!rec.length)return '<div class="rbx empty-r"><span class="mu">No matches yet</span></div>';
+  const today=ymd(new Date());let tH=0,eH=0;
   return rec.map(s=>{const one=s.bo===1&&s.maps[0],[x,y]=one?mapScore(one):seriesScore(s);
     const lab=s.time?s.time+(one?' '+one.map:' '+(s.type||EVN[evOf(s)])):(s.type||EVN[evOf(s)])+(s.bo>1?' BO'+s.bo:one?' '+one.map:'');
     const row=(t,v,o)=>`<div class="rbt">${tLogo(t,'tl')}<span class="tn">${esc(t)}</span><b class="${v>o?'W':v<o?'L':''}">${v}</b></div>`;
-    return `<a class="rbx" href="#match/${esc(s.id)}" title="${esc(fmtD(s.date))}"><div class="rbh">${esc(lab)}</div>${row(s.A,x,y)}${row(s.B,y,x)}</a>`}).join('');
+    const hd=s.date===today?'':`<div class="rbd">${esc(dmy(s.date))}</div>`;
+    return `${s.date===today&&!tH++?'<div class="rsh">Today</div>':''}${s.date!==today&&!eH++?`<div class="rsh">${tH?'Earlier':'Previous matches'}</div>`:''}<a class="rbx" href="#match/${esc(s.id)}" title="${esc(fmtD(s.date))}"><div class="rbh">${esc(lab)}${hd}</div>${row(s.A,x,y)}${row(s.B,y,x)}</a>`}).join('');
 }
 /* ===== player of the week ===== */
 let POTW_SEED=null;
