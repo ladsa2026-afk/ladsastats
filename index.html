@@ -1013,6 +1013,12 @@ html.pub #nav .dd.edit-only{display:none!important}
 .rsec .empty{padding:14px;margin:0 0 4px;background:#1c1b1b;text-align:left}
 /* head-to-head lists: no gaps */
 .h2l tr.gs td{border-top:0!important}
+/* head-to-head lists: no column lines, tight columns */
+table.h2l{width:100%;border-collapse:collapse}
+table.h2l td{border-left:0!important;border-right:0!important;padding:8px 10px;white-space:nowrap;width:1%}
+table.h2l td:nth-child(5){width:auto}
+table.h2l td:last-child{text-align:right;font-weight:700;padding-right:14px}
+table.h2l tr+tr td{border-top:1px solid #1a1818}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
 </style>
