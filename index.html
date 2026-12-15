@@ -1646,7 +1646,7 @@ function ratingParts(o,eco){
   if(eco&&ecoOK(o)){kills=o.ek*(o.k?v('nk','k')/o.k:1);deaths=o.ed*(o.d?v('nd','d')/o.d:1)}
   const mk=o.nmk??(Math.max(0,o.k-2*o.k2-3*o.k3-4*o.k4-5*o.k5)+4*o.k2+9*o.k3+16*o.k4+25*o.k5);
   const parts={kill:[kills/R/0.68,0.20],surv:[Math.max(0,1-Math.min(1,deaths/R))/0.32,0.15],kast:[v('nkast','kast')/R/0.70,0.15],multi:[mk/R/1.277,0.10],dmg:[v('ndmg','dmg')/R/75,0.15]};
-  if(o.swr)parts.swing=[Math.max(0,1+(o.sw/o.swr)*12),0.25*Math.min(1,o.swr/R)];
+  if(o.swr)parts.swing=[Math.max(0.4,1+(o.sw/o.swr)*8),0.25*Math.min(1,o.swr/R)];
   return parts;
 }
 function rating(o,eco){
