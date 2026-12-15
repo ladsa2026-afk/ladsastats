@@ -1662,12 +1662,9 @@ function renderResults(){
   const l=gl().filter(s=>!q||[s.A,s.B,s.type,...s.maps.map(m=>m.map)].join(' ').toLowerCase().includes(q)).sort(byDate);
   if(!D.series.length){$('#r-list').innerHTML='<p class="empty">No matches yet. <a href="#import">Import your demos</a> to get started.</p>';return}
   if(!l.length){$('#r-list').innerHTML='<p class="empty">No matches fit these filters.</p>';return}
-  let h='',day='';const today=ymd(new Date()),nT=l.filter(s=>s.date===today).length;
-  h+=`<div class="rsec"><h2>Today <small>${esc(fmtDay(today))}</small></h2>${nT?'':'<p class="empty">No matches played today yet.</p>'}</div>`;
-  let earlier=false;
+  let h='',day='';
   for(const s of l){
-    if(s.date<today&&!earlier){earlier=true;h+=`<div class="rsec"><h2>Earlier results</h2></div>`}
-    if(s.date!==day){day=s.date;if(day!==today)h+=`<div class="day">${esc(fmtDay(day))}</div>`}
+    if(s.date!==day){day=s.date;h+=`<div class="day">${esc(fmtDay(day))}</div>`}
     const [x,y]=seriesScore(s),one=s.bo===1&&s.maps[0];
     const sc=one?mapScore(one):[x,y];
     const ts=[...new Set(s.maps.map(m=>m.demo?.ts).filter(t=>t&&t!==5))].map(t=>t+'v'+t).join(' ');
