@@ -1207,5 +1207,55 @@ details.rhelp p{margin:6px 0 0;max-width:760px;line-height:1.5}
 .pmh tbody tr.sg2 td{background:#262323}
 .pmh tbody tr.sgs td{border-top:1px solid #121111!important}
 .pmh tbody tr:hover td{background:#302b2b}
+/* home numbers: plain text, no boxes */
+#r-stats.hstats{grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:4px 0 18px}
+#r-stats .hst,.mapnums .hst{background:none;box-shadow:none;border:0;padding:4px 16px;border-left:1px solid #2f2b2b}
+#r-stats .hst:first-child,.mapnums .hst:first-child{border-left:0;padding-left:0}
+#r-stats .hst b{font-size:32px}
+@media(max-width:760px){#r-stats.hstats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}#r-stats .hst{border-left:0;padding:0}#r-stats .hst b{font-size:26px}}
+/* substitutes: one circle per map */
+.subd{display:inline-flex;flex-direction:column;gap:2px;vertical-align:middle;margin-right:8px;cursor:help}
+.subd i{display:block;width:6px;height:6px;border-radius:50%;box-shadow:inset 0 0 0 1px #8a8280}
+.subd i.on{background:#c9c2bf;box-shadow:none}
+.subn{font-weight:400;color:#9a9290;font-size:11.5px;text-transform:none;letter-spacing:0;margin-left:6px}
+/* player of the week: everyone gets credit */
+.pw-st strong{font-size:22px}
+.pwls{margin-top:8px;background:#1f1d1d;box-shadow:0 0 0 1px #2f2b2b}
+.pwh{padding:8px 10px 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#9a9290}
+.pwh small{text-transform:none;letter-spacing:0;font-weight:400;margin-left:4px}
+.pwl{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 10px;border-top:1px solid #2a2626;color:inherit;text-decoration:none}
+.pwl:hover{background:#2a2626}
+.pwl span{display:flex;flex-direction:column;min-width:0}
+.pwl b{font-size:12.5px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pwl small{font-size:11px;color:#9a9290;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pwl strong{font-size:13px;color:#fff;font-variant-numeric:tabular-nums}
+.pwmore summary{cursor:pointer;padding:7px 10px;font-size:12px;color:#9a9290;border-top:1px solid #2a2626;list-style:none}
+.pwmore summary::-webkit-details-marker{display:none}
+.pwmore summary:hover{color:#fff}
+.pwmore[open] summary{display:none}
+/* maps page */
+.mapnums{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 14px}
+.mapnums .hst b{font-size:28px}
+.mstat tbody tr{cursor:pointer}
+.mstat tbody tr:hover td{background:#2a2626}
+.mstat tbody tr.sel td{background:#2e2929}
+.mstat tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 #fff}
+.mstat th.bcol,.mstat td.bcol{width:24%}
+.mstat td.bcol{white-space:nowrap}
+.mstat td.bcol small{color:#9a9290;font-size:11.5px;margin-left:8px}
+.mbar{display:inline-block;vertical-align:middle;width:calc(100% - 44px);height:6px;background:#2a2626;border-radius:3px;overflow:hidden}
+.mbar i{display:block;height:100%;background:#8a8280}
+.stcols{display:grid;grid-template-columns:1fr 1fr}
+.stc{min-width:0}
+.stc+.stc{border-left:1px solid #2a2626}
+.stc h3{margin:0;padding:8px 12px 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#9a9290}
+.stn{padding:6px 12px 10px;margin:0;font-size:12.5px}
+.str .tl{width:26px!important;height:26px!important;font-size:12px}
+.mres{grid-template-columns:140px minmax(0,1fr) 70px minmax(0,1fr) 90px}
+.mres .ta{justify-content:flex-end;text-align:right}
+.mres .tl{width:22px!important;height:22px!important;font-size:11px}
+.mres .sc{display:flex;justify-content:center;gap:4px}
+.mres .sc i{font-style:normal;color:#6f6866}
+@media(max-width:760px){.stcols{grid-template-columns:1fr}.stc+.stc{border-left:0;border-top:1px solid #2a2626}.mapnums{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}.mapnums .hst{border-left:0!important;padding:0!important}.mres{grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr)}}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

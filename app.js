@@ -482,6 +482,10 @@ function ratingParts(o,eco){
 }
 function rating(o,eco){
   const p=ratingParts(o,eco);if(!p)return null;
+  return rUp(ratingRaw(p));
+}
+const rUp=v=>v==null||!isFinite(v)?v:Math.ceil(v*100-1e-9)/100;
+function ratingRaw(p){
   let t=0,w=0;for(const k in p){t+=Math.max(0,p[k][0])*p[k][1];w+=p[k][1]}
   return t/w;
 }
@@ -623,7 +627,8 @@ function renderHomeStats(){
   let rounds=0,secs=0,kills=0;
   for(const s of D.series)for(const m of s.maps){const [p,q]=mapScore(m);rounds+=p+q;
     if(m.demo){secs+=m.len||(m.demo.rd?m.demo.rd.reduce((t,r)=>t+(r.d||0)+20,0):0);for(const x of m.demo.players)kills+=x.all?.k||0}}
-  const hrs=secs/3600,list=[[rounds,0,'Rounds tracked','Every round from every map'],[hrs,hrs<100?1:0,'Hours of gameplay','Time on the server, read from demos'],[Object.keys(PL.players).length,0,'Players tracked','Everyone in the player database'],[kills,0,'Kills recorded','Every frag in the kill feeds']];
+  const hrs=secs/3600,time=hrs<100?[Math.round(secs/60),0,'Minutes played','Time on the server across every demo']:[Math.round(hrs),0,'Hours played','Time on the server across every demo'];
+  const list=[[D.series.length,0,'Matches played','Every series in the database'],[rounds,0,'Rounds tracked','Every round from every map'],time,[Object.keys(PL.players).length,0,'Players tracked','Everyone in the player database'],[kills,0,'Kills recorded','Every frag in the kill feeds']];
   const el=$('#r-stats'),key=list.map(x=>x[0].toFixed(1)).join();
   if(!D.series.length){el.innerHTML='';return}
   if(!CU&&key===CUlast&&el.children.length)return;
@@ -838,7 +843,7 @@ function renderMatch(id){
   const info=lines.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map)}</b><span class="mms"><b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b></span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${lines.map(x=>`<p>${lk(x)}</p>`).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
   /* players of the shown maps */
   const shown=(mi==='all'?s.maps:[s.maps[mi]]).filter(m=>m&&m.demo);
-  const team=g=>{const M=new Map();for(const m of shown)for(const p of m.demo.players){if(p.g!==g)continue;const z=M.get(p.sid)||{sid:p.sid,name:p.name,lastName:p.name,o:zero(),wk:{}};sumO(z.o,p[sk]);for(const w in p.wk||{}){const q=z.wk[w]||(z.wk[w]={k:0});q.k+=p.wk[w].k}M.set(p.sid,z)}
+  const team=g=>{const M=new Map();for(const m of shown)for(const p of m.demo.players){if(p.g!==g)continue;const z=M.get(p.sid)||{sid:p.sid,name:p.name,lastName:p.name,o:zero(),wk:{},mp:new Set()};z.mp.add(s.maps.indexOf(m));sumO(z.o,p[sk]);for(const w in p.wk||{}){const q=z.wk[w]||(z.wk[w]={k:0});q.k+=p.wk[w].k}M.set(p.sid,z)}
     return [...M.values()].sort((a,b)=>(rating(b.o)??-9)-(rating(a.o)??-9))};
   const eco=!!U.eco;
   const TA=team('a'),TB=team('b'),all=[...TA,...TB];
@@ -849,7 +854,9 @@ function renderMatch(id){
   const E=eco?'e':'';const SIMPLE=[[E+'Kills',o=>n0(eco?ecoK(o):o.k)],[E+'Deaths',o=>n0(eco?ecoD(o):o.d)],['Swing',null],['ADR',o=>f1(o.dmg/o.r)],['KAST',o=>(o.kast/o.r*100).toFixed(1)+'%']];
   const DETAIL=[[E+'Kills (hs)',o=>`${n0(eco?ecoK(o):o.k)} <small>(${o.hs})</small>`],['Assists (f)',o=>`${o.a} <small>(${o.fa})</small>`],[E+'Deaths (t)',o=>`${n0(eco?ecoD(o):o.d)} <small>(${o.td})</small>`],['Op. K-D',o=>`${o.ok} : ${o.od}`],['MKs',o=>o.k2+o.k3+o.k4+o.k5],['1vsX',o=>o.cw],['Swing',null],['ADR',o=>f1(o.dmg/o.r)],['KAST',o=>(o.kast/o.r*100).toFixed(1)+'%']];
   const C=det?DETAIL:SIMPLE;
-  const msT=(name,rows)=>`<table class="mst${det?' det':''}"><colgroup><col class="cn">${C.map(()=>'<col>').join('')}<col></colgroup><thead><tr><th class="tn">${esc(name)}</th>${C.map(c=>`<th class="n">${c[0]}</th>`).join('')}<th class="n">Rating</th></tr></thead><tbody>${rows.map(z=>{const r=rk(z.o);return `<tr><td>${plink(z.sid,z.lastName)}</td>${C.map(c=>c[1]?`<td class="n">${z.o.r?c[1](z.o):'—'}</td>`:swc(z.o)).join('')}<td class="n"><span class="rt ${r>=1.1?'hi':r<=0.9?'lo':''}">${r==null?'—':r.toFixed(2)}</span></td></tr>`}).join('')||`<tr><td class="mu" colspan="${C.length+2}">No player stats.</td></tr>`}</tbody></table>`;
+  const subsOf=rows=>mi==='all'&&shown.length>1&&rows.some(z=>z.mp.size<shown.length);
+  const dots=z=>`<span class="subd" title="${esc('Played on '+[...z.mp].sort((a,b)=>a-b).map(k=>s.maps[k]?.map).join(', '))}">${shown.map(m=>`<i class="${z.mp.has(s.maps.indexOf(m))?'on':''}"></i>`).join('')}</span>`;
+  const msT=(name,rows)=>`<table class="mst${det?' det':''}${subsOf(rows)?' hsub':''}"><colgroup><col class="cn">${C.map(()=>'<col>').join('')}<col></colgroup><thead><tr><th class="tn">${esc(name)}${subsOf(rows)?` <small class="subn" title="Players with an empty circle sat out that map">${rows.filter(z=>z.mp.size<shown.length).length} played only some maps</small>`:''}</th>${C.map(c=>`<th class="n">${c[0]}</th>`).join('')}<th class="n">Rating</th></tr></thead><tbody>${rows.map(z=>{const r=rk(z.o);return `<tr><td>${subsOf(rows)?dots(z):''}${plink(z.sid,z.lastName)}</td>${C.map(c=>c[1]?`<td class="n">${z.o.r?c[1](z.o):'—'}</td>`:swc(z.o)).join('')}<td class="n"><span class="rt ${r>=1.1?'hi':r<=0.9?'lo':''}">${r==null?'—':r.toFixed(2)}</span></td></tr>`}).join('')||`<tr><td class="mu" colspan="${C.length+2}">No player stats.</td></tr>`}</tbody></table>`;
   const ecoAvail=shown.some(m=>m.demo.rd);
   const msHead=`<div class="msh"><h3>Match stats</h3><div class="msc"><button type="button" class="ecob${eco?' on':''}" data-act="eco" ${ecoAvail?'':'disabled title="Needs round data from a demo"'}>Eco-adjusted</button><span class="mu">Side</span><span class="tg">${[['all','Both'],['T','Terrorist'],['CT','Counter-Terrorist']].map(([v,t])=>`<button type="button" data-act="side" data-v="${v}" class="${side===v?'on':''}">${t}</button>`).join('')}</span></div></div>
     <div class="mtab">${s.maps.length>1?`<button type="button" data-act="tab" data-v="all" class="${mi==='all'?'on':''}">All maps</button>`:''}${s.maps.map((m,i)=>`<button type="button" data-act="tab" data-v="${i}" class="${mi===i?'on':''}">${esc(m.map)}</button>`).join('')}<label class="dts"><input type="checkbox" data-act="det" ${det?'checked':''}> Detailed stats</label></div>`;
@@ -863,7 +870,7 @@ function renderMatch(id){
       body+=`<div class="box"><h2><span>Round history${fmt(m)||m.len?` <small>${[fmt(m),m.len?Math.round(m.len/60)+' min':''].filter(Boolean).join(', ')}</small>`:''}</span></h2>${roundGrid(s,m)}</div>`;
     }
     /* summary + top performers (the "Henry / Tias" box) */
-    const tr=rows=>{const v=rows.map(z=>rating(z.o,eco)).filter(v=>v!=null);return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(2):'—'};
+    const tr=rows=>{const v=rows.map(z=>rating(z.o,eco)).filter(v=>v!=null);return v.length?rUp(v.reduce((a,b)=>a+b,0)/v.length).toFixed(2):'—'};
     const sumT=(rows,k)=>rows.reduce((t,z)=>t+(z.o[k]||0),0);
     let sumBox='';
     if(mi!=='all'){const m=s.maps[mi],[p,q]=mapScore(m);
@@ -1089,7 +1096,7 @@ function formChart(G){
   const grid=[0.6,0.8,1,1.2,1.4,1.6,1.8].filter(v=>v>mn&&v<mx).map(v=>`<line x1="${pl}" x2="${w-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===1?'#6a6363':'#332e2e'}"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" class="fx">${v.toFixed(2)}</text>`).join('');
   const lbl=pts.map((p,i)=>i===0||i===pts.length-1||i%Math.ceil(pts.length/6)===0?`<text x="${X(i)}" y="${h-6}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" class="fx">${esc(dmy(p[0]))}</text>`:'').join('');
   return `<svg viewBox="0 0 ${w} ${h}" class="frm">${grid}<polyline fill="none" stroke="#e5484d" stroke-width="2" points="${pts.map((p,i)=>X(i)+','+Y(p[1])).join(' ')}"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p[1])}" r="3" fill="#e5484d" class="fpt"/>`).join('')}${pts.map((p,i)=>{const g=p[2],mr=rating(g.o,U.eco),opp2=g.x.g==='a'?g.s.B:g.s.A,[x1,y1]=mapScore(g.m),me=g.x.g==='a'?x1:y1,th=g.x.g==='a'?y1:x1,half=(w-pl-10)/Math.max(1,pts.length-1)/2;
-    const tip=`${dmy(g.s.date)}${g.s.time?' '+g.s.time:''}\nForm: ${p[1].toFixed(2)} (last ${p[3]} map${p[3]>1?'s':''})\nThis map: ${mr==null?'—':mr.toFixed(2)}\n${g.m.map} vs ${opp2}, ${me}-${th}`;
+    const tip=`${dmy(g.s.date)}${g.s.time?' '+g.s.time:''}\nForm: ${rUp(p[1]).toFixed(2)} (last ${p[3]} map${p[3]>1?'s':''})\nThis map: ${mr==null?'—':mr.toFixed(2)}\n${g.m.map} vs ${opp2}, ${me}-${th}`;
     return `<rect x="${X(i)-half}" y="0" width="${half*2}" height="${h-pb}" fill="transparent" data-tip="${esc(tip)}" data-fi="${i}"/>`}).join('')}${lbl}</svg>`;
 }
 function renderPlayer(sid){
@@ -1795,6 +1802,7 @@ document.addEventListener('click',e=>{
   if(a==='opx'){const t=b.dataset.t;U.gf.opIn=(U.gf.opIn||[]).filter(x=>!same(x,t));U.gf.opEx=(U.gf.opEx||[]).filter(x=>!same(x,t));saveUI();render()}
   if(a==='clmore'){U.clMore=!U.clMore;saveUI();render();return}
   if(a==='openmap'){e.preventDefault();U.mapTab={...(U.mapTab||{}),[b.dataset.id]:+b.dataset.i};saveUI();location.hash='#match/'+b.dataset.id;return}
+  if(a==='mpick'){U.mapsPick=U.mapsPick===b.dataset.v?'':b.dataset.v;U.mapsN=40;saveUI();render();return}
   if(a==='mapsmore'){U.mapsN=(U.mapsN||40)+60;render();return}
   if(a==='actref'){loadActivity();return}
   if(a==='gfclr'){U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[]};U.gfCustom=false;U.opq='';saveUI();render()}
@@ -1875,33 +1883,43 @@ function streaks(L){
 }
 function renderMaps(){
   const el=$('#v-maps'),list=gl(),L=mapRows(list);
-  if(!L.length){el.innerHTML=`<div class="box"><p class="empty">No maps fit these filters.${szMore()}</p></div>`;return}
-  const {T,P}=streaks(L),sm=d=>{const [y,m,dd]=d.split('-');return `${+dd} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]}`};
-  const tRow=(r,n,sub)=>`<a class="str" href="#team/${encodeURIComponent(r.name)}">${tLogo(r.name,'tlg')}<span><b>${esc(r.name)}</b><small>${sub}</small></span><strong>${n}</strong></a>`;
+  if(!L.length){el.innerHTML=`<h2 class="pgh">Maps</h2><div class="box"><p class="empty">No maps fit these filters.${szMore()}</p></div>`;return}
+  const sm=d=>{const [y,m,dd]=d.split('-');return `${+dd} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]}`};
+  /* per map numbers */
+  const pool=new Map();
+  for(const x of L){const k=x.m.map||'Unknown';const r=pool.get(k)||{n:0,r:0,ot:0,last:'',t:0,ct:0,dr:0};r.n++;r.r+=x.p+x.q;if(x.m.ao||x.m.bo)r.ot++;if(x.s.date>r.last)r.last=x.s.date;
+    for(const rr of x.m.demo?.rounds||[]){const ws=rr[0]==='a'?rr[2]:rr[0]==='b'?opp(rr[2]):null;if(ws==='T')r.t++;else if(ws==='CT')r.ct++;if(ws)r.dr++}
+    pool.set(k,r)}
+  const PM=[...pool.entries()].sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0]));
+  const pick=U.mapsPick&&pool.has(U.mapsPick)?U.mapsPick:'';
+  const totR=L.reduce((t,x)=>t+x.p+x.q,0),ots=L.filter(x=>x.m.ao||x.m.bo).length;
+  const {T,P}=streaks(L);const bestT=T.reduce((b,r)=>r.best>(b?.best||0)?r:b,null);
+  const top=`<div class="hstats mapnums">${[[L.length,'Maps played'],[PM.length,'Different maps'],[(totR/L.length).toFixed(1),'Rounds per map'],[ots,'Went to overtime']].map(([v,l])=>`<div class="hst"><b>${esc(String(v))}</b><span>${l}</span></div>`).join('')}</div>`;
+  const pc=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+  const poolBox=`<div class="box"><h2>Map stats <small>click a map to only see its results below</small></h2><div class="scroll"><table class="mstat"><thead><tr><th>Map</th><th class="n" title="Maps played">Played</th><th class="bcol" title="Share of all maps played"></th><th class="n" title="Average rounds per map">Rounds</th><th class="n T" title="Share of rounds won by the Terrorist side">T rounds</th><th class="n CT" title="Share of rounds won by the Counter-Terrorist side">CT rounds</th><th class="n" title="Maps that went to overtime">Overtime</th><th class="n">Last played</th></tr></thead><tbody>${PM.map(([k,r])=>`<tr data-act="mpick" data-v="${esc(k)}" class="${pick===k?'sel':''}" title="${pick===k?'Show every map again':'Only show '+esc(k)+' results'}"><td><b>${esc(k)}</b></td><td class="n">${r.n}</td><td class="bcol"><span class="mbar"><i style="width:${Math.round(r.n/PM[0][1].n*100)}%"></i></span><small>${pc(r.n,L.length)}</small></td><td class="n">${(r.r/r.n).toFixed(1)}</td><td class="n T">${pc(r.t,r.dr)}</td><td class="n CT">${pc(r.ct,r.dr)}</td><td class="n">${r.ot||'—'}</td><td class="n mu">${esc(sm(r.last))}</td></tr>`).join('')}</tbody></table></div></div>`;
+  /* win streaks */
+  const tRow=(r,n,sub)=>`<a class="str" href="#team/${encodeURIComponent(r.name)}">${tLogo(r.name,'tl')}<span><b>${esc(r.name)}</b><small>${sub}</small></span><strong>${n}</strong></a>`;
   const pRow=(r,n,sub)=>`<a class="str" href="#player/${esc(r.sid)}">${av(r.sid,26,r.name)}<span><b>${esc(pName(r.sid,r.name))}</b><small>${sub}</small></span><strong>${n}</strong></a>`;
-  const box=(t,tip,rows)=>`<div class="box stbx"><h2>${t} <small>${tip}</small></h2><div class="stl">${rows||'<p class="empty">Nobody has won 2 maps in a row here yet.</p>'}</div></div>`;
-  const cur=(A,row)=>A.filter(r=>r.cur>=2).sort((a,b)=>b.cur-a.cur||b.last.s.date.localeCompare(a.last.s.date)).slice(0,6).map(r=>row(r,r.cur,`since ${sm(r.from.s.date)}`)).join('');
-  const best=(A,row)=>A.filter(r=>r.best>=2).sort((a,b)=>b.best-a.best).slice(0,6).map(r=>row(r,r.best,r.bFrom.s.date===r.bTo.s.date?sm(r.bTo.s.date):`${sm(r.bFrom.s.date)} to ${sm(r.bTo.s.date)}`)).join('');
-  const strk=`<div class="stg">${box('Team streaks','maps won in a row, right now',cur(T,tRow))}${box('Player streaks','maps won in a row, right now',cur(P,pRow))}${box('Longest team streaks','all time in this filter',best(T,tRow))}${box('Longest player streaks','all time in this filter',best(P,pRow))}</div>`;
-  /* map pool */
-  const pool=new Map();for(const x of L){const k=x.m.map||'Unknown';const r=pool.get(k)||{n:0,r:0,last:''};r.n++;r.r+=x.p+x.q;if(x.s.date>r.last)r.last=x.s.date;pool.set(k,r)}
-  const PM=[...pool.entries()].sort((a,b)=>b[1].n-a[1].n),top=PM[0][1].n;
-  const MSEL=Array.isArray(U.gf.map)?U.gf.map:U.gf.map?[U.gf.map]:[];
-  const poolBox=`<div class="box"><h2>Map pool <small>how often each map is played</small></h2><div class="mpool">${PM.map(([k,r])=>`<button type="button" class="mpool-t${MSEL.includes(k)?' on':''}" data-act="gtog" data-k="map" data-v="${esc(k)}" title="${MSEL.includes(k)?'Remove '+esc(k)+' from the filter':'Add '+esc(k)+' to the filter'}"><b>${esc(k)}</b><span class="bar"><i style="width:${Math.round(r.n/top*100)}%"></i></span><small>${r.n} map${r.n===1?'':'s'}, ${(r.r/r.n).toFixed(1)} rounds on average</small></button>`).join('')}</div></div>`;
-  /* recent results */
-  const N=U.mapsN||40,R=[...L].reverse().slice(0,N);let day='',rows='';
+  const col=(t,rows)=>`<div class="stc"><h3>${t}</h3>${rows||'<p class="mu stn">Nobody yet</p>'}</div>`;
+  const cur=(A,row)=>A.filter(r=>r.cur>=2).sort((a,b)=>b.cur-a.cur||b.last.s.date.localeCompare(a.last.s.date)).slice(0,5).map(r=>row(r,r.cur,`Since ${sm(r.from.s.date)}`)).join('');
+  const best=(A,row)=>A.filter(r=>r.best>=2).sort((a,b)=>b.best-a.best).slice(0,5).map(r=>row(r,r.best,r.bFrom.s.date===r.bTo.s.date?sm(r.bTo.s.date):`${sm(r.bFrom.s.date)} to ${sm(r.bTo.s.date)}`)).join('');
+  const strk=`<div class="stg"><div class="box"><h2>Win streaks right now <small>maps won in a row</small></h2><div class="stcols">${col('Teams',cur(T,tRow))}${col('Players',cur(P,pRow))}</div></div><div class="box"><h2>Longest win streaks <small>maps won in a row</small></h2><div class="stcols">${col('Teams',best(T,tRow))}${col('Players',best(P,pRow))}</div></div></div>`;
+  /* results */
+  const LL=pick?L.filter(x=>(x.m.map||'Unknown')===pick):L;
+  const N=U.mapsN||40,R=[...LL].reverse().slice(0,N);let day='',rows='';
   for(const x of R){
     if(x.s.date!==day){day=x.s.date;rows+=`<div class="day">${esc(fmtDay(day))}</div>`}
     const w=x.p>x.q?'a':x.q>x.p?'b':'';
     rows+=`<a class="mres" href="#match/${esc(x.s.id)}" data-act="openmap" data-id="${esc(x.s.id)}" data-i="${x.i}">
-      <span class="mrm"><b>${esc(x.m.map||'Unknown')}</b><small>${x.n>1?`Map ${x.i+1} of BO${x.s.bo}`:'BO1'}${x.s.time&&x.i===0?' '+esc(x.s.time):''}</small></span>
-      <span class="ta${w==='a'?' won':''}">${tLogo(x.s.A,'tlg')}<span>${esc(x.s.A)}</span></span>
-      <span class="sc"><span class="${x.p>x.q?"W":x.p<x.q?"L":""}">${x.p}</span> – <span class="${x.q>x.p?"W":x.q<x.p?"L":""}">${x.q}</span></span>
-      <span class="tb${w==='b'?' won':''}"><span>${esc(x.s.B)}</span>${tLogo(x.s.B,'tlg')}</span>
-      <span class="mrx">${esc(mLabel(x.m,x.s))}${x.m.mr?` <span class="mu">MR${x.m.mr}</span>`:''}${x.m.demo?' <span class="tg">DEMO</span>':''}</span></a>`;
+      <span class="mrm"><b>${esc(x.m.map||'Unknown')}</b><small>${x.n>1?`Map ${x.i+1} of BO${x.s.bo}`:'BO1'}</small></span>
+      <span class="ta${w==='a'?' won':''}"><span>${esc(x.s.A)}</span>${tLogo(x.s.A,'tl')}</span>
+      <span class="sc"><span class="${x.p>x.q?'W':x.p<x.q?'L':''}">${x.p}</span><i>:</i><span class="${x.q>x.p?'W':x.q<x.p?'L':''}">${x.q}</span></span>
+      <span class="tb${w==='b'?' won':''}">${tLogo(x.s.B,'tl')}<span>${esc(x.s.B)}</span></span>
+      <span class="mrx">${esc(mLabel(x.m,x.s))}${x.m.ao||x.m.bo?' <span class="tg">OT</span>':''}</span></a>`;
   }
-  const more=L.length>N?`<button type="button" class="more" data-act="mapsmore">Show more maps (${L.length-N} left)</button>`:'';
-  el.innerHTML=`${strk}${poolBox}<div class="box"><h2>Map results <small>${L.length} map${L.length===1?'':'s'}, newest first</small></h2><div id="m-list">${rows}${more}</div></div>`;
+  const more=LL.length>N?`<button type="button" class="more" data-act="mapsmore">Show more maps (${LL.length-N} left)</button>`:'';
+  const res=`<div class="box"><h2><span>${pick?`${esc(pick)} results`:'Recent map results'} <small>${LL.length} map${LL.length===1?'':'s'}, newest first</small></span>${pick?`<button type="button" class="sm" data-act="mpick" data-v="${esc(pick)}">Show all maps</button>`:''}</h2><div id="m-list">${rows}${more}</div></div>`;
+  el.innerHTML=`<h2 class="pgh">Maps</h2>${top}${poolBox}${strk}${res}`;
 }
 
 /* ================= live updates: new matches show up without reloading ================= */
@@ -2018,8 +2036,8 @@ function view(){const h=decodeURIComponent(location.hash.slice(1)),i=h.indexOf('
 function go(v){if(location.hash==='#'+v)route();else location.hash='#'+v}
 /* ===== results list (right sidebar), HLTV style ===== */
 function resultsBox(){
-  const rec=sized(D.series).sort(byDate).slice(0,10);
-  if(!rec.length)return `<div class="rbx empty-r"><span class="mu">${D.series.length?'No matches fit the game size filter':'No matches yet'}</span></div>`;
+  const rec=[...D.series].sort(byDate).slice(0,10);
+  if(!rec.length)return `<div class="rbx empty-r"><span class="mu">No matches yet</span></div>`;
   const today=ymd(new Date());let tH=0,eH=0;
   return rec.map(s=>{const one=s.bo===1&&s.maps[0],[x,y]=one?mapScore(one):seriesScore(s);
     const lab=s.time?s.time+(one?' '+one.map:' '+(sLab(s)||EVN[evOf(s)])):(sLab(s)||EVN[evOf(s)])+(s.bo>1?' BO'+s.bo:one?' '+one.map:'');
@@ -2043,13 +2061,17 @@ function potw(){
   /* a random stat from the leaderboard list, picked once per visit */
   /* every week player's agg, with AWP kills, to find the stats this player leads */
   for(const z of P){if(z===w)continue;z.awp=0;for(const s2 of list)for(const m of s2.maps)for(const p of m.demo?.players||[])if(p.sid===z.sid)z.awp+=p.wk?.awp?.k||0}
-  const ok=LB.map((st,i)=>[st,i]).filter(([st])=>{if(st[0]==='Rating 3.0')return false;const v=st[1](w);if(v==null||!isFinite(v)||!(st[3]||st[4]||v>0))return false;
-    return P.every(z=>{if(z===w)return true;const o2=st[1](z);return o2==null||!isFinite(o2)||(st[4]?v<=o2:v>=o2)})});
-  if(POTW_SEED==null)POTW_SEED=Math.random();
-  const [st]=ok.length?ok[Math.floor(POTW_SEED*ok.length)]:[null];
-  let pick=st?[st[0],st[2](st[1](w))]:null;
-  if(!pick)pick=['Rating',rating(w.o).toFixed(2)];
-  return `<a class="potw" href="#leaders" data-act="potw" data-from="${start}" data-to="${end}" data-sid="${esc(w.sid)}" title="See this week's leaderboards (${esc(fmtD(start))} to ${esc(fmtD(end))})"><div class="pw-top">${av(w.sid,46,w.lastName)}<div class="pw-nm"><b>${esc(pName(w.sid,w.lastName))}</b><small>${label}</small></div></div><div class="pw-st"><strong>${esc(pick[1])}</strong><span>${esc(pick[0])}</span></div><div class="pw-r"><span>Rating</span><b>${rating(w.o).toFixed(2)}</b><span>${w.maps} map${w.maps>1?'s':''}</span></div></a>`;
+  /* the best player in every stat this week, so everyone gets some credit */
+  const leaders=[];
+  for(const st of LB){if(st[0]==='Rating 3.0')continue;let best=null,bv=null;
+    for(const z of P){const v=st[1](z);if(v==null||!isFinite(v)||!(st[3]||st[4]||v>0))continue;if(bv==null||(st[4]?v<bv:v>bv)){bv=v;best=z}}
+    if(best)leaders.push([st[0],best,st[2](bv)]);}
+  const mine=leaders.filter(x=>x[1]===w).length;
+  const row=([n,z,v])=>`<a class="pwl" href="#player/${esc(z.sid)}" title="${esc(n)}: ${esc(pName(z.sid,z.lastName))}">${av(z.sid,22,z.lastName)}<span><b>${esc(pName(z.sid,z.lastName))}</b><small>${esc(n)}</small></span><strong>${esc(v)}</strong></a>`;
+  const card=`<a class="potw" href="#leaders" data-act="potw" data-from="${start}" data-to="${end}" data-sid="${esc(w.sid)}" title="See this week's leaderboards (${esc(fmtD(start))} to ${esc(fmtD(end))})"><div class="pw-top">${av(w.sid,46,w.lastName)}<div class="pw-nm"><b>${esc(pName(w.sid,w.lastName))}</b><small>${label}</small></div></div><div class="pw-st"><strong>${mine}</strong><span>stat${mine===1?'':'s'} where ${esc(pName(w.sid,w.lastName))} was the best</span></div><div class="pw-r"><span>Rating</span><b>${rating(w.o).toFixed(2)}</b><span>${w.maps} map${w.maps>1?'s':''}</span></div></a>`;
+  const others=leaders.filter(x=>x[1]!==w),firstN=6;
+  const lst=leaders.length?`<div class="pwls"><div class="pwh">Best in each stat <small>${(()=>{const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],[,m1,d1]=start.split('-'),[,m2,d2]=end.split('-');return m1===m2?`${+d1} to ${+d2} ${M[+m2-1]}`:`${+d1} ${M[+m1-1]} to ${+d2} ${M[+m2-1]}`})()}</small></div>${[...others,...leaders.filter(x=>x[1]===w)].slice(0,firstN).map(row).join('')}${leaders.length>firstN?`<details class="pwmore"><summary>Show all ${leaders.length} stats</summary>${[...others,...leaders.filter(x=>x[1]===w)].slice(firstN).map(row).join('')}</details>`:''}</div>`:'';
+  return card+lst;
 }
 /* ===== search in the top bar ===== */
 function searchHits(q){
