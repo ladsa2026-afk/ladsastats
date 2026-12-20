@@ -1068,11 +1068,6 @@ button.dang+.pv{margin-right:auto;margin-left:10px}
 .str strong{font-size:22px;font-weight:800;color:#4fd06a;min-width:30px;text-align:right}
 
 .mpool{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;padding:10px}
-.mpt{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:5px;padding:10px 12px;background:#1c1b1b;box-shadow:inset 0 0 0 1px #2a2626}
-.mpt:hover{background:#262323}
-.mpt.on{box-shadow:inset 0 0 0 2px var(--ac)}
-.mpt b{color:#fff}
-.mpt small{color:#9a9290;font-size:12px}
 .bar{display:block;height:5px;background:#2a2626;border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ac)}
 .mres{display:grid;grid-template-columns:150px minmax(0,1fr) 84px minmax(0,1fr) minmax(0,200px);gap:10px;align-items:center;padding:9px 12px;background:#1c1b1b;border-top:1px solid #262323;color:inherit;text-decoration:none}
@@ -1156,5 +1151,23 @@ td.cbar,th.cbar{width:28%}
 .clt td,.clt th{white-space:nowrap}
 @media(max-width:900px){.cgrid{grid-template-columns:minmax(0,1fr)}}
 .cbr{display:block;height:6px;background:#2a2626;border-radius:3px;overflow:hidden;min-width:60px}.cbr i{display:block;height:100%;background:#4fd06a}
+/* tidy */
+.wrap>.logo{display:none}
+.tword{font-weight:800;font-size:17px;letter-spacing:.01em;color:#fff;text-decoration:none;white-space:nowrap}
+.tword span{color:var(--ac)}
+@media(max-width:1100px){.tword{display:none}}
+body[data-view=results] .sbx.rres{display:none}
+html:not(.is-admin) .admin-only{display:none!important}
+html.cloud .local-only{display:none!important}
+details.rhelp{margin:8px 0 0;font-size:12.5px;color:#9a9290}
+details.rhelp summary{cursor:pointer;color:#c9c2bf;width:max-content}
+details.rhelp summary:hover{color:#fff}
+details.rhelp p{margin:6px 0 0;max-width:760px;line-height:1.5}
+.fbar.adv .ah small{font-weight:400;color:#9a9290;text-transform:none;letter-spacing:0;margin-left:6px}
+.mpool-t{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:5px;padding:10px 12px;background:#1c1b1b;box-shadow:inset 0 0 0 1px #2a2626}
+.mpool-t:hover{background:#262323}
+.mpool-t.on{box-shadow:inset 0 0 0 2px var(--ac)}
+.mpool-t b{color:#fff}
+.mpool-t small{color:#9a9290;font-size:12px}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

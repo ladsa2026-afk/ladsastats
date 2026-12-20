@@ -153,8 +153,8 @@ function renderAdmin(){
     <td><select data-adm="sid" data-id="${u.id}"><option value="">None</option>${players.map(([sid,n])=>`<option value="${esc(sid)}"${u.claimed_sid===sid?' selected':''}>${esc(n)}</option>`).join('')}</select></td>
     <td><span class="pwr"><input type="password" placeholder="New password" minlength="6" id="pw-${u.id}" autocomplete="new-password"><button type="button" class="sm" data-act="admpw" data-id="${u.id}">Set</button></span></td>
     <td class="n">${me?'<span class="mu">You</span>':`<button type="button" class="sm danger" data-act="admdel" data-id="${u.id}">Delete</button>`}</td></tr>`}).join('')}</tbody></table></div></div>`;
-  const data=`<div class="box"><h2>Stats data</h2><div class="mef"><p class="mu">Everything you change while logged in as admin is saved online straight away: player names and pictures on player pages, team names on team pages, Edit and Delete on match pages, and new matches under Import demos and Match files.</p>
-    <div class="btns"><a class="btn" href="#import">Import demos</a><a class="btn" href="#files">Import match files</a><button type="button" data-act="admbk">Download backup</button><button type="button" data-act="admup">Upload save files</button></div>
+  const data=`<div class="box"><h2>Stats data</h2><div class="mef"><p class="mu">Everything you change while logged in as admin is saved online straight away. New matches come in under Manage.</p>
+    <div class="btns"><button type="button" data-act="admbk">Download backup</button><button type="button" data-act="admup">Upload save files</button></div>
     <p class="mu fine">Upload save files adds matches and players from LadsaStats save files (ladsastats-matches.json, ladsastats-players.json). Matches already online with the same ID are replaced.</p></div></div>`;
   if(!ACT.data&&!ACT.busy&&!ACT.err)setTimeout(loadActivity,0);
   el.innerHTML=`<h2 class="pgh">Admin</h2>${claimsBox}${activityBox()}${users}${data}`;
@@ -355,7 +355,7 @@ try{const r=localStorage.getItem(LSP);if(r)PL=normP(JSON.parse(r))}catch(e){}
 if(PUB){try{const o=window.LS_PUB||JSON.parse(PUBEL.textContent);D=normD(o.D);PL=normP(o.PL);PUBAT=o.at||0}catch(e){D=blankD();PL=blankP()}}
 let U={sel:[],swr:'',swrId:'',lbWk:null,mpage:'overview',swp:'',kmx:'all',lbMin:'1',lbSide:'all',opq:'',drot:0,h:{type:'',bo:'',map:''},r:{type:'',bo:'',mr:''},t:{type:'',bo:''},p:{type:'',min:'1',side:'all',det:false,sort:'rating',dir:-1},side:'all',det:false,gf:{event:'',time:'',bo:'',type:'',map:''},gfo:'map',af:{side:'all',own:'',opp:'',rres:'',mres:''},cmp:'',eco:false,lastType:'',pv:{tab:'overview',type:'',time:'',map:'',mr:''}};
 try{const u=JSON.parse(localStorage.getItem(UI)||'{}');for(const k in u)if(k in U)U[k]=u[k]}catch(e){}
-U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],...(U.gf||{})};delete U.gf.size;U.af={side:'all',own:'',opp:'',rres:'',mres:'',...(U.af||{})};U.pv=U.pv||{tab:'overview'};if(!['overview','matches','career','weapons','utility','clutches','multikills','opponents'].includes(U.pv.tab))U.pv.tab='overview';
+U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],...(U.gf||{})};delete U.gf.size;U.gf.type='';U.af={side:'all',own:'',opp:'',rres:'',mres:'',...(U.af||{})};U.pv=U.pv||{tab:'overview'};if(!['overview','matches','career','weapons','utility','clutches','multikills','opponents'].includes(U.pv.tab))U.pv.tab='overview';
 const saveUI=()=>{try{localStorage.setItem(UI,JSON.stringify(U))}catch(e){}};
 
 /* ================= save files ================= */
@@ -631,7 +631,7 @@ function renderHomeStats(){
 }
 function renderResults(){
   renderHomeStats();
-  const q=$('#r-q').value.trim().toLowerCase();
+  const q='';
   const l=gl().filter(s=>!q||[s.A,s.B,s.type,...s.maps.map(m=>m.map)].join(' ').toLowerCase().includes(q)).sort(byDate);
   if(!D.series.length){$('#r-list').innerHTML=CLOUD&&!CLOUDOK?'<p class="empty">Loading matches…</p>':'<p class="empty">No matches yet. <a href="#import">Import your demos</a> to get started.</p>';return}
   if(!l.length){$('#r-list').innerHTML=`<p class="empty">No matches fit these filters.${szMore()}</p>`;return}
@@ -641,7 +641,7 @@ function renderResults(){
     const [x,y]=seriesScore(s),one=s.bo===1&&s.maps[0];
     const sc=one?mapScore(one):[x,y];
     const ts=[...new Set(s.maps.map(m=>m.demo?.ts).filter(t=>t&&t!==5))].map(t=>t+'v'+t).join(' ');
-    const ex=[s.time?`<span>${esc(s.time)}</span>`:'',s.type?`<span>${esc(s.type)}</span>`:'',`<span>${one?esc(one.map):(s.time?'':'BO'+s.bo+' ')+s.maps.map(m=>esc(m.map)).join(', ')}</span>`,ts?`<span>${ts}</span>`:''].join('');
+    const sz=sLab(s),ex=[s.time?`<span>${esc(s.time)}</span>`:'',`<span>${one?esc(one.map):(s.time?'':'BO'+s.bo+' ')+s.maps.map(m=>esc(m.map)).join(', ')}</span>`,sz?`<span>${esc(sz)}</span>`:''].join('');
     h+=`<a class="res" href="#match/${esc(s.id)}"><span class="ta ${x>y?'':'mu'}">${esc(s.A)}</span><span class="sc"><span class="${sc[0]>sc[1]?'W':sc[0]<sc[1]?'L':''}">${sc[0]}</span> – <span class="${sc[1]>sc[0]?'W':sc[1]<sc[0]?'L':''}">${sc[1]}</span></span><span class="tb ${y>x?'':'mu'}">${esc(s.B)}</span><span class="ex">${ex}${s.maps.some(m=>m.demo)?'<span class="dem">DEMO</span>':''}</span></a>`;
   }
   $('#r-list').innerHTML=h;
@@ -898,7 +898,7 @@ function renderMatch(id){
   let wa=0,wb=0,ot=0;const hr=[];
   for(const z of pair)for(const m of z.maps){const [p,q]=mapScore(m),ma=same(z.A,s.A)?p:q,mb=same(z.A,s.A)?q:p;if(ma>mb)wa++;else if(mb>ma)wb++;if(m.ao||m.bo)ot++;hr.push({z,m,ma,mb})}
   body+=`<div class="box"><h2><span>Head to head</span></h2><div class="h2s"><div>${esc(s.A)}</div><div><b>${wa}</b><small>Wins</small></div><div><b>${ot}</b><small>Overtimes</small></div><div><b>${wb}</b><small>Wins</small></div><div style="justify-content:flex-end">${esc(s.B)}</div></div>
-    <div class="scroll"><table class="h2l"><tbody>${hr.map(({z,m,ma,mb},i)=>{const gi=[...new Set(hr.slice(0,i+1).map(h=>h.z.id))].length-1,first=!i||hr[i-1].z.id!==z.id;return `<tr data-href="#match/${esc(z.id)}" style="cursor:pointer" class="${[gi%2?'g2':'g1',z.id===s.id?'cur':''].join(' ')}"><td class="mu">${esc(dmy(z.date))}</td><td class="${ma>mb?'b':''}">${esc(s.A)}</td><td class="${mb>ma?'b':''}">${esc(s.B)}</td><td class="mu">${first?`${z.time?esc(z.time):'BO'+z.bo}${z.type?' '+esc(z.type):''}`:''}</td><td class="mu">${esc(m.map)}</td><td class="n"><span class="${wc(ma,mb)}">${ma}</span> - <span class="${wc(mb,ma)}">${mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
+    <div class="scroll"><table class="h2l"><tbody>${hr.map(({z,m,ma,mb},i)=>{const gi=[...new Set(hr.slice(0,i+1).map(h=>h.z.id))].length-1,first=!i||hr[i-1].z.id!==z.id;return `<tr data-href="#match/${esc(z.id)}" style="cursor:pointer" class="${[gi%2?'g2':'g1',z.id===s.id?'cur':''].join(' ')}"><td class="mu">${esc(dmy(z.date))}</td><td class="${ma>mb?'b':''}">${esc(s.A)}</td><td class="${mb>ma?'b':''}">${esc(s.B)}</td><td class="mu">${first?`${z.time?esc(z.time):'BO'+z.bo}${sLab(z)?' '+esc(sLab(z)):''}`:''}</td><td class="mu">${esc(m.map)}</td><td class="n"><span class="${wc(ma,mb)}">${ma}</span> - <span class="${wc(mb,ma)}">${mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
   /* page tabs: Overview / Performance / Economy */
   const pg=U.mpage||'overview',anyDemo=s.maps.some(m=>m.demo);
   const ptabs=`<div class="tabs mpt">${[['overview','Overview'],['perf','Performance'],['eco','Economy']].map(([k,l])=>`<button type="button" data-act="mpage" data-v="${k}" class="${pg===k?'on':''}"${k!=='overview'&&!anyDemo?' disabled title="Needs a demo"':''}>${l}</button>`).join('')}</div>`;
@@ -1100,8 +1100,7 @@ function renderPlayer(sid){
   const gf=U.gf,af=U.af;
   const dd=(scope,k,lab,opts,cur)=>`<label>${lab}<select data-${scope}="${k}">${opts.map(([v,t])=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
   const BUY=['Pistol','Eco','Semi-eco','Semi-buy','Full buy'].map(b=>[b,b]);
-  const fbar=`<div class="fbar">${dd('gfs','event','Event',[['','All'],['tournament','Tournament'],['friendly','Friendly']],gf.event)}${dd('gfs','type','Match type',[['','All'],...typesAll().map(t=>[t,t])],gf.type)}${dd('gfs','time','Time',[['','All time'],['30','Last month'],['90','Last 3 months'],['180','Last 6 months'],['365','Last year']],gf.time)}${`<label>Map<select data-gfs="map"><option value="">All</option>${mapGroups().map(([g,l])=>`<optgroup label="${g||'5v5 maps'}">${l.map(m=>`<option${gf.map===m?' selected':''}>${esc(m)}</option>`).join('')}</optgroup>`).join('')}</select></label>`}${dd('gfs','bo','Best of',[['','All'],...BOS],gf.bo)}<span class="fct">${G.length} map${G.length===1?'':'s'}</span></div>
-    <div class="fbar adv"><span class="ah">Advanced filters</span>${dd('afs','side','Side',[['all','Both'],['T','Terrorist'],['CT','Counter-Terrorist']],af.side)}${dd('afs','own','Own buy',[['','All'],...BUY],af.own)}${dd('afs','opp','Opponent buy',[['','All'],...BUY],af.opp)}${dd('afs','rres','Round result',[['','All'],['won','Won'],['lost','Lost']],af.rres)}${dd('afs','mres','Map result',[['','All'],['won','Won'],['lost','Lost']],af.mres)}${Object.entries(af).some(([k,v])=>k==='side'?v!=='all':v)?'<button type="button" class="sm" data-act="afclr">Reset</button>':''}</div>
+  const fbar=`<div class="fbar adv"><span class="ah">Round filters <small>${G.length} map${G.length===1?'':'s'} in the sidebar filters</small></span>${dd('afs','side','Side',[['all','Both'],['T','Terrorist'],['CT','Counter-Terrorist']],af.side)}${dd('afs','own','Own buy',[['','All'],...BUY],af.own)}${dd('afs','opp','Opponent buy',[['','All'],...BUY],af.opp)}${dd('afs','rres','Round result',[['','All'],['won','Won'],['lost','Lost']],af.rres)}${dd('afs','mres','Map result',[['','All'],['won','Won'],['lost','Lost']],af.mres)}${Object.entries(af).some(([k,v])=>k==='side'?v!=='all':v)?'<button type="button" class="sm" data-act="afclr">Reset</button>':''}</div>
     ${roundMode()?'<p class="mu" style="font-size:12px;margin:-6px 0 10px">Round filters use the round-by-round data, which has no damage or grenade numbers, so ADR and utility are left out while they are on.</p>':''}`;
   /* header */
   const side=k=>{const o2=G.reduce((t,g)=>{const z=roundMode()?roundStats(g.m,g.x,k):g.x[k];return z?sumO(t,z):t},zero());return rating(o2,eco)};
@@ -1186,7 +1185,7 @@ function renderPlayer(sid){
     const by=new Map();for(const g of G){const t=g.x.g==='a'?g.s.B:g.s.A,k=t.toLowerCase();const z=by.get(k)||{t,n:0,w:0,o:zero()};z.n++;if(mapWon(g))z.w++;sumO(z.o,g.o);by.set(k,z)}
     body=`<div class="box"><h2>Opponents</h2><div class="scroll"><table><thead><tr><th>Opponent</th><th class="n">Maps</th><th class="n">Maps won</th><th class="n">Kills</th><th class="n">Deaths</th><th class="n">+/-</th><th class="n">KAST</th><th class="n">Rating</th></tr></thead><tbody>${[...by.values()].sort((a,b)=>b.n-a.n).map(z=>`<tr><td><a href="${tlink(z.t)}">${esc(z.t)}</a></td><td class="n">${z.n}</td>${pcell(z.w,z.n,'')}<td class="n">${z.o.k}</td><td class="n">${z.o.d}</td><td class="n ${z.o.k>z.o.d?'W':z.o.k<z.o.d?'L':'mu'}">${rdS(z.o.k-z.o.d)}</td><td class="n">${Math.round(z.o.kast/z.o.r*100)}%</td>${rcell(z.o)}</tr>`).join('')}</tbody></table></div></div>`;
   }
-  el.innerHTML=head+`<div class="tabs">${tabs.map(([k,l])=>`<button type="button" data-act="ptab" data-v="${k}" class="${f.tab===k?'on':''}">${l}</button>`).join('')}</div><div class="fttl"><span>Match filters</span></div>${fbar}${body}`;
+  el.innerHTML=head+`<div class="tabs">${tabs.map(([k,l])=>`<button type="button" data-act="ptab" data-v="${k}" class="${f.tab===k?'on':''}">${l}</button>`).join('')}</div>${fbar}${body}`;
 }
 /* clutch situations for one player in one map: the moment they are the last one alive on their team */
 function clutchesOf(d,sid){
@@ -1297,7 +1296,7 @@ function renderTeam(name){
   const mrows=Object.entries(maps).sort((a,b)=>b[1]-a[1]).map(([mp,c])=>{const x=agg(list,t,mp);return `<tr><td>${esc(mp)}</td><td class="n">${c}</td><td class="n">${wl(x.m.w,x.m.l,x.m.d)}</td><td class="n">${rdS(x.rd)}</td>${pcell(x.T.w,x.T.p,'T')}${pcell(x.CT.w,x.CT.p,'CT')}</tr>`}).join('');
   const mapsBox=`<div class="box"><h2>Maps</h2><div class="scroll"><table><thead><tr><th>Map</th><th class="n">Played</th><th class="n">Won-lost</th><th class="n">Round diff</th><th class="n T">T rounds</th><th class="n CT">CT rounds</th></tr></thead><tbody>${mrows}</tbody></table></div></div>`;
   const recent=`<div class="box"><h2>Recent matches</h2><div class="scroll"><table><tbody>${list.slice(0,15).map(s=>{const a=same(s.A,t),[x,y]=seriesScore(s),one=s.bo===1&&s.maps[0],sc=one?mapScore(one):[x,y],me=a?sc[0]:sc[1],th=a?sc[1]:sc[0],opp_=a?s.B:s.A;
-    return `<tr data-href="#match/${esc(s.id)}" style="cursor:pointer"><td class="mu">${esc(dmy(s.date))}</td><td>vs <a href="${tlink(opp_)}">${esc(opp_)}</a></td><td class="mu">${one?esc(one.map):(s.time?esc(s.time):'BO'+s.bo)}${s.type?' '+esc(s.type):''}</td><td class="n"><span class="${me>th?'W':me<th?'L':''}">${me} - ${th}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
+    return `<tr data-href="#match/${esc(s.id)}" style="cursor:pointer"><td class="mu">${esc(dmy(s.date))}</td><td>vs <a href="${tlink(opp_)}">${esc(opp_)}</a></td><td class="mu">${one?esc(one.map):(s.time?esc(s.time):'BO'+s.bo)}${sLab(s)?' '+esc(sLab(s)):''}</td><td class="n"><span class="${me>th?'W':me<th?'L':''}">${me} - ${th}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
   const opps=new Map();for(const s of list){const o=same(s.A,t)?s.B:s.A;opps.set(o.toLowerCase(),o)}
   const orows=[...opps.values()].map(o=>{const pl=list.filter(s=>same(s.A,o)||same(s.B,o)),x=agg(pl,t);return {o,x}}).sort((a,b)=>b.x.s.n-a.x.s.n).map(({o,x})=>`<tr><td><a href="${tlink(o)}">${esc(o)}</a></td><td class="n">${x.s.n}</td><td class="n">${wl(x.s.w,x.s.l,x.s.d)}</td><td class="n">${wl(x.m.w,x.m.l,x.m.d)}</td><td class="n">${rdS(x.rd)}</td><td><a href="#h2h" data-act="h2hpair" data-a="${esc(t)}" data-b="${esc(o)}">Head-to-head</a></td></tr>`).join('');
   const oppBox=`<div class="box"><h2>Opponents</h2><div class="scroll"><table><thead><tr><th>Team</th><th class="n">Series</th><th class="n">Series won-lost</th><th class="n">Maps won-lost</th><th class="n">Round diff</th><th></th></tr></thead><tbody>${orows}</tbody></table></div></div>`;
@@ -1500,7 +1499,6 @@ function renderImport(){
         <input type="date" data-gk="date" data-g="${g.id}" value="${esc(g.date||today())}" aria-label="Date">
         <input type="time" data-gk="time" data-g="${g.id}" value="${esc(g.time)}" aria-label="Start time" title="Start time">
         <div class="seg">${BOS.map(([v,tx])=>`<label><input type="radio" name="bo${g.id}" value="${v}" data-gk="bo" data-g="${g.id}" ${boOf(g)===v?'checked':''}>${tx}</label>`).join('')}</div>
-        <select data-gk="type" data-g="${g.id}" aria-label="Match type"><option value="">No match type</option>${ty.map(x=>`<option${x===g.type?' selected':''}>${esc(x)}</option>`).join('')}</select>
         <button type="button" class="lnk" data-act="imore" data-g="${g.id}">${g.more?'Fewer details':'More details'}</button>
       </div>${g.more?`<div class="igf"><select data-gk="event" data-g="${g.id}" aria-label="Event type">${[['','Event: from match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,tx])=>`<option value="${v}"${g.event===v?' selected':''}>${tx}</option>`).join('')}</select><input class="w2" type="url" data-gk="link" data-g="${g.id}" value="${esc(g.link)}" placeholder="Xplay link (https://…)" autocomplete="off"></div>`:''}`;
     const old=t?t.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<div class="mrow lock"><span></span><span class="mno">${i+1}</span><span class="mnm">${esc(m.map)}</span>${scoreHTML(p,q)}<span class="mu">${m.mr?'MR'+m.mr:''}</span><span class="mnote mu">Already in this match</span><span></span></div>`}).join(''):'';
@@ -1617,7 +1615,6 @@ function renderAdd(){
     <div><label class="l" for="a-date">Date</label><input id="a-date" type="date" data-h="date" value="${esc(d.date)}"></div>
     <div><label class="l" for="a-time">Start time</label><input id="a-time" type="time" data-h="time" value="${esc(d.time||'')}"></div>
     <div><span class="l">Format</span><div class="seg" role="radiogroup">${BOS.map(([v,t])=>`<label><input type="radio" name="bo" value="${v}" data-h="bo"${d.bo==v?' checked':''}>${t}</label>`).join('')}</div></div>
-    <div><label class="l" for="a-type">Match type</label><select id="a-type" data-h="type"><option value="">No type</option>${ty.map(t=>`<option${t===d.type?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="w2"><label class="l" for="a-notes">Information <small>(shown on the match page, links work)</small></label><textarea id="a-notes" data-h="notes" rows="3" placeholder="For example: Played on LAN at Henry’s place. Tias had a broken mouse in map 2.">${esc(d.notes)}</textarea></div>
     <div class="w2"><label class="l" for="a-link">Xplay link for the whole series <small>(optional; links for each map go under Maps below)</small></label><input id="a-link" type="url" data-h="link" value="${esc(d.link)}" placeholder="https://xplay.com/…" autocomplete="off"></div>
     ${ED.more?`<div><label class="l" for="a-ev">Event type</label><select id="a-ev" data-h="event">${[['','From match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,t])=>`<option value="${v}"${(d.event||'')===v?' selected':''}>${t}</option>`).join('')}</select></div>`:`<div class="w2"><button type="button" class="lnk" data-act="emore">Event type</button></div>`}
@@ -1715,9 +1712,7 @@ function renderSettings(){
     <p style="padding-top:4px">Backups: export makes a copy; import adds what’s missing without removing anything.</p>
     <div class="btns"><button type="button" data-act="exp" data-s="fh">Export matches</button><button type="button" data-act="exp" data-s="ph">Export players</button><button type="button" data-act="impj">Import a backup</button><button type="button" data-act="wipe">Delete all matches</button></div></div>
   <div class="box"><h2>Match file backups</h2><p>${'showDirectoryPicker' in window?(BK?`Every imported demo is also saved as a small match file in “${esc(BK.name)}”. If you ever lose your save file, use Import match files in the menu to rebuild everything.`:'Pick a folder and every imported demo is also saved there as a small match file (about 15 KB), so you can delete the demo and still rebuild everything later.'):'This browser can’t save into a folder. Chrome or Edge can.'}</p>${'showDirectoryPicker' in window?`<div class="btns"><button type="button" ${BK?'':'class="pri"'} data-act="bkdir">${BK?'Change folder':'Choose backup folder'}</button>${BK?'<button type="button" data-act="bkoff">Stop backing up</button>':''}</div>`:''}</div>
-  <div class="box"><h2>Match types</h2><p>Used to split results and head-to-heads. Renaming a type updates the matches that use it.</p>
-    <div class="rows">${st.types.map((t,i)=>`<div class="row"><input value="${esc(t)}" data-type="${i}" aria-label="Match type"><button type="button" class="sm" data-act="rmtype" data-i="${i}">Remove</button></div>`).join('')}
-    <div class="row" style="margin-top:4px"><input id="nt" placeholder="New match type"><button type="button" class="sm" data-act="addtype">Add</button></div></div></div>`;
+`;
 }
 $('#set').addEventListener('change',e=>{
   const t=e.target;
@@ -1821,7 +1816,6 @@ document.addEventListener('change',e=>{
 for(const [id,o,k] of [['p-min','p','min']])
   $('#'+id).onchange=e=>{U[o][k]=e.target.value;saveUI();render()};
 $('#p-det').onchange=e=>{U.p.det=e.target.checked;saveUI();renderPlayers()};
-$('#r-q').oninput=renderResults;$('#p-q').oninput=renderPlayers;
 document.addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key.toLowerCase();
@@ -1833,6 +1827,7 @@ document.addEventListener('keydown',e=>{
 const mLabel=(m,s)=>{const d=m.demo;if(d&&d.players?.length){let a=0,b=0;for(const p of d.players)p.g==='a'?a++:b++;return `${Math.min(a,b)}v${Math.max(a,b)}`}
   const t=/(\d)\s*v\s*(\d)/i.exec(s?.type||'');if(t){const x=+t[1],y=+t[2];return `${Math.min(x,y)}v${Math.max(x,y)}`}return 'Other'};
 const is1v1=(m,s)=>mLabel(m,s)==='1v1';
+const sLab=s=>[...new Set(s.maps.map(m=>mLabel(m,s)))].filter(l=>l!=='Other').join(' / ');
 function sizesAll(){const c=new Map();for(const s of D.series)for(const m of s.maps){const l=mLabel(m,s);c.set(l,(c.get(l)||0)+1)}
   const k=l=>l==='Other'?99:l.split('v').reduce((t,x)=>t+ +x,0);return [...c.keys()].sort((a,b)=>k(a)-k(b)||a.localeCompare(b)).map(l=>[l,c.get(l)])}
 const szDef=()=>sizesAll().map(x=>x[0]).filter(l=>l!=='1v1');
@@ -1861,7 +1856,7 @@ function streaks(L){
 }
 function renderMaps(){
   const el=$('#v-maps'),list=gl(),L=mapRows(list);
-  if(!L.length){el.innerHTML=`<div class="fttl"><span>Match filters</span></div><div class="box"><p class="empty">No maps fit these filters.${szMore()}</p></div>`;return}
+  if(!L.length){el.innerHTML=`<div class="box"><p class="empty">No maps fit these filters.${szMore()}</p></div>`;return}
   const {T,P}=streaks(L),sm=d=>{const [y,m,dd]=d.split('-');return `${+dd} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]}`};
   const tRow=(r,n,sub)=>`<a class="str" href="#team/${encodeURIComponent(r.name)}">${tLogo(r.name,'tlg')}<span><b>${esc(r.name)}</b><small>${sub}</small></span><strong>${n}</strong></a>`;
   const pRow=(r,n,sub)=>`<a class="str" href="#player/${esc(r.sid)}">${av(r.sid,26,r.name)}<span><b>${esc(pName(r.sid,r.name))}</b><small>${sub}</small></span><strong>${n}</strong></a>`;
@@ -1872,7 +1867,7 @@ function renderMaps(){
   /* map pool */
   const pool=new Map();for(const x of L){const k=x.m.map||'Unknown';const r=pool.get(k)||{n:0,r:0,last:''};r.n++;r.r+=x.p+x.q;if(x.s.date>r.last)r.last=x.s.date;pool.set(k,r)}
   const PM=[...pool.entries()].sort((a,b)=>b[1].n-a[1].n),top=PM[0][1].n;
-  const poolBox=`<div class="box"><h2>Map pool <small>how often each map is played</small></h2><div class="mpool">${PM.map(([k,r])=>`<button type="button" class="mpt${U.gf.map===k?' on':''}" data-act="gf" data-k="map" data-v="${U.gf.map===k?'':esc(k)}" title="${U.gf.map===k?'Show all maps':'Only show '+esc(k)}"><b>${esc(k)}</b><span class="bar"><i style="width:${Math.round(r.n/top*100)}%"></i></span><small>${r.n} map${r.n===1?'':'s'}, ${(r.r/r.n).toFixed(1)} rounds on average</small></button>`).join('')}</div></div>`;
+  const poolBox=`<div class="box"><h2>Map pool <small>how often each map is played</small></h2><div class="mpool">${PM.map(([k,r])=>`<button type="button" class="mpool-t${U.gf.map===k?' on':''}" data-act="gf" data-k="map" data-v="${U.gf.map===k?'':esc(k)}" title="${U.gf.map===k?'Show all maps':'Only show '+esc(k)}"><b>${esc(k)}</b><span class="bar"><i style="width:${Math.round(r.n/top*100)}%"></i></span><small>${r.n} map${r.n===1?'':'s'}, ${(r.r/r.n).toFixed(1)} rounds on average</small></button>`).join('')}</div></div>`;
   /* recent results */
   const N=U.mapsN||40,R=[...L].reverse().slice(0,N);let day='',rows='';
   for(const x of R){
@@ -1883,10 +1878,10 @@ function renderMaps(){
       <span class="ta${w==='a'?' won':''}">${tLogo(x.s.A,'tlg')}<span>${esc(x.s.A)}</span></span>
       <span class="sc"><span class="${x.p>x.q?"W":x.p<x.q?"L":""}">${x.p}</span> – <span class="${x.q>x.p?"W":x.q<x.p?"L":""}">${x.q}</span></span>
       <span class="tb${w==='b'?' won':''}"><span>${esc(x.s.B)}</span>${tLogo(x.s.B,'tlg')}</span>
-      <span class="mrx">${x.s.type?esc(x.s.type):''}${x.m.mr?` <span class="mu">MR${x.m.mr}</span>`:''}${x.m.demo?' <span class="tg">DEMO</span>':''}</span></a>`;
+      <span class="mrx">${esc(mLabel(x.m,x.s))}${x.m.mr?` <span class="mu">MR${x.m.mr}</span>`:''}${x.m.demo?' <span class="tg">DEMO</span>':''}</span></a>`;
   }
   const more=L.length>N?`<button type="button" class="more" data-act="mapsmore">Show more maps (${L.length-N} left)</button>`:'';
-  el.innerHTML=`<div class="fttl"><span>Match filters</span></div>${strk}${poolBox}<div class="box"><h2>Map results <small>${L.length} map${L.length===1?'':'s'}, newest first</small></h2><div id="m-list">${rows}${more}</div></div>`;
+  el.innerHTML=`${strk}${poolBox}<div class="box"><h2>Map results <small>${L.length} map${L.length===1?'':'s'}, newest first</small></h2><div id="m-list">${rows}${more}</div></div>`;
 }
 
 /* ================= live updates: new matches show up without reloading ================= */
@@ -2007,7 +2002,7 @@ function resultsBox(){
   if(!rec.length)return `<div class="rbx empty-r"><span class="mu">${D.series.length?'No matches fit the game size filter':'No matches yet'}</span></div>`;
   const today=ymd(new Date());let tH=0,eH=0;
   return rec.map(s=>{const one=s.bo===1&&s.maps[0],[x,y]=one?mapScore(one):seriesScore(s);
-    const lab=s.time?s.time+(one?' '+one.map:' '+(s.type||EVN[evOf(s)])):(s.type||EVN[evOf(s)])+(s.bo>1?' BO'+s.bo:one?' '+one.map:'');
+    const lab=s.time?s.time+(one?' '+one.map:' '+(sLab(s)||EVN[evOf(s)])):(sLab(s)||EVN[evOf(s)])+(s.bo>1?' BO'+s.bo:one?' '+one.map:'');
     const row=(t,v,o)=>`<div class="rbt">${tLogo(t,'tl')}<span class="tn">${esc(t)}</span><b class="${v>o?'W':v<o?'L':''}">${v}</b></div>`;
     const hd=s.date===today?'':`<div class="rbd">${esc(dmy(s.date))}</div>`;
     return `${s.date===today&&!tH++?'<div class="rsh">Today</div>':''}${s.date!==today&&!eH++?`<div class="rsh">${tH?'Earlier':'Previous matches'}</div>`:''}<a class="rbx" href="#match/${esc(s.id)}" title="${esc(fmtD(s.date))}"><div class="rbh">${esc(lab)}${hd}</div>${row(s.A,x,y)}${row(s.B,y,x)}</a>`}).join('');
@@ -2102,7 +2097,7 @@ function renderStat(i){
   let rk=0,prev=null;
   const body=rows.map(([x,v],n)=>{if(v!==prev){rk=n+1;prev=v}const r=rating(x.o);
     return `<tr data-href="#player/${esc(x.sid)}" class="${rk===1?'top1':''}${lbHL()===x.sid?' me':''}" style="cursor:pointer"><td class="n rk">${rk}</td><td><span class="pc">${av(x.sid,22,x.name)}<span><b>${esc(pName(x.sid,x.name))}</b></span></span></td><td><a href="${tlink(x.tm)}">${esc(x.tm)}</a></td><td class="n">${x.maps}</td><td class="n">${x.o.r}</td><td class="n"><span class="rt ${r>=1.1?'hi':r<=0.9?'lo':''}">${r==null?'—':r.toFixed(2)}</span></td><td class="sbarc"><i><em style="width:${w(v)}%"></em></i></td><td class="n big ${cls(v)}">${fmt(v)}</td></tr>`}).join('');
-  el.innerHTML=`<div class="sth"><a href="#leaders">‹ Leaderboards</a><h2>${esc(t)}</h2>${asc?'<small>Lower is better</small>':''}</div><div class="fttl"><span>Match filters</span></div>${bar}
+  el.innerHTML=`<div class="sth"><a href="#leaders">‹ Leaderboards</a><h2>${esc(t)}</h2>${asc?'<small>Lower is better</small>':''}</div>${bar}
     <div class="box"><div class="scroll"><table class="strk"><thead><tr><th class="n">#</th><th>Player</th><th>Team</th><th class="n">Maps</th><th class="n">Rounds</th><th class="n">Rating</th><th></th><th class="n">${esc(t)}</th></tr></thead><tbody>${body||'<tr><td colspan="8" class="empty">No players with these filters.</td></tr>'}</tbody></table></div></div>`;
 }
 const lbHL=()=>U.lbWk&&U.gf.from===U.lbWk.from&&U.gf.to===U.lbWk.to?U.lbWk.sid:null;
@@ -2110,13 +2105,13 @@ function renderLeaders(arg){
   const el=$('#v-leaders');if(arg!=null&&arg!==''&&LB[+arg])return renderStat(+arg);U.lbMin=U.lbMin||'1';U.lbSide=U.lbSide||'all';
   const A=lbAgg(),min=+U.lbMin,P=A.filter(x=>x.maps>=min),maps=gl().reduce((t,s)=>t+s.maps.filter(m=>m.demo).length,0);
   const bar=`<div class="fbar"><label>Side<select data-lb="lbSide">${[['all','Both'],['T','Terrorist'],['CT','Counter-Terrorist']].map(([v,t])=>`<option value="${v}"${U.lbSide===v?' selected':''}>${t}</option>`).join('')}</select></label><label>Min. maps per player<select data-lb="lbMin">${[1,2,3,5,10,20].map(v=>`<option${+U.lbMin===v?' selected':''}>${v}</option>`).join('')}</select></label><span class="fct">${maps} map${maps===1?'':'s'}, ${P.length} player${P.length===1?'':'s'}</span></div>`;
-  if(!P.length){el.innerHTML=`<div class="fttl"><span>Match filters</span></div>${bar}<div class="box"><p class="empty">No players with these filters. <a href="#import">Import demos</a> or loosen the filters in the sidebar.${szMore()}</p></div>`;return}
+  if(!P.length){el.innerHTML=`${bar}<div class="box"><p class="empty">No players with these filters. <a href="#import">Import demos</a> or loosen the filters in the sidebar.${szMore()}</p></div>`;return}
   const boxes=LB.map(([t,fn,fmt,signed,asc],bi)=>{const l=P.map(x=>[x,fn(x)]).filter(z=>z[1]!=null&&isFinite(z[1])&&(signed||asc||z[1]>0)).sort((a,b)=>asc?a[1]-b[1]:b[1]-a[1]).slice(0,5);if(!l.length)return '';
     const cls=v=>signed?(v>0?'W':v<0?'L':''):'';const [f0,v0]=l[0];
     const hl=lbHL();
     return `<div class="lb"><h4><a href="#leaders/${bi}">${t}</a><a class="lbm" href="#leaders/${bi}">See all</a></h4><a class="lb1${hl===f0.sid?' me':''}" href="#player/${esc(f0.sid)}">${av(f0.sid,56,f0.name)}<span><b>${esc(pName(f0.sid,f0.name))}</b><small>${esc(f0.tm)}</small></span><strong class="${cls(v0)}">${fmt(v0)}</strong></a>${l.slice(1).map(([x,v])=>`<a class="lbr${hl===x.sid?' me':''}" href="#player/${esc(x.sid)}">${av(x.sid,18,x.name)}<span>${esc(pName(x.sid,x.name))} <small>(${esc(x.tm)})</small></span><b class="${cls(v)}">${fmt(v)}</b></a>`).join('')}</div>`}).join('');
   const wk=lbHL()?`<div class="wkb">${av(U.lbWk.sid,34)}<span><b>Player of the week: ${esc(pName(U.lbWk.sid,A.find(x=>x.sid===U.lbWk.sid)?.name||''))}</b><small>Leaderboards for ${esc(fmtD(U.lbWk.from))} to ${esc(fmtD(U.lbWk.to))}. Their spots are highlighted.</small></span><button type="button" class="sm" data-act="wkx">Show all time</button></div>`:'';
-  el.innerHTML=`${wk}<div class="fttl"><span>Match filters</span></div>${bar}<div class="lbg">${boxes}</div>`;
+  el.innerHTML=`${wk}${bar}<div class="lbg">${boxes}</div>`;
 }
 
 function renderFilters(){
@@ -2138,8 +2133,7 @@ function renderFilters(){
     <div class="frow"><span class="fl">Format</span>${seg('bo',[['','All'],...BOS.map(([v,t])=>[String(v),t])])}</div>
     <div class="frow"><span class="fl">Map</span>${maps}</div>
     <div class="frow"><span class="fl">Event</span>${sel('event','All events',opts('event',[['tournament','Tournaments'],['friendly','Friendlies']]))}</div>
-    <div class="frow"><span class="fl">Match type</span>${sel('type','All match types',opts('type',typesAll().map(t=>[t,t])))}</div>
-    <div class="frow"><span class="fl">Opponents</span>${opp}</div></div>
+        <div class="frow"><span class="fl">Opponents</span>${opp}</div></div>
     <div class="fcount"><span>${n} map${n===1?'':'s'} match these filters</span></div>`;
 }
 function oppList(){
@@ -2153,7 +2147,7 @@ function renderSide(){
   top=top.sort((a,b)=>(rating(b.o)??0)-(rating(a.o)??0)).slice(0,8);
   $('#toprated').innerHTML=top.map(x=>{const r=rating(x.o);return `<a class="tp" href="#player/${esc(x.sid)}">${av(x.sid,20,x.lastName)}<span>${esc(pName(x.sid,x.lastName))}</span><span class="rt ${r>=1.1?'hi':r<=0.9?'lo':''}">${r.toFixed(2)}</span></a>`}).join('')||`<div class="tp mu">${D.series.length?'No players in this game size yet':'Import demos to see players'}</div>`;
   const [v,arg]=view(),ctx=$('#ctx');
-  if(v==='player'){const g=pAgg(D.series,'all',(s,m,x)=>x.sid===arg)[0];ctx.hidden=false;ctx.innerHTML=`<h3>Player context</h3><div class="ctxp">${av(arg,140,g?.lastName)}<b>${esc(pName(arg,g?.lastName))}</b>${g?`<small>${esc(g.tm)}</small>`:''}</div>`}
+  if(false){const g=null;ctx.hidden=false;ctx.innerHTML=`<h3>Player context</h3><div class="ctxp">${av(arg,140,g?.lastName)}<b>${esc(pName(arg,g?.lastName))}</b>${g?`<small>${esc(g.tm)}</small>`:''}</div>`}
   else ctx.hidden=true;
   const fr=(S,lab)=>FS?`<div><b>${lab}</b><br>${S.fh?esc(S.fh.name)+(S.st==='need'?' (reconnect)':S.st==='err'?' (error)':''):'not saved to a file'}</div>${S.fh&&S.st==='need'?`<button type="button" class="pri" data-act="rec" data-s="${S.key}">Reconnect</button>`:S.fh?'':`<button type="button" class="pri" data-act="choose" data-s="${S.key}">Choose file</button>`}`:'';
   $('#sbk').innerHTML='showDirectoryPicker' in window?(BK?`Backups: <b>${esc(BK.name)}</b>`:'Backups are off. <a href="#settings">Turn on</a>'):'';
@@ -2187,7 +2181,8 @@ async function publishSite(){
 function route(){
   document.body.classList.remove('dopen');
   if(RO()&&['import','files','add','settings','admin'].includes(view()[0])){location.replace('#results');return}
-  const [v]=view();
+  const [v]=view();document.body.dataset.view=v;
+  if(CLOUD&&v==='settings'){location.replace(isAdmin()?'#admin':'#results');return}
   for(const x of VIEWS)if(x!=='files')$('#v-'+x).hidden=x!==(v==='files'?'import':v);
   const navv=v==='match'?'results':v==='player'?'players':v==='team'?'teams':v;
   for(const a of $$('#nav a, .lnav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+navv);
