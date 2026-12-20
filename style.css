@@ -1205,7 +1205,7 @@ details.rhelp p{margin:6px 0 0;max-width:760px;line-height:1.5}
 .pmh tbody tr td{border-top:0!important;border-bottom:0!important}
 .pmh tbody tr.sg1 td{background:#1f1d1d}
 .pmh tbody tr.sg2 td{background:#262323}
-.pmh tbody tr.sgs td{border-top:4px solid #121111!important}
+.pmh tbody tr.sgs td{border-top:1px solid #121111!important}
 .pmh tbody tr:hover td{background:#302b2b}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

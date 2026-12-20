@@ -506,7 +506,7 @@ const mapsAll=()=>[...new Set(D.series.flatMap(s=>s.maps.map(m=>m.map)))].sort()
 const tname=t=>t||'No type';
 const evOf=s=>s.event||(s.type==='Tournament'?'tournament':'friendly');
 const EVN={tournament:'Tournament',friendly:'Friendly'};
-function sOK(s,f){f=f||U.gf;if(f.event&&evOf(s)!==f.event)return false;if(f.bo&&s.bo!=f.bo)return false;if(f.type&&s.type!==f.type)return false;
+function sOK(s,f){f=f||U.gf;if(f.event&&evOf(s)!==f.event)return false;if(Array.isArray(f.bo)?f.bo.length&&!f.bo.includes(String(s.bo)):f.bo&&s.bo!=f.bo)return false;if(f.type&&s.type!==f.type)return false;
   if(f.time){const d=new Date();d.setDate(d.getDate()-(+f.time));if(s.date<ymd(d))return false}
   if(f.from&&s.date<f.from)return false;if(f.to&&s.date>f.to)return false;return true}
 const inL=(l,t)=>(l||[]).some(x=>same(x,t));
@@ -517,7 +517,7 @@ function oppOK(s,team){const f=U.gf,inc=f.opIn||[],exc=f.opEx||[];if(!inc.length
 /* keep fn for player stats: the player's opponent must pass */
 const pOpp=(s,m,p)=>oppOK(s,p.g==='a'?s.A:s.B);
 /* series that pass the sidebar filters; with a map filter only that map is kept */
-function gl(noOpp){const f=U.gf;return D.series.filter(s=>sOK(s,f)&&(noOpp||oppOK(s))).map(s=>{const ms=s.maps.filter(m=>(!f.map||m.map===f.map)&&szOK(m,s,f));return ms.length===s.maps.length?s:{...s,maps:ms}}).filter(s=>s.maps.length)}
+function gl(noOpp){const f=U.gf;return D.series.filter(s=>sOK(s,f)&&(noOpp||oppOK(s))).map(s=>{const ms=s.maps.filter(m=>(Array.isArray(f.map)?!f.map.length||f.map.includes(m.map):!f.map||m.map===f.map)&&szOK(m,s,f));return ms.length===s.maps.length?s:{...s,maps:ms}}).filter(s=>s.maps.length)}
 const gfOn=()=>Object.values(U.gf).some(v=>Array.isArray(v)?v.length:Boolean(v));
 const filt=(l,f)=>l.filter(s=>(!f.type||s.type===f.type)&&(!f.bo||s.bo==f.bo)&&(!f.map||s.maps.some(m=>m.map===f.map))&&(!f.mr||s.maps.some(m=>m.mr==f.mr)));
 const MRS=()=>[...new Set(D.series.flatMap(s=>s.maps.map(m=>m.mr)).filter(Boolean))].sort((a,b)=>a-b).map(v=>[v,'MR'+v]);
@@ -1786,6 +1786,7 @@ document.addEventListener('click',e=>{
   if(a==='side'){U.side=b.dataset.v;saveUI();render()}
   if(a==='eco'){U.eco=!U.eco;saveUI();render()}
   if(a==='gfo'){U.gfo=U.gfo===b.dataset.v?'':b.dataset.v;saveUI();renderFilters()}
+  if(a==='gtog'){const k=b.dataset.k,v=b.dataset.v;let l=Array.isArray(U.gf[k])?[...U.gf[k]]:U.gf[k]?[String(U.gf[k])]:[];l=l.includes(v)?l.filter(x=>x!==v):[...l,v];U.gf[k]=l.length?l:'';saveUI();render();return}
   if(a==='gsz'){const l=b.dataset.v,cur=Array.isArray(U.gf.sizes)?[...U.gf.sizes]:szDef();const nx=cur.includes(l)?cur.filter(x=>x!==l):[...cur,l];if(!nx.length){toast('Pick at least one game size');return}const d=szDef();U.gf.sizes=nx.length===d.length&&nx.every(x=>d.includes(x))?null:nx;saveUI();render();return}
   if(a==='gszall'){U.gf.sizes=sizesAll().map(x=>x[0]);saveUI();render();return}
   if(a==='gszdef'){U.gf.sizes=null;saveUI();render();return}
@@ -1885,7 +1886,8 @@ function renderMaps(){
   /* map pool */
   const pool=new Map();for(const x of L){const k=x.m.map||'Unknown';const r=pool.get(k)||{n:0,r:0,last:''};r.n++;r.r+=x.p+x.q;if(x.s.date>r.last)r.last=x.s.date;pool.set(k,r)}
   const PM=[...pool.entries()].sort((a,b)=>b[1].n-a[1].n),top=PM[0][1].n;
-  const poolBox=`<div class="box"><h2>Map pool <small>how often each map is played</small></h2><div class="mpool">${PM.map(([k,r])=>`<button type="button" class="mpool-t${U.gf.map===k?' on':''}" data-act="gf" data-k="map" data-v="${U.gf.map===k?'':esc(k)}" title="${U.gf.map===k?'Show all maps':'Only show '+esc(k)}"><b>${esc(k)}</b><span class="bar"><i style="width:${Math.round(r.n/top*100)}%"></i></span><small>${r.n} map${r.n===1?'':'s'}, ${(r.r/r.n).toFixed(1)} rounds on average</small></button>`).join('')}</div></div>`;
+  const MSEL=Array.isArray(U.gf.map)?U.gf.map:U.gf.map?[U.gf.map]:[];
+  const poolBox=`<div class="box"><h2>Map pool <small>how often each map is played</small></h2><div class="mpool">${PM.map(([k,r])=>`<button type="button" class="mpool-t${MSEL.includes(k)?' on':''}" data-act="gtog" data-k="map" data-v="${esc(k)}" title="${MSEL.includes(k)?'Remove '+esc(k)+' from the filter':'Add '+esc(k)+' to the filter'}"><b>${esc(k)}</b><span class="bar"><i style="width:${Math.round(r.n/top*100)}%"></i></span><small>${r.n} map${r.n===1?'':'s'}, ${(r.r/r.n).toFixed(1)} rounds on average</small></button>`).join('')}</div></div>`;
   /* recent results */
   const N=U.mapsN||40,R=[...L].reverse().slice(0,N);let day='',rows='';
   for(const x of R){
@@ -2139,6 +2141,8 @@ function renderFilters(){
   const opts=(k,l)=>l.map(([v,t])=>`<option value="${esc(v)}"${String(f[k])===String(v)?' selected':''}>${esc(t)}</option>`).join('');
   const custom=U.gfCustom||f.from||f.to,tv=custom?'custom':String(f.time||'');
   const time=`<select class="fsel${tv?' set':''}" data-gft aria-label="Time">${[['','All time'],['7','Last week'],['30','Last month'],['90','Last 3 months'],['180','Last 6 months'],['365','Last year'],['custom','Pick dates…']].map(([v,t])=>`<option value="${v}"${tv===v?' selected':''}>${t}</option>`).join('')}</select>${custom?`<div class="fdates"><label>From<input type="date" data-gfd="from" value="${esc(f.from)}"></label><label>To<input type="date" data-gfd="to" value="${esc(f.to)}"></label></div>`:''}`;
+  const pick=k=>Array.isArray(f[k])?f[k]:f[k]?[String(f[k])]:[];
+  const chipB=(k,v,t)=>{const l=pick(k),on=l.includes(v);return `<button type="button" data-act="gtog" data-k="${k}" data-v="${esc(v)}" class="${on?'on':''}" aria-pressed="${on}" title="${l.length&&!on?'Add '+esc(t):on?'Remove '+esc(t):'Only '+esc(t)}">${esc(t)}</button>`};
   const maps=`<select class="fsel${f.map?' set':''}" data-gfs="map" aria-label="Map"><option value="">All maps</option>${mapGroups().map(([g,l])=>`${g?`<optgroup label="${esc(g)}">`:''}${l.map(m=>`<option${f.map===m?' selected':''}>${esc(m)}</option>`).join('')}${g?'</optgroup>':''}`).join('')}</select>`;
   /* opponents */
   const inc=f.opIn||[],exc=f.opEx||[],open=U.gfo==='opp',cnt=inc.length+exc.length;
@@ -2148,8 +2152,8 @@ function renderFilters(){
   $('#gfil').innerHTML=`<div class="fhd"><h3>Filters</h3>${on?'<button type="button" class="fclr2" data-act="gfclr">Clear all</button>':''}</div><div class="fbody">
     <div class="frow"><span class="fl">Game size <span class="flk">${Array.isArray(f.sizes)?'<button type="button" data-act="gszdef" title="Everything except 1v1">Reset</button>':''}${(Array.isArray(f.sizes)?f.sizes:szDef()).length<sizesAll().length?'<button type="button" data-act="gszall">All</button>':''}</span></span><div class="fchips">${sizesAll().map(([l,n])=>{const on=Array.isArray(f.sizes)?f.sizes.includes(l):l!=='1v1';return `<button type="button" data-act="gsz" data-v="${esc(l)}" class="${on?'on':''}" aria-pressed="${on}" title="${n} map${n===1?'':'s'}">${esc(l)}</button>`}).join('')||'<span class="fhint">No games yet</span>'}</div></div>
     <div class="frow"><span class="fl">Time</span>${time}</div>
-    <div class="frow"><span class="fl">Format</span>${seg('bo',[['','All'],...BOS.map(([v,t])=>[String(v),t])])}</div>
-    <div class="frow"><span class="fl">Map</span>${maps}</div>
+    <div class="frow"><span class="fl">Format ${pick('bo').length?'<span class="flk"><button type="button" data-act="gf" data-k="bo" data-v="">All</button></span>':''}</span><div class="fchips">${BOS.map(([v,t])=>chipB('bo',String(v),t)).join('')}</div></div>
+    <div class="frow"><span class="fl">Maps ${pick('map').length?'<span class="flk"><button type="button" data-act="gf" data-k="map" data-v="">All</button></span>':''}</span><div class="fchips">${[...new Set(mapsAll().map(niceMap))].filter(Boolean).sort((a,b)=>a.localeCompare(b)).map(m=>chipB('map',m,m)).join('')||'<span class="fhint">No maps yet</span>'}</div></div>
     <div class="frow"><span class="fl">Event</span>${sel('event','All events',opts('event',[['tournament','Tournaments'],['friendly','Friendlies']]))}</div>
         <div class="frow"><span class="fl">Opponents</span>${opp}</div></div>
     <div class="fcount"><span>${n} map${n===1?'':'s'} match these filters</span><small>Your filters are saved on this device only.</small></div>`;
