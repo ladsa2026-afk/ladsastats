@@ -1364,5 +1364,24 @@ a.aul:hover b{text-decoration:underline}
 #m-list .mres{background:#262222;border-top:1px solid #1a1717}
 #m-list .mres:hover{background:#302b2b}
 #m-list .day{margin-top:26px}
+/* tablets and phones held sideways: a compact top bar */
+@media(min-width:761px) and (max-width:1100px){
+  #nav a,#nav .ddb{padding-left:7px!important;padding-right:7px!important;font-size:13px}
+  .top .srch{flex:0 1 170px;min-width:110px}
+  .top .srch input{min-width:0}
+  #fst.cst{padding:0 8px}
+  #fst.cst span{display:none}
+  #acct .acb>span:not(.uav),#acct .acb em,#acct .acb .tg{display:none}
+  .aut5{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .atiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mres{grid-template-columns:110px minmax(0,1fr) 64px minmax(0,1fr) 60px}
+}
+@media(min-width:761px) and (max-width:900px){
+  .top .srch{flex:0 1 130px}
+  .top .srch kbd,.top .srch .k{display:none}
+}
+/* phones: six items in the bottom bar */
+#mnav>a,#mnav>button{min-width:0;flex:1}
+#mnav span{font-size:10px}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

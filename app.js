@@ -2165,6 +2165,7 @@ function drawSearch(){
   box.hidden=false;
 }
 function initSearch(){
+  {const q0=$('#gq'),full=q0.placeholder,mq=matchMedia('(max-width:1100px)'),set=()=>{q0.placeholder=mq.matches?'Search':full};set();mq.addEventListener?.('change',set)}
   const q=$('#gq'),box=$('#gres');
   q.addEventListener('input',()=>{SQI=0;drawSearch()});
   q.addEventListener('focus',drawSearch);
