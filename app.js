@@ -1837,6 +1837,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.gfs){U.gf[t.dataset.gfs]=t.value;saveUI();render()}
   if(t.dataset.gft!=null){if(t.value==='custom'){U.gfCustom=true;U.gf.time=''}else{U.gfCustom=false;U.gf.time=t.value;U.gf.from='';U.gf.to=''}saveUI();render()}
   if(t.dataset.act2==='days'){ACT.days=+t.value;loadActivity()}
+  if(t.dataset.act2==='hours'){ACT.hours=+t.value;loadActivity()}
   if(t.dataset.act2==='audays'){AU.days=+t.value;AU.data=null;loadAU(AU.id)}
   if(t.dataset.afs){U.af[t.dataset.afs]=t.value;saveUI();render()}
   if(t.dataset.act==='det'){U.det=t.checked;saveUI();render()}
@@ -1996,11 +1997,11 @@ function trkPing(back){
 setInterval(()=>trkPing(false),30000);
 
 /* ================= admin: activity ================= */
-let ACT={days:30,data:null,busy:false,err:''};
+let ACT={days:30,hours:24,data:null,busy:false,err:''};
 async function loadActivity(){
   if(!SB||ACT.busy)return;ACT.busy=true;ACT.err='';if(view()[0]==='admin')renderAdmin();
-  const [a,b]=await Promise.all([SB.rpc('admin_activity',{p_days:ACT.days}),SB.rpc('admin_activity_extra',{p_days:ACT.days})]);
-  ACT.busy=false;if(a.error)ACT.err=a.error.message||'Could not load activity';else{ACT.data={...a.data,x:b.error?null:b.data};ACT.at=Date.now()}
+  const [a,b,c]=await Promise.all([SB.rpc('admin_activity',{p_days:ACT.days}),SB.rpc('admin_activity_extra',{p_days:ACT.days}),SB.rpc('admin_hourly',{p_hours:ACT.hours})]);
+  ACT.busy=false;if(a.error)ACT.err=a.error.message||'Could not load activity';else{ACT.data={...a.data,x:b.error?null:b.data,hourly:c.error?null:c.data};ACT.at=Date.now()}
   if(view()[0]==='admin')renderAdmin();
 }
 const ago=t=>{if(!t)return 'Never';const s=(Date.now()-new Date(t).getTime())/1000;if(s<120)return 'Online now';if(s<3600)return `${Math.round(s/60)} min ago`;if(s<86400)return `${Math.round(s/3600)} h ago`;const d=Math.round(s/86400);return d===1?'Yesterday':d<14?`${d} days ago`:dmy(ymd(new Date(t)))};
@@ -2043,7 +2044,7 @@ function renderAdminUser(id){
     <div class="box"><h2>Recent pages</h2><div class="scroll arec"><table><tbody>${rec||'<tr><td class="mu">Nothing in this period.</td></tr>'}</tbody></table></div></div></div>`;
 }
 /* ---- admin charts ---- */
-function lineChart(rows,names){names=names||['Visitors','Page views','visitor','page view']; /* rows: [date, visitors, views] */
+function lineChart(rows,names,lab,tipd){names=names||['Visitors','Page views','visitor','page view'];lab=lab||(d=>`${d.slice(8,10)}.${d.slice(5,7)}`);tipd=tipd||(d=>fmtD(d)); /* rows: [date, visitors, views] */
   if(!rows.length)return '<p class="empty">No visits yet.</p>';
   const W=760,H=190,pl=34,pr=34,pt=12,pb=26,n=rows.length,mv=Math.max(1,...rows.map(r=>r[1])),mp=Math.max(1,...rows.map(r=>r[2]));
   const X=i=>pl+(n===1?(W-pl-pr)/2:i*(W-pl-pr)/(n-1)),Yv=v=>pt+(H-pt-pb)*(1-v/mv),Yp=v=>pt+(H-pt-pb)*(1-v/mp),bw=Math.max(2,Math.min(18,(W-pl-pr)/n*0.6));
@@ -2051,10 +2052,10 @@ function lineChart(rows,names){names=names||['Visitors','Page views','visitor','
   const bars=rows.map((r,i)=>`<rect x="${X(i)-bw/2}" y="${Yp(r[2])}" width="${bw}" height="${H-pb-Yp(r[2])}" class="cbp"/>`).join('');
   const line=rows.map((r,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Yv(r[1]).toFixed(1)}`).join(' ');
   const area=line+` L${X(n-1).toFixed(1)} ${H-pb} L${X(0).toFixed(1)} ${H-pb}Z`;
-  const step=Math.ceil(n/8),lab=rows.map((r,i)=>(i%step===0&&(n-1-i>=step/2||i===n-1))||(i===n-1)?`<text x="${X(i)}" y="${H-8}" text-anchor="middle" class="ct">${r[0].slice(8)}.${r[0].slice(5,7)}</text>`:'').join('');
-  const hit=rows.map((r,i)=>`<rect x="${X(i)-(W-pl-pr)/n/2}" y="${pt}" width="${(W-pl-pr)/n}" height="${H-pt-pb}" fill="transparent" data-tip="${esc(fmtD(r[0]))}&#10;${r[1]} ${names[2]}${r[1]===1?'':'s'}, ${r[2]} ${names[3]}${r[2]===1?'':'s'}"/>`).join('');
+  const step=Math.ceil(n/8),labs=rows.map((r,i)=>(i%step===0&&(n-1-i>=step/2||i===n-1))||(i===n-1)?`<text x="${X(i)}" y="${H-8}" text-anchor="middle" class="ct">${lab(r[0])}</text>`:'').join('');
+  const hit=rows.map((r,i)=>`<rect x="${X(i)-(W-pl-pr)/n/2}" y="${pt}" width="${(W-pl-pr)/n}" height="${H-pt-pb}" fill="transparent" data-tip="${esc(tipd(r[0]))}&#10;${r[1]} ${names[2]}${r[1]===1?'':'s'}, ${r[2]} ${names[3]}${r[2]===1?'':'s'}"/>`).join('');
   const dots=rows.map((r,i)=>r[1]?`<circle cx="${X(i)}" cy="${Yv(r[1])}" r="2.5" class="cdv"/>`:'').join('');
-  return `<div class="clg"><span><i class="lv"></i>${names[0]}</span><span><i class="lp"></i>${names[1]}</span></div><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}<path d="${area}" class="cav"/><path d="${line}" class="clv"/>${dots}${lab}${hit}</svg>`;
+  return `<div class="clg"><span><i class="lv"></i>${names[0]}</span><span><i class="lp"></i>${names[1]}</span></div><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}<path d="${area}" class="cav"/><path d="${line}" class="clv"/>${dots}${labs}${hit}</svg>`;
 }
 function heatMap(cells){
   const M=new Map(cells.map(([d,h,n])=>[d+'-'+h,n])),mx=Math.max(1,...cells.map(c=>c[2]));
@@ -2093,7 +2094,13 @@ function activityBox(){
       const PN2={results:'Results',match:'Match pages',players:'Players',player:'Player profiles',leaders:'Leaderboards',h2h:'Head-to-head',teams:'Teams',team:'Team pages',maps:'Maps',me:'My profile',admin:'Admin',import:'Import demos',files:'Import match files',add:'Edit match',settings:'Settings'};
       const L=X.lengths||[0,0,0,0,0,0],LN=['Under 1 min','1 to 5 min','5 to 15 min','15 to 30 min','30 to 60 min','Over 1 hour'];
       const userT=(A.users||[]).map(u=>({...u,p:PROF.get(u.id)})).filter(u=>u.p&&u.secs>0).sort((a,b)=>b.secs-a.secs).slice(0,10);
-      return `<div class="cbox"><h3 class="ah">Visitors and page views per day</h3>${lineChart(X.daily||[])}</div>
+      const HR=A.hourly||[],hl=t=>t.slice(11,13)+':00',ht=t=>{const d=t.slice(0,10),h=+t.slice(11,13);return `${d===ymd(new Date())?'Today':fmtD(d)}, ${hr(h)} to ${hr((h+1)%24)}`};
+      const nowH=HR.length?HR[HR.length-1]:null,peak=HR.reduce((b,r)=>r[2]>(b?.[2]||0)?r:b,null);
+      const hourly=HR.length?`<div class="cbox"><h3 class="ah">Hour by hour <span class="ahr2"><select data-act2="hours">${[[24,'Last 24 hours'],[48,'Last 48 hours'],[168,'Last 7 days']].map(([v,t])=>`<option value="${v}"${ACT.hours===v?' selected':''}>${t}</option>`).join('')}</select></span></h3>
+        <div class="hrsum"><span><b>${nowH?nowH[1]:0}</b> visitor${nowH&&nowH[1]===1?'':'s'} this hour</span><span><b>${HR.reduce((t,r)=>t+r[2],0)}</b> page views</span>${peak&&peak[2]?`<span>Busiest: <b>${esc(ht(peak[0]))}</b></span>`:''}</div>
+        ${lineChart(HR,['Visitors','Page views','visitor','page view'],hl,ht)}</div>
+        <div class="cbox"><h3 class="ah">By hour of the day <small>Norwegian time, chosen period</small></h3>${bars(A.hours||[],Array.from({length:24},(_,h)=>[h,`${hr(h)} to ${hr((h+1)%24)}`,h%3===0?String(h).padStart(2,'0'):'']),(l,v)=>`${l}: ${v} page view${v===1?'':'s'}`)}</div>`:'';
+      return hourly+`<div class="cbox"><h3 class="ah">Visitors and page views per day</h3>${lineChart(X.daily||[])}</div>
       <div class="cgrid3">${pie([['Phone',A.phone,'#e5484d'],['Computer',Math.max(0,A.sessions-A.phone),'#6f6866']],'Device')}${pie([['Logged in',X.members||0,'#4fd06a'],['Guests',Math.max(0,A.sessions-(X.members||0)),'#6f6866']],'Visits')}${pie([['Came back',A.returning,'#7ab8f0'],['Only once',Math.max(0,A.visitors-A.returning),'#6f6866']],'Visitors')}<div class="pie pnum"><div><b>Pages per visit</b><strong>${X.per_visit}</strong></div></div></div>
       <div class="cbox"><h3 class="ah">When people visit <small>Norwegian time</small></h3>${heatMap(X.heat||[])}</div>
       <div class="cgrid2"><div class="cbox"><h3 class="ah">How long visits last</h3>${hbars(L.map((v,k)=>[LN[k],v,`${LN[k]}: ${v} visit${v===1?'':'s'}`]))}</div>

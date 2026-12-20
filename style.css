@@ -1413,5 +1413,10 @@ button.pfav.on{color:#f5c542!important}
 .pie b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(min-width:1101px) and (max-width:1400px){.cgrid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cgrid3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))!important}
+/* hourly */
+.ahr2{float:right;font-weight:400}
+.ahr2 select{min-height:26px;font-size:12px;width:auto}
+.hrsum{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:12.5px;color:#9a9290;margin:0 0 8px}
+.hrsum b{color:#fff}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
