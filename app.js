@@ -143,11 +143,12 @@ function renderMe(){
 function renderAdmin(){
   const el=$('#v-admin');
   if(!isAdmin()){el.innerHTML='<div class="box"><p class="empty">Admins only.</p></div>';return}
+  const [,au]=view();if(au)return renderAdminUser(au);
   const P=[...PROF.values()].sort((a,b)=>(b.role==='admin')-(a.role==='admin')||a.username.localeCompare(b.username));
   const players=[];const seen=new Set();for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])if(!seen.has(p.sid)){seen.add(p.sid);players.push([p.sid,pName(p.sid,p.name)])}
   const pend=ALLCLAIMS.filter(c=>c.status==='pending');
   const claimsBox=`<div class="box"><h2>Player claims <small>${pend.length} waiting</small></h2>${pend.length?`<div class="scroll"><table><tbody>${pend.map(c=>{const u=PROF.get(c.user_id);return `<tr><td>${uav(u,22)} ${esc(nameOf(u))} <span class="mu">@${esc(u?.username||'?')}</span></td><td>wants to be ${plink(c.sid,pName(c.sid,''))}${claimedBy(c.sid)?` <span class="mu">(already claimed by ${esc(nameOf(claimedBy(c.sid)))})</span>`:''}</td><td class="n"><button type="button" class="sm" data-act="clok" data-id="${c.id}">Approve</button> <button type="button" class="sm" data-act="clno" data-id="${c.id}">Reject</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No requests.</p>'}</div>`;
-  const users=`<div class="box"><h2>Accounts <small>${P.length}</small></h2><div class="scroll"><table class="adu"><thead><tr><th>User</th><th>Picture</th><th>Role</th><th>Player</th><th>Password</th><th></th></tr></thead><tbody>${P.map(u=>{const me=u.id===ME.id;return `<tr><td>${uav(u,26)} <b>${esc(nameOf(u))}</b> <span class="mu">@${esc(u.username)}</span></td>
+  const users=`<div class="box"><h2>Accounts <small>${P.length}</small></h2><div class="scroll"><table class="adu"><thead><tr><th>User</th><th>Picture</th><th>Role</th><th>Player</th><th>Password</th><th></th></tr></thead><tbody>${P.map(u=>{const me=u.id===ME.id;return `<tr><td><a class="aul" href="#admin/${u.id}">${uav(u,26)} <b>${esc(nameOf(u))}</b> <span class="mu">@${esc(u.username)}</span></a></td>
     <td class="nw"><button type="button" class="sm" data-act="admimg" data-id="${u.id}">Change</button>${u.avatar?` <button type="button" class="sm" data-act="admimgx" data-id="${u.id}" title="Remove picture">Remove</button>`:''}</td>
     <td><select data-adm="role" data-id="${u.id}"${me?' disabled title="You can’t change your own role"':''}>${['user','admin'].map(r=>`<option value="${r}"${u.role===r?' selected':''}>${r==='admin'?'Admin':'User'}</option>`).join('')}</select></td>
     <td><select data-adm="sid" data-id="${u.id}"><option value="">None</option>${players.map(([sid,n])=>`<option value="${esc(sid)}"${u.claimed_sid===sid?' selected':''}>${esc(n)}</option>`).join('')}</select></td>
@@ -1835,6 +1836,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.gfs){U.gf[t.dataset.gfs]=t.value;saveUI();render()}
   if(t.dataset.gft!=null){if(t.value==='custom'){U.gfCustom=true;U.gf.time=''}else{U.gfCustom=false;U.gf.time=t.value;U.gf.from='';U.gf.to=''}saveUI();render()}
   if(t.dataset.act2==='days'){ACT.days=+t.value;loadActivity()}
+  if(t.dataset.act2==='audays'){AU.days=+t.value;AU.data=null;loadAU(AU.id)}
   if(t.dataset.afs){U.af[t.dataset.afs]=t.value;saveUI();render()}
   if(t.dataset.act==='det'){U.det=t.checked;saveUI();render()}
 });
@@ -2007,8 +2009,40 @@ function bars(pairs,labels,tipf){
   const mx=Math.max(1,...pairs.map(x=>x[1]));
   return `<div class="abars">${labels.map((l,i)=>{const v=pairs.find(x=>x[0]===l[0])?.[1]||0;return `<div class="ab" data-tip="${esc(tipf(l[1],v))}"><i style="height:${Math.max(v?3:0,Math.round(v/mx*100))}%"></i><span>${esc(l[2]??'')}</span></div>`}).join('')}</div>`;
 }
+/* ---- one user, for admins ---- */
+let AU={id:'',days:30,data:null,busy:false,err:''};
+async function loadAU(id){
+  if(!SB)return;AU={...AU,id,busy:true,err:''};
+  const {data,error}=await SB.rpc('admin_user_activity',{p_user:id,p_days:AU.days});
+  AU.busy=false;if(error)AU.err=error.message||'Could not load';else AU.data=data;
+  if(view()[0]==='admin'&&view()[1]===id)renderAdmin();
+}
+function renderAdminUser(id){
+  const el=$('#v-admin'),u=PROF.get(id);
+  if(!u){el.innerHTML='<p><a href="#admin">‹ Admin</a></p><div class="box"><p class="empty">No user with that id.</p></div>';return}
+  if(AU.id!==id||(!AU.data&&!AU.busy&&!AU.err)){AU={id,days:AU.days,data:null,busy:false,err:''};setTimeout(()=>loadAU(id),0)}
+  const X=AU.id===id?AU.data:null,cs=u.claimed_sid;
+  const PN={results:'Results',match:'Match',players:'Players',player:'Player',leaders:'Leaderboards',h2h:'Head-to-head',teams:'Teams',team:'Team',maps:'Maps',me:'My profile',admin:'Admin',import:'Import demos',files:'Import match files',add:'Edit match',settings:'Settings'};
+  const what=(v,a)=>{if(v==='player')return `${PN[v]}: ${plink(a,pName(a,a))}`;if(v==='match'){const s=D.series.find(x=>x.id===a);return s?`${PN[v]}: <a href="#match/${esc(a)}">${esc(s.A)} vs ${esc(s.B)}</a>`:`${PN[v]}`}if(v==='team')return `${PN[v]}: ${esc(a)}`;return esc(PN[v]||v)};
+  const tm=t=>{const d=new Date(t);return `${dmy(ymd(d))} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+  const head=`<p class="aback"><a href="#admin">‹ Admin</a></p><div class="box auh">${uav(u,64)}<div><h2 class="pgh">${esc(nameOf(u))}</h2><div class="mu">@${esc(u.username)}${u.role==='admin'?' <span class="tg">ADMIN</span>':''}</div><div class="aum">${cs?`Player: ${plink(cs,pName(cs,cs))}`:'No player claimed'}<span>Joined ${esc(dmy(ymd(new Date(u.created_at))))}</span>${X?`<span>${ago(X.last)==='Online now'?'<b class="W">Online now</b>':'Last online '+ago(X.last)}</span>`:''}</div></div>
+    <div class="aua"><button type="button" class="sm" data-act="admimg" data-id="${u.id}">Change picture</button>${u.avatar?`<button type="button" class="sm" data-act="admimgx" data-id="${u.id}">Remove picture</button>`:''}</div></div>`;
+  if(!X){el.innerHTML=head+`<div class="box"><p class="empty">${AU.err?esc(AU.err):'Loading…'}</p></div>`;return}
+  const tiles=[[X.visits_all,'Visits'],[dur(X.secs_all),'Time on the site'],[X.views_all,'Page views'],[X.visits_all?dur(X.secs_all/X.visits_all):'–','Average visit'],[X.first?dmy(ymd(new Date(X.first))):'–','First visit']];
+  const sel=`<div class="ahr"><select data-act2="audays">${[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last year']].map(([v,t])=>`<option value="${v}"${AU.days===v?' selected':''}>${t}</option>`).join('')}</select></div>`;
+  const ses=(X.sessions||[]).map(([a,b,v,dv])=>`<tr><td>${esc(tm(a))}</td><td class="n">${dur((new Date(b)-new Date(a))/1000+15)}</td><td class="n">${v}</td><td>${dv==='phone'?'Phone':'Computer'}</td></tr>`).join('');
+  const rec=(X.recent||[]).map(([v,a,t])=>`<tr><td class="mu nw">${esc(tm(t))}</td><td>${what(v,a)}</td></tr>`).join('');
+  el.innerHTML=head+`<div class="atiles aut5">${tiles.map(([v,l])=>`<div class="hst"><b>${esc(String(v))}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="box"><h2>Activity</h2>${sel}<div class="cbox"><h3 class="ah">Visits and page views per day</h3>${lineChart(X.daily||[],['Visits','Page views','visit','page view'])}</div>
+    <div class="cbox"><h3 class="ah">When ${esc(nameOf(u))} visits <small>Norwegian time</small></h3>${heatMap(X.heat||[])}</div>
+    <div class="cgrid2"><div class="cbox"><h3 class="ah">Player profiles looked at</h3>${hbars((X.players||[]).map(([sid,n])=>[plink(sid,pName(sid,sid)),n,`${n} view${n===1?'':'s'}`]))}</div>
+    <div class="cbox"><h3 class="ah">Pages used</h3>${hbars((X.pages||[]).map(([v,n])=>[esc(PN[v]||v),n,`${n} view${n===1?'':'s'}`]))}</div>
+    <div class="cbox"><h3 class="ah">Matches looked at</h3>${hbars((X.matches||[]).map(([mid,n])=>{const s=D.series.find(x=>x.id===mid);return [s?`<a href="#match/${esc(mid)}">${esc(s.A)} vs ${esc(s.B)}</a>`:'A deleted match',n,`${n} view${n===1?'':'s'}`]}))}</div></div></div>
+    <div class="agrid2"><div class="box"><h2>Visits</h2><div class="scroll"><table><thead><tr><th>Started</th><th class="n">Length</th><th class="n">Pages</th><th>Device</th></tr></thead><tbody>${ses||'<tr><td colspan="4" class="mu">No visits in this period.</td></tr>'}</tbody></table></div></div>
+    <div class="box"><h2>Recent pages</h2><div class="scroll arec"><table><tbody>${rec||'<tr><td class="mu">Nothing in this period.</td></tr>'}</tbody></table></div></div></div>`;
+}
 /* ---- admin charts ---- */
-function lineChart(rows){ /* rows: [date, visitors, views] */
+function lineChart(rows,names){names=names||['Visitors','Page views','visitor','page view']; /* rows: [date, visitors, views] */
   if(!rows.length)return '<p class="empty">No visits yet.</p>';
   const W=760,H=190,pl=34,pr=34,pt=12,pb=26,n=rows.length,mv=Math.max(1,...rows.map(r=>r[1])),mp=Math.max(1,...rows.map(r=>r[2]));
   const X=i=>pl+(n===1?(W-pl-pr)/2:i*(W-pl-pr)/(n-1)),Yv=v=>pt+(H-pt-pb)*(1-v/mv),Yp=v=>pt+(H-pt-pb)*(1-v/mp),bw=Math.max(2,Math.min(18,(W-pl-pr)/n*0.6));
@@ -2017,9 +2051,9 @@ function lineChart(rows){ /* rows: [date, visitors, views] */
   const line=rows.map((r,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Yv(r[1]).toFixed(1)}`).join(' ');
   const area=line+` L${X(n-1).toFixed(1)} ${H-pb} L${X(0).toFixed(1)} ${H-pb}Z`;
   const step=Math.ceil(n/8),lab=rows.map((r,i)=>(i%step===0&&(n-1-i>=step/2||i===n-1))||(i===n-1)?`<text x="${X(i)}" y="${H-8}" text-anchor="middle" class="ct">${r[0].slice(8)}.${r[0].slice(5,7)}</text>`:'').join('');
-  const hit=rows.map((r,i)=>`<rect x="${X(i)-(W-pl-pr)/n/2}" y="${pt}" width="${(W-pl-pr)/n}" height="${H-pt-pb}" fill="transparent" data-tip="${esc(fmtD(r[0]))}&#10;${r[1]} visitor${r[1]===1?'':'s'}, ${r[2]} page view${r[2]===1?'':'s'}"/>`).join('');
+  const hit=rows.map((r,i)=>`<rect x="${X(i)-(W-pl-pr)/n/2}" y="${pt}" width="${(W-pl-pr)/n}" height="${H-pt-pb}" fill="transparent" data-tip="${esc(fmtD(r[0]))}&#10;${r[1]} ${names[2]}${r[1]===1?'':'s'}, ${r[2]} ${names[3]}${r[2]===1?'':'s'}"/>`).join('');
   const dots=rows.map((r,i)=>r[1]?`<circle cx="${X(i)}" cy="${Yv(r[1])}" r="2.5" class="cdv"/>`:'').join('');
-  return `<div class="clg"><span><i class="lv"></i>Visitors</span><span><i class="lp"></i>Page views</span></div><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}<path d="${area}" class="cav"/><path d="${line}" class="clv"/>${dots}${lab}${hit}</svg>`;
+  return `<div class="clg"><span><i class="lv"></i>${names[0]}</span><span><i class="lp"></i>${names[1]}</span></div><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}<path d="${area}" class="cav"/><path d="${line}" class="clv"/>${dots}${lab}${hit}</svg>`;
 }
 function heatMap(cells){
   const M=new Map(cells.map(([d,h,n])=>[d+'-'+h,n])),mx=Math.max(1,...cells.map(c=>c[2]));
@@ -2045,7 +2079,7 @@ function activityBox(){
   const W=[[1,'Monday','Mon'],[2,'Tuesday','Tue'],[3,'Wednesday','Wed'],[4,'Thursday','Thu'],[5,'Friday','Fri'],[6,'Saturday','Sat'],[7,'Sunday','Sun']];
   const days=A.days||[],DL=days.map(([d])=>[d,fmtD(d),d.slice(8)]);
   const users=(A.users||[]).map(u=>({...u,p:PROF.get(u.id)})).filter(u=>u.p);
-  const uRows=users.map(u=>`<tr><td>${uav(u.p,24)} <b>${esc(nameOf(u.p))}</b> <span class="mu">@${esc(u.p.username)}</span></td><td class="${u.last&&Date.now()-new Date(u.last)<120e3?'W':''}">${ago(u.last)}</td><td class="n">${u.visits}</td><td class="n">${u.visits?dur(u.secs/u.visits):'–'}</td><td class="n">${dur(u.secs)}</td><td class="n">${u.views}</td><td>${hr(u.hour)}</td><td>${u.visits?(u.phone>=u.visits/2?'Phone':'Computer'):'–'}</td><td>${(u.top||[]).map(([sid,n])=>`${plink(sid,pName(sid,''))} <span class="mu">${n}</span>`).join(', ')||'<span class="mu">–</span>'}</td></tr>`).join('');
+  const uRows=users.map(u=>`<tr><td><a class="aul" href="#admin/${u.id}">${uav(u.p,24)} <b>${esc(nameOf(u.p))}</b> <span class="mu">@${esc(u.p.username)}</span></a></td><td class="${u.last&&Date.now()-new Date(u.last)<120e3?'W':''}">${ago(u.last)}</td><td class="n">${u.visits}</td><td class="n">${u.visits?dur(u.secs/u.visits):'–'}</td><td class="n">${dur(u.secs)}</td><td class="n">${u.views}</td><td>${hr(u.hour)}</td><td>${u.visits?(u.phone>=u.visits/2?'Phone':'Computer'):'–'}</td><td>${(u.top||[]).map(([sid,n])=>`${plink(sid,pName(sid,''))} <span class="mu">${n}</span>`).join(', ')||'<span class="mu">–</span>'}</td></tr>`).join('');
   const g=A.guests||{visits:0,secs:0};
   const seen=new Set(),allP=[];for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])if(!seen.has(p.sid)){seen.add(p.sid);allP.push([p.sid,p.name])}
   for(const sid of Object.keys(PL.players))if(!seen.has(sid)){seen.add(sid);allP.push([sid,''])}
@@ -2062,7 +2096,7 @@ function activityBox(){
       <div class="cgrid3">${pie([['Phone',A.phone,'#e5484d'],['Computer',Math.max(0,A.sessions-A.phone),'#6f6866']],'Device')}${pie([['Logged in',X.members||0,'#4fd06a'],['Guests',Math.max(0,A.sessions-(X.members||0)),'#6f6866']],'Visits')}${pie([['Came back',A.returning,'#7ab8f0'],['Only once',Math.max(0,A.visitors-A.returning),'#6f6866']],'Visitors')}<div class="pie pnum"><div><b>Pages per visit</b><strong>${X.per_visit}</strong></div></div></div>
       <div class="cbox"><h3 class="ah">When people visit <small>Norwegian time</small></h3>${heatMap(X.heat||[])}</div>
       <div class="cgrid2"><div class="cbox"><h3 class="ah">How long visits last</h3>${hbars(L.map((v,k)=>[LN[k],v,`${LN[k]}: ${v} visit${v===1?'':'s'}`]))}</div>
-      <div class="cbox"><h3 class="ah">Time on the site per user</h3>${hbars(userT.map(u=>[`${uav(u.p,18)} ${esc(nameOf(u.p))}`,u.secs,`${nameOf(u.p)}: ${dur(u.secs)} over ${u.visits} visit${u.visits===1?'':'s'}`]),dur)}</div>
+      <div class="cbox"><h3 class="ah">Time on the site per user</h3>${hbars(userT.map(u=>[`<a href="#admin/${u.id}">${uav(u.p,18)} ${esc(nameOf(u.p))}</a>`,u.secs,`${nameOf(u.p)}: ${dur(u.secs)} over ${u.visits} visit${u.visits===1?'':'s'}`]),dur)}</div>
       <div class="cbox"><h3 class="ah">First page of a visit</h3>${hbars((X.entries||[]).map(([v,n])=>[esc(PN2[v]||v),n,`${n} visit${n===1?'':'s'} started here`]))}</div>
       <div class="cbox"><h3 class="ah">New visitors per day</h3>${hbars((X.new_days||[]).slice(-10).reverse().map(([d,n])=>[esc(dmy(d)),n,`${fmtD(d)}: ${n} new visitor${n===1?'':'s'}`]))}</div></div>`})()}
   </div>
