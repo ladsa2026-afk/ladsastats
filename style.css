@@ -1290,5 +1290,14 @@ details.rhelp p{margin:6px 0 0;max-width:760px;line-height:1.5}
 .pwc{grid-template-columns:40px minmax(0,1fr) auto;align-items:center}
 .pwcn small{white-space:normal;line-height:1.25;overflow:visible}
 .pwc strong{font-size:15px}
+/* home numbers: centred, spread out */
+#r-stats.hstats{grid-template-columns:repeat(3,minmax(0,1fr))!important;column-gap:0}
+#r-stats .hst,#r-stats .hst:first-child{padding:6px 10px!important;align-items:center;text-align:center;border-left:1px solid #2f2b2b}
+#r-stats .hst:first-child{border-left:0}
+#r-stats .hst b{font-size:38px}
+@media(max-width:760px){#r-stats .hst b{font-size:24px}#r-stats .hst,#r-stats .hst:first-child{padding:2px 4px!important}}
+/* substitute circles, smaller */
+.subd{gap:2px}
+.subd .sdot{width:5px!important;height:5px!important;border-width:1px}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
