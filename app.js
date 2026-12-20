@@ -830,10 +830,10 @@ function renderMatch(id){
   const mapSecs=m=>m.len||(m.demo?.rd?m.demo.rd.reduce((t,r)=>t+(r.d||0)+20,0):0);
   const played=s.maps.reduce((t,m)=>t+mapSecs(m),0),breaks=Math.max(0,s.maps.length-1)*300;
   let endTip='';if(s.time&&played){const [hh,mm]=s.time.split(':').map(Number),st=hh*60+mm,en=st+Math.round((played+breaks)/60),f=x=>`${String(Math.floor(x/60)%24).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`,dur=en-st;
-    endTip=`Started ${s.time}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m${s.maps.length>1?`\n${s.maps.length} maps, with a 5 min break between maps`:''}`}
+    endTip=`Started ${s.time}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m`}
   const head=`<div class="bnr" style="--ha:${hue(s.A)};--hb:${hue(s.B)}">
     <div class="bt"><a class="btl" href="${tlink(s.A)}">${logo(s.A)}<b>${esc(s.A)}</b></a><span class="${wc(top[0],top[1])}">${top[0]}</span></div>
-    <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b></div>
+    <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tipc data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b></div>
     <div class="bt"><a class="btl" href="${tlink(s.B)}">${logo(s.B)}<b>${esc(s.B)}</b></a><span class="${wc(top[1],top[0])}">${top[1]}</span></div>
     <div class="bact edit-only"><button type="button" class="sm" data-act="edit" data-id="${esc(s.id)}">Edit maps and details</button><button type="button" class="sm" data-act="del" data-id="${esc(s.id)}">Delete</button></div>
   </div>`;
@@ -962,7 +962,7 @@ let TIPON=null;
 document.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const t=e.target.closest?.('[data-tip]');
   if(TIPON&&TIPON!==t){TIPON.closest('svg')?.querySelectorAll('.fpt.on').forEach(z=>z.classList.remove('on'))}
   if(!t||DRAG){TIP.hidden=true;TIPON=null;return}
-  if(TIPON!==t){const [h,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(h)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`;TIPON=t;
+  if(TIPON!==t){const [h,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(h)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`;TIP.classList.toggle('tc',t.hasAttribute('data-tipc'));TIPON=t;
     if(t.dataset.fi!=null)t.closest('svg').querySelectorAll('.fpt')[+t.dataset.fi]?.classList.add('on')}
   TIP.hidden=false;const W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=e.clientX-W2/2,y=e.clientY+18;
   if(x<6)x=6;if(x+W2>innerWidth-6)x=innerWidth-W2-6;if(y+H2>innerHeight-6)y=e.clientY-H2-14;
@@ -973,7 +973,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&'opq' in t.
 /* touch screens have no hover: tap something with a tip to show it, tap elsewhere to hide */
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const t=e.target.closest?.('[data-tip]');
   if(!t){TIP.hidden=true;TIPON=null;return}
-  const [h,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(h)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`;TIPON=t;TIP.hidden=false;
+  const [h,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(h)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`;TIP.classList.toggle('tc',t.hasAttribute('data-tipc'));TIPON=t;TIP.hidden=false;
   const W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=e.clientX-W2/2,y=e.clientY-H2-18;if(x<6)x=6;if(x+W2>innerWidth-6)x=innerWidth-W2-6;if(y<6)y=e.clientY+22;TIP.style.left=x+'px';TIP.style.top=y+'px'},true);
 let DRAG=null;
 document.addEventListener('pointerover',e=>{if(DRAG)return;const c=e.target.closest?.('.dsv circle[data-i]');if(c)return dnHover(c.closest('svg'),c.dataset.i);const l=e.target.closest?.('.dlg>div');if(l)return dnHover(l.closest('.dn').querySelector('.dsv'),l.dataset.i)});
