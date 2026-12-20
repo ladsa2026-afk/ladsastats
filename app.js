@@ -1996,8 +1996,8 @@ setInterval(()=>trkPing(false),30000);
 let ACT={days:30,data:null,busy:false,err:''};
 async function loadActivity(){
   if(!SB||ACT.busy)return;ACT.busy=true;ACT.err='';if(view()[0]==='admin')renderAdmin();
-  const {data,error}=await SB.rpc('admin_activity',{p_days:ACT.days});
-  ACT.busy=false;if(error)ACT.err=error.message||'Could not load activity';else{ACT.data=data;ACT.at=Date.now()}
+  const [a,b]=await Promise.all([SB.rpc('admin_activity',{p_days:ACT.days}),SB.rpc('admin_activity_extra',{p_days:ACT.days})]);
+  ACT.busy=false;if(a.error)ACT.err=a.error.message||'Could not load activity';else{ACT.data={...a.data,x:b.error?null:b.data};ACT.at=Date.now()}
   if(view()[0]==='admin')renderAdmin();
 }
 const ago=t=>{if(!t)return 'Never';const s=(Date.now()-new Date(t).getTime())/1000;if(s<120)return 'Online now';if(s<3600)return `${Math.round(s/60)} min ago`;if(s<86400)return `${Math.round(s/3600)} h ago`;const d=Math.round(s/86400);return d===1?'Yesterday':d<14?`${d} days ago`:dmy(ymd(new Date(t)))};
@@ -2006,6 +2006,34 @@ const hr=h=>h==null?'–':`${String(h).padStart(2,'0')}:00`;
 function bars(pairs,labels,tipf){
   const mx=Math.max(1,...pairs.map(x=>x[1]));
   return `<div class="abars">${labels.map((l,i)=>{const v=pairs.find(x=>x[0]===l[0])?.[1]||0;return `<div class="ab" data-tip="${esc(tipf(l[1],v))}"><i style="height:${Math.max(v?3:0,Math.round(v/mx*100))}%"></i><span>${esc(l[2]??'')}</span></div>`}).join('')}</div>`;
+}
+/* ---- admin charts ---- */
+function lineChart(rows){ /* rows: [date, visitors, views] */
+  if(!rows.length)return '<p class="empty">No visits yet.</p>';
+  const W=760,H=190,pl=34,pr=34,pt=12,pb=26,n=rows.length,mv=Math.max(1,...rows.map(r=>r[1])),mp=Math.max(1,...rows.map(r=>r[2]));
+  const X=i=>pl+(n===1?(W-pl-pr)/2:i*(W-pl-pr)/(n-1)),Yv=v=>pt+(H-pt-pb)*(1-v/mv),Yp=v=>pt+(H-pt-pb)*(1-v/mp),bw=Math.max(2,Math.min(18,(W-pl-pr)/n*0.6));
+  const grid=[0,.5,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${pt+(H-pt-pb)*f}" y2="${pt+(H-pt-pb)*f}" class="cg"/><text x="${pl-6}" y="${pt+(H-pt-pb)*f+4}" text-anchor="end" class="ct cv">${Math.round(mv*(1-f))}</text><text x="${W-pr+6}" y="${pt+(H-pt-pb)*f+4}" class="ct cp">${Math.round(mp*(1-f))}</text>`).join('');
+  const bars=rows.map((r,i)=>`<rect x="${X(i)-bw/2}" y="${Yp(r[2])}" width="${bw}" height="${H-pb-Yp(r[2])}" class="cbp"/>`).join('');
+  const line=rows.map((r,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Yv(r[1]).toFixed(1)}`).join(' ');
+  const area=line+` L${X(n-1).toFixed(1)} ${H-pb} L${X(0).toFixed(1)} ${H-pb}Z`;
+  const step=Math.ceil(n/8),lab=rows.map((r,i)=>(i%step===0&&(n-1-i>=step/2||i===n-1))||(i===n-1)?`<text x="${X(i)}" y="${H-8}" text-anchor="middle" class="ct">${r[0].slice(8)}.${r[0].slice(5,7)}</text>`:'').join('');
+  const hit=rows.map((r,i)=>`<rect x="${X(i)-(W-pl-pr)/n/2}" y="${pt}" width="${(W-pl-pr)/n}" height="${H-pt-pb}" fill="transparent" data-tip="${esc(fmtD(r[0]))}&#10;${r[1]} visitor${r[1]===1?'':'s'}, ${r[2]} page view${r[2]===1?'':'s'}"/>`).join('');
+  const dots=rows.map((r,i)=>r[1]?`<circle cx="${X(i)}" cy="${Yv(r[1])}" r="2.5" class="cdv"/>`:'').join('');
+  return `<div class="clg"><span><i class="lv"></i>Visitors</span><span><i class="lp"></i>Page views</span></div><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}<path d="${area}" class="cav"/><path d="${line}" class="clv"/>${dots}${lab}${hit}</svg>`;
+}
+function heatMap(cells){
+  const M=new Map(cells.map(([d,h,n])=>[d+'-'+h,n])),mx=Math.max(1,...cells.map(c=>c[2]));
+  const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  return `<div class="heat"><span></span>${Array.from({length:24},(_,h)=>`<span class="hh">${h%3===0?String(h).padStart(2,'0'):''}</span>`).join('')}${DN.map((d,k)=>`<span class="hd">${d}</span>${Array.from({length:24},(_,h)=>{const n=M.get((k+1)+'-'+h)||0;return `<span class="hc" style="--a:${n?0.15+0.85*n/mx:0}" data-tip="${DL[k]} ${hr(h)} to ${hr((h+1)%24)}&#10;${n} page view${n===1?'':'s'}"></span>`}).join('')}`).join('')}</div>`;
+}
+function pie(parts,title){ /* parts: [label, value, colour] */
+  const tot=parts.reduce((t,p)=>t+p[1],0),C2=2*Math.PI*30;let acc=0;
+  const segs=tot?parts.filter(p=>p[1]>0).map(p=>{const l=p[1]/tot*C2,el=`<circle cx="40" cy="40" r="30" fill="none" stroke="${p[2]}" stroke-width="14"${parts.filter(q=>q[1]>0).length>1?` stroke-dasharray="${l.toFixed(2)} ${(C2-l).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}"`:''} data-tip="${esc(p[0])}: ${p[1]} (${Math.round(p[1]/tot*100)}%)"/>`;acc+=l;return el}).join(''):'';
+  return `<div class="pie"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="30" fill="none" stroke="#2a2626" stroke-width="14"/><g transform="rotate(-90 40 40)">${segs}</g><text x="40" y="44" text-anchor="middle" class="pt">${tot?Math.round(parts[0][1]/tot*100)+'%':'–'}</text></svg><div><b>${esc(title)}</b>${parts.map(p=>`<span><i style="background:${p[2]}"></i>${esc(p[0])} <em>${p[1]}</em></span>`).join('')}</div></div>`;
+}
+function hbars(rows,fmt){ /* rows: [label html, value, tip] */
+  const mx=Math.max(1,...rows.map(r=>r[1]));
+  return `<div class="hbars">${rows.map(([l,v,t])=>`<div class="hb" data-tip="${esc(t||'')}"><span class="hbl">${l}</span><span class="hbt"><i style="width:${Math.round(v/mx*100)}%"></i></span><span class="hbv">${fmt?fmt(v):v}</span></div>`).join('')||'<p class="mu">Nothing yet.</p>'}</div>`;
 }
 function activityBox(){
   const A=ACT.data;
@@ -2026,9 +2054,17 @@ function activityBox(){
   const PN={results:'Results (home)',match:'Match pages',players:'Players',player:'Player profiles',leaders:'Leaderboards',h2h:'Head-to-head',teams:'Teams',team:'Team pages',maps:'Maps',me:'My profile',admin:'Admin',import:'Import demos',files:'Import match files',add:'Edit match',settings:'Settings'};
   const mRows=(A.matches||[]).map(([id,n,u])=>{const s=D.series.find(x=>x.id===id);return s?`<tr><td><a href="#match/${esc(id)}">${esc(s.A)} vs ${esc(s.B)}</a> <span class="mu">${esc(dmy(s.date))}</span></td><td class="n">${n}</td><td class="n">${u}</td></tr>`:''}).join('');
   return head+`<div class="atiles">${tiles.map(([v,l])=>`<div class="hst"><b>${esc(String(v))}</b><span>${l}</span></div>`).join('')}</div>
-    <div class="agrid"><div><h3 class="ah">When people visit <small>Norwegian time</small></h3>${bars(A.hours||[],H,(l,v)=>`${l}: ${v} page view${v===1?'':'s'}`)}</div>
-    <div><h3 class="ah">Busiest days </h3>${bars(A.weekdays||[],W,(l,v)=>`${l}: ${v} page view${v===1?'':'s'}`)}</div></div>
-    ${days.length?`<h3 class="ah">Visitors per day <small>last ${days.length} day${days.length===1?'':'s'} with visits</small></h3>${bars(days.map(([d,n])=>[d,n]),DL,(l,v)=>`${l}: ${v} visitor${v===1?'':'s'}`)}`:''}
+    ${(()=>{const X=A.x;if(!X)return '';
+      const PN2={results:'Results',match:'Match pages',players:'Players',player:'Player profiles',leaders:'Leaderboards',h2h:'Head-to-head',teams:'Teams',team:'Team pages',maps:'Maps',me:'My profile',admin:'Admin',import:'Import demos',files:'Import match files',add:'Edit match',settings:'Settings'};
+      const L=X.lengths||[0,0,0,0,0,0],LN=['Under 1 min','1 to 5 min','5 to 15 min','15 to 30 min','30 to 60 min','Over 1 hour'];
+      const userT=(A.users||[]).map(u=>({...u,p:PROF.get(u.id)})).filter(u=>u.p&&u.secs>0).sort((a,b)=>b.secs-a.secs).slice(0,10);
+      return `<div class="cbox"><h3 class="ah">Visitors and page views per day</h3>${lineChart(X.daily||[])}</div>
+      <div class="cgrid3">${pie([['Phone',A.phone,'#e5484d'],['Computer',Math.max(0,A.sessions-A.phone),'#6f6866']],'Device')}${pie([['Logged in',X.members||0,'#4fd06a'],['Guests',Math.max(0,A.sessions-(X.members||0)),'#6f6866']],'Visits')}${pie([['Came back',A.returning,'#7ab8f0'],['Only once',Math.max(0,A.visitors-A.returning),'#6f6866']],'Visitors')}<div class="pie pnum"><div><b>Pages per visit</b><strong>${X.per_visit}</strong></div></div></div>
+      <div class="cbox"><h3 class="ah">When people visit <small>Norwegian time</small></h3>${heatMap(X.heat||[])}</div>
+      <div class="cgrid2"><div class="cbox"><h3 class="ah">How long visits last</h3>${hbars(L.map((v,k)=>[LN[k],v,`${LN[k]}: ${v} visit${v===1?'':'s'}`]))}</div>
+      <div class="cbox"><h3 class="ah">Time on the site per user</h3>${hbars(userT.map(u=>[`${uav(u.p,18)} ${esc(nameOf(u.p))}`,u.secs,`${nameOf(u.p)}: ${dur(u.secs)} over ${u.visits} visit${u.visits===1?'':'s'}`]),dur)}</div>
+      <div class="cbox"><h3 class="ah">First page of a visit</h3>${hbars((X.entries||[]).map(([v,n])=>[esc(PN2[v]||v),n,`${n} visit${n===1?'':'s'} started here`]))}</div>
+      <div class="cbox"><h3 class="ah">New visitors per day</h3>${hbars((X.new_days||[]).slice(-10).reverse().map(([d,n])=>[esc(dmy(d)),n,`${fmtD(d)}: ${n} new visitor${n===1?'':'s'}`]))}</div></div>`})()}
   </div>
   <div class="box"><h2>Users</h2><div class="scroll"><table class="aut"><thead><tr><th>User</th><th>Last online</th><th class="n">Visits</th><th class="n">Avg. visit</th><th class="n">Total time</th><th class="n">Pages</th><th>Most active</th><th>Uses</th><th>Looks at most</th></tr></thead><tbody>${uRows}<tr class="mu"><td>Guests (not logged in)</td><td></td><td class="n">${g.visits}</td><td class="n">${g.visits?dur(g.secs/g.visits):'–'}</td><td class="n">${dur(g.secs)}</td><td></td><td></td><td></td><td></td></tr></tbody></table></div></div>
   <div class="agrid2"><div class="box"><h2>Most visited player profiles <small>all players</small></h2><div class="scroll"><table class="apt"><thead><tr><th>Player</th><th class="n" title="Page views">Views</th><th class="n" title="Different visits">Visits</th><th class="n" title="Logged-in users who looked">Users</th><th></th></tr></thead><tbody>${pRows}</tbody></table></div></div>
