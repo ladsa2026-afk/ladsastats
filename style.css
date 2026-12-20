@@ -1393,5 +1393,13 @@ a.aul:hover b{text-decoration:underline}
 .auh .pgh,.meh h2,.meh .men,.pw-nm b,.tn{overflow-wrap:anywhere;word-break:break-word;min-width:0}
 .auh>div{min-width:0}
 td a,td b{overflow-wrap:anywhere}
+/* player name: one line, font shrinks to fit; star on the picture */
+.pphoto{position:relative}
+.pnm{display:block;width:100%;text-align:center}
+.pnm b.fitn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal;max-width:100%}
+button.pfav{position:absolute!important;top:6px;right:6px;z-index:3;width:30px!important;height:30px!important;display:grid!important;place-items:center;font-size:18px!important;line-height:1;border-radius:50%!important;background:rgb(0 0 0/.55)!important;border:0!important;color:#c9c2bf!important;margin:0!important;padding:0!important}
+button.pfav:hover{color:#fff!important;background:rgb(0 0 0/.75)!important}
+button.pfav.on{color:#f5c542!important}
+@media(min-width:761px){.ph2{grid-template-columns:210px minmax(0,1fr)}.pphoto{padding:14px 8px}}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

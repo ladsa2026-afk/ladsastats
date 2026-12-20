@@ -1119,7 +1119,7 @@ function renderPlayer(sid){
   /* header */
   const side=k=>{const o2=G.reduce((t,g)=>{const z=roundMode()?roundStats(g.m,g.x,k):g.x[k];return z?sumO(t,z):t},zero());return rating(o2,eco)};
   const R=rating(o,eco),sw=swingPct(o);
-  const head=`<div class="ph2"><div class="pphoto"><div class="pimgw" data-act="pimg" data-id="${esc(sid)}" data-drop-img="${esc(sid)}" title="Click or drop an image to change the picture">${av(sid,150,nm)}<button type="button" class="pup" data-act="pimg" data-id="${esc(sid)}"><svg viewBox="0 0 20 20"><path d="M7 4l1.5-2h3L13 4h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2zm3 3.2a3.8 3.8 0 100 7.6 3.8 3.8 0 000-7.6z" fill="currentColor"/></svg>${p?.img?'Change picture':'Upload picture'}</button>${p?.img?`<button type="button" class="pdel" data-act="pimgx" data-id="${esc(sid)}" title="Remove picture" aria-label="Remove picture">×</button>`:''}</div><div class="pnm"><b class="${nm.length>20?'nl2':nm.length>12?'nl1':''}" title="${esc(nm)}">${esc(nm)}</b>${favBtn('players',sid)}</div>${CLOUD&&claimedBy(sid)?`<span class="clb" title="This player has claimed this profile">${uav(claimedBy(sid),18)}<span><small>Account</small>@${esc(claimedBy(sid).username)}</span></span>`:''}<small></small></div>
+  const head=`<div class="ph2"><div class="pphoto">${favBtn('players',sid).replace('class="fav','class="fav pfav')}<div class="pimgw" data-act="pimg" data-id="${esc(sid)}" data-drop-img="${esc(sid)}" title="Click or drop an image to change the picture">${av(sid,150,nm)}<button type="button" class="pup" data-act="pimg" data-id="${esc(sid)}"><svg viewBox="0 0 20 20"><path d="M7 4l1.5-2h3L13 4h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2zm3 3.2a3.8 3.8 0 100 7.6 3.8 3.8 0 000-7.6z" fill="currentColor"/></svg>${p?.img?'Change picture':'Upload picture'}</button>${p?.img?`<button type="button" class="pdel" data-act="pimgx" data-id="${esc(sid)}" title="Remove picture" aria-label="Remove picture">×</button>`:''}</div><div class="pnm"><b class="fitn" title="${esc(nm)}">${esc(nm)}</b></div>${CLOUD&&claimedBy(sid)?`<span class="clb" title="This player has claimed this profile">${uav(claimedBy(sid),18)}<span><small>Account</small>@${esc(claimedBy(sid).username)}</span></span>`:''}<small></small></div>
     <div class="pstats"><div class="ptop"><span class="mu">${G.length} map${G.length===1?'':'s'}</span></div>${gauge(R,side('T'),side('CT'))}
     <div class="mts">${meter('Round swing',sw,v=>(v>0?'+':'')+v.toFixed(2)+'%',-5,5,1,-1)}${meter('DPR',o.r?(eco&&ecoOK(o)?o.ed:o.d)/o.r:null,v=>v.toFixed(2),0.4,0.9,0.62,0.72,1)}${meter('KAST',o.r?o.kast/o.r*100:null,v=>v.toFixed(1)+'%',50,90,75,65)}
       ${meter('Multi-kill',o.r?(o.nmk??0)/o.r/1.277:null,v=>v.toFixed(2),0.5,1.5,1.1,0.9)}${meter('ADR',o.r&&!o.nodmg?o.dmg/o.r:null,v=>v.toFixed(1),40,110,85,65)}${meter('KPR',o.r?(eco&&ecoOK(o)?o.ek:o.k)/o.r:null,v=>v.toFixed(2),0.4,1.0,0.75,0.6)}</div></div></div>`;
@@ -2273,6 +2273,8 @@ function renderSide(){
   if(PUB&&$('#pubat'))$('#pubat').innerHTML=`Stats from ${D.series.length} match${D.series.length===1?'':'es'}.${PUBAT?`<br>Last updated ${esc(fmtD(ymd(new Date(PUBAT))))}.`:''}`;
   $('#sfiles').innerHTML=FS?fr(SD,'Matches')+fr(SP,'Players'):'Saved in this browser. Use Settings to export backups.';
 }
+function fitNames(){for(const b of $$('.fitn')){b.style.fontSize='';const max=parseFloat(getComputedStyle(b).fontSize);let f=max;while(b.scrollWidth>b.clientWidth+1&&f>12){f-=0.5;b.style.fontSize=f+'px'}}}
+addEventListener('resize',()=>{clearTimeout(fitNames.t);fitNames.t=setTimeout(fitNames,120)});
 function render(){
   renderSide();renderAcct();
   {const n=Object.entries(U.gf||{}).filter(([k,v])=>Array.isArray(v)?v.length:v).length,c=$('#mfc');if(c){c.hidden=!n;c.textContent=n}}
@@ -2283,6 +2285,7 @@ function render(){
   const TT={results:'Results',maps:'Maps',players:'Players',leaders:'Leaderboards',me:'My profile',admin:'Users and claims',h2h:'Head-to-head',teams:'Teams',import:'Import demos',files:'Import match files',add:'Edit match',settings:'Settings'};
   document.title=(TT[v]?TT[v]+' - ':'')+'LadsaStats';
   ({results:renderResults,maps:renderMaps,match:()=>renderMatch(arg),players:renderPlayers,player:()=>renderPlayer(arg),leaders:()=>renderLeaders(arg),me:renderMe,admin:renderAdmin,h2h:renderH2H,teams:renderTeams,import:renderImport,files:renderImport,team:()=>renderTeam(arg),add:renderAdd,settings:renderSettings})[v]();
+  requestAnimationFrame(fitNames);
 }
 /* build the view-only copy: same page, no demo reader, data built in */
 async function publishSite(){
