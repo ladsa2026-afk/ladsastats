@@ -2262,9 +2262,9 @@ function oppList(){
 function renderSide(){
   renderFilters();
   $('#recent').innerHTML=resultsBox();$('#potw').innerHTML=potw();
-  const SZ=sized(D.series);let top=pAgg(SZ,'all').filter(x=>x.maps>=3);if(top.length<5)top=pAgg(SZ,'all');
-  top=top.sort((a,b)=>(rating(b.o)??0)-(rating(a.o)??0)).slice(0,8);
-  $('#toprated').innerHTML=top.map(x=>{const r=rating(x.o);return `<a class="tp" href="#player/${esc(x.sid)}">${av(x.sid,20,x.lastName)}<span>${esc(pName(x.sid,x.lastName))}</span><span class="rt ${r>=1.1?'hi':r<=0.9?'lo':''}">${r.toFixed(2)}</span></a>`}).join('')||`<div class="tp mu">${D.series.length?'No players in this game size yet':'Import demos to see players'}</div>`;
+  const SZ=sized(D.series),rank=x=>((rating(x.o)??1)*x.maps+2)/(x.maps+2);
+  let top=pAgg(SZ,'all').sort((a,b)=>rank(b)-rank(a)).slice(0,8);
+  $('#toprated').innerHTML=top.map(x=>{const r=rating(x.o);return `<a class="tp" href="#player/${esc(x.sid)}" title="${x.maps} map${x.maps===1?'':'s'}">${av(x.sid,20,x.lastName)}<span>${esc(pName(x.sid,x.lastName))}</span><span class="rt ${r>=1.1?'hi':r<=0.9?'lo':''}">${r.toFixed(2)}</span></a>`}).join('')||`<div class="tp mu">${D.series.length?'No players in this game size yet':'Import demos to see players'}</div>`;
   const [v,arg]=view(),ctx=$('#ctx');
   if(false){const g=null;ctx.hidden=false;ctx.innerHTML=`<h3>Player context</h3><div class="ctxp">${av(arg,140,g?.lastName)}<b>${esc(pName(arg,g?.lastName))}</b>${g?`<small>${esc(g.tm)}</small>`:''}</div>`}
   else ctx.hidden=true;

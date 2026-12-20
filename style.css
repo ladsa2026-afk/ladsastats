@@ -1392,7 +1392,6 @@ a.aul:hover b{text-decoration:underline}
 .pnm button{flex:none}
 .auh .pgh,.meh h2,.meh .men,.pw-nm b,.tn{overflow-wrap:anywhere;word-break:break-word;min-width:0}
 .auh>div{min-width:0}
-td a,td b{overflow-wrap:anywhere}
 /* player name: one line, font shrinks to fit; star on the picture */
 .pphoto{position:relative}
 .pnm{display:block;width:100%;text-align:center}
@@ -1401,5 +1400,18 @@ button.pfav{position:absolute!important;top:6px;right:6px;z-index:3;width:30px!i
 button.pfav:hover{color:#fff!important;background:rgb(0 0 0/.75)!important}
 button.pfav.on{color:#f5c542!important}
 @media(min-width:761px){.ph2{grid-template-columns:210px minmax(0,1fr)}.pphoto{padding:14px 8px}}
+
+/* admin: keep text inside its boxes */
+.adu td:first-child,.adu td:first-child a,.aut td:first-child a{white-space:nowrap}
+.adu td:first-child b,.aut td:first-child b{overflow-wrap:normal;word-break:normal}
+.pie{gap:10px;padding:10px 12px;min-width:0;overflow:hidden}
+.pie svg{width:62px;height:62px}
+.pie>div{flex:1;min-width:0}
+.pie span{display:flex;align-items:center;gap:0;font-size:12px;min-width:0;overflow:hidden}
+.pie span i{flex:none}
+.pie em{margin-left:auto;padding-left:6px}
+.pie b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1101px) and (max-width:1400px){.cgrid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cgrid3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))!important}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
