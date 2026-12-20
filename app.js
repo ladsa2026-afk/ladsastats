@@ -268,7 +268,7 @@ function cleanDemo(d){
 }
 /* Rating is tuned to 5v5. For smaller matches (1v1 to 4v4) each stat is scaled so that this
    match's average player lines up with a typical 5v5 player before it goes into the formula. */
-const NK=[['nk','k'],['nd','d'],['na','a'],['nkast','kast'],['ndmg','dmg'],['sw','sw0'],['swr','swr0'],['ek','ek0'],['ed','ed0'],['nmk','mk0']];
+const NK=[['nk','k'],['nd','d'],['na','a'],['nkast','kast'],['ndmg','dmg'],['sw','sw0'],['nsw','nsw0'],['swr','swr0'],['ek','ek0'],['ed','ed0'],['nmk','mk0']];
 /* Swing: how much each kill, plant and defuse moved the team's chance to win the round.
    Chance comes from players alive on each side, both teams' equipment and whether the bomb is down. */
 function winP(a,b,eqA,eqB,n,planted,aIsT){
@@ -279,7 +279,7 @@ function winP(a,b,eqA,eqB,n,planted,aIsT){
   return odds/(1+odds);
 }
 function computeSwing(m){
-  const P=m.players;for(const p of P)for(const o of [p.all,p.T,p.CT]){o.sw=0;o.swr=0;o.ek=0;o.ed=0}
+  const P=m.players;for(const p of P)for(const o of [p.all,p.T,p.CT]){o.sw=0;o.nsw=0;o.swr=0;o.ek=0;o.ed=0}
   if(!m.rd)return;
   const na=P.filter(p=>p.g==='a').length,nb=P.filter(p=>p.g==='b').length,n=Math.max(na,nb);
   const RS=[];Object.defineProperty(m,'_rsw',{value:RS,writable:true,configurable:true,enumerable:false});
@@ -306,6 +306,7 @@ function computeSwing(m){
       else if(e.df){const p=P[e.df[0]];if(p){const nP=p.g==='a'?1:0,dA=nP-pA;pA=nP;add(e.df[0],p.g==='a'?dA:-dA)}}
     }
   });
+  for(const p of P)for(const o of [p.all,p.T,p.CT])o.nsw=o.sw*(n/5);
 }
 const BASE={k:0.68,d:0.68,a:0.13,kast:0.70,dmg:75};
 function normRating(m){
@@ -466,7 +467,7 @@ function agg(list,name,mapF){
 }
 const sumO=(a,b)=>{for(const k of SK)a[k]+=b[k]||0;for(const [nk,k] of NK)a[nk]+=b[nk]??b[k]??0;return a};
 const zero=()=>{const o=cleanSO({});for(const [nk] of NK)o[nk]=0;return o};
-const swingPct=o=>o&&o.swr?o.sw/o.swr*100:null;
+const swingPct=o=>o&&o.swr?(o.nsw??o.sw)/o.swr*100:null;
 const ecoOK=o=>o&&o.swr&&o.swr>=o.r;
 const ecoK=o=>ecoOK(o)?o.ek:o.k,ecoD=o=>ecoOK(o)?o.ed:o.d;
 /* Rating, built like HLTV Rating 3.0: six parts, each compared with an average player (1.00),
@@ -478,7 +479,7 @@ function ratingParts(o,eco){
   if(eco&&ecoOK(o)){kills=o.ek*(o.k?v('nk','k')/o.k:1);deaths=o.ed*(o.d?v('nd','d')/o.d:1)}
   const mk=o.nmk??(Math.max(0,o.k-2*o.k2-3*o.k3-4*o.k4-5*o.k5)+4*o.k2+9*o.k3+16*o.k4+25*o.k5);
   const parts={kill:[kills/R/0.68,0.20],surv:[Math.max(0,1-Math.min(1,deaths/R))/0.32,0.15],kast:[v('nkast','kast')/R/0.70,0.15],multi:[mk/R/1.277,0.10],dmg:[v('ndmg','dmg')/R/75,0.15]};
-  if(o.swr)parts.swing=[Math.max(0.4,1+(o.sw/o.swr)*8),0.25*Math.min(1,o.swr/R)];
+  if(o.swr){const avg=(o.nsw??o.sw)/o.swr,part=Math.min(1.5,Math.max(0.6,1+avg/0.04*0.35)),k=o.swr/(o.swr+16);parts.swing=[1+(part-1)*k,0.15*Math.min(1,o.swr/R)]}
   return parts;
 }
 function rating(o,eco){
