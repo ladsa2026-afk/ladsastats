@@ -833,7 +833,7 @@ function renderMatch(id){
     endTip=`Started ${s.time}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m`}
   const head=`<div class="bnr" style="--ha:${hue(s.A)};--hb:${hue(s.B)}">
     <div class="bt"><a class="btl" href="${tlink(s.A)}">${logo(s.A)}<b>${esc(s.A)}</b></a><span class="${wc(top[0],top[1])}">${top[0]}</span></div>
-    <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tipc data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b></div>
+    <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b></div>
     <div class="bt"><a class="btl" href="${tlink(s.B)}">${logo(s.B)}<b>${esc(s.B)}</b></a><span class="${wc(top[1],top[0])}">${top[1]}</span></div>
     <div class="bact edit-only"><button type="button" class="sm" data-act="edit" data-id="${esc(s.id)}">Edit maps and details</button><button type="button" class="sm" data-act="del" data-id="${esc(s.id)}">Delete</button></div>
   </div>`;
