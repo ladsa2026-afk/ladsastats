@@ -157,7 +157,7 @@ function renderAdmin(){
     <div class="btns"><button type="button" data-act="admbk">Download backup</button><button type="button" data-act="admup">Upload save files</button></div>
     <p class="mu fine">Upload save files adds matches and players from LadsaStats save files (ladsastats-matches.json, ladsastats-players.json). Matches already online with the same ID are replaced.</p></div></div>`;
   if(!ACT.data&&!ACT.busy&&!ACT.err)setTimeout(loadActivity,0);
-  el.innerHTML=`<h2 class="pgh">Admin</h2>${claimsBox}${activityBox()}${users}${data}`;
+  el.innerHTML=`<h2 class="pgh">Admin</h2>${claimsBox}${activityBox()}${users}${typesBox()}${data}`;
 }
 async function adminCall(action,body){
   const {data:{session}}=await SB.auth.getSession();
@@ -225,7 +225,7 @@ const MAPS=[...MAPS_5V5,...MAPS_WM];
 const MAPNICE={dust2:'Dust2',eldorado:'El Dorado',el_dorado:'El Dorado',pool_day:'Pool Day',poolday:'Pool Day'};
 const niceMap=n=>{const raw=String(n||'').trim(),k=raw.toLowerCase().replace(/^(de|cs|ar|gd|dz)_/,'');return MAPNICE[k]||MAPS.find(x=>x.toLowerCase().replace(/ /g,'')===k.replace(/[ _]/g,''))||raw};
 /* map options grouped: 5v5 maps, Wingman maps, then any other map in your data */
-function mapGroups(){const have=mapsAll().map(niceMap),other=[...new Set(have)].filter(m=>!MAPS.includes(m)).sort();return [['',MAPS_5V5],['Wingman',MAPS_WM],...(other.length?[['Other',other]]:[])]}
+function mapGroups(){const have=mapsAll().map(niceMap);return [['',[...new Set([...MAPS,...have])].filter(Boolean).sort((a,b)=>a.localeCompare(b))]]}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=v=>{const x=parseInt(v,10);return isNaN(x)||x<0?0:x};
@@ -558,11 +558,11 @@ function scoreboard(rows,det,title,sortable){
 
 /* ================= round history icons ================= */
 const ICO={
-  elim:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/></svg>',
-  bomb:'<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="7" cy="9.5" r="5"/><path d="M10 4.5l2-2 1.5 1.5-2 2z"/></svg>',
-  defuse:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13l6-6M9 7l1.5-4.5L13 5 8.5 6.5"/><path d="M5 5l6 6"/></svg>',
-  time:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
-  other:'<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="2.5"/></svg>'
+  elim:'<svg viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M8 1.3C4.3 1.3 1.8 3.8 1.8 7c0 1.9.9 3.4 2.3 4.2v1.9c0 .6.4 1 1 1h.9v-1.7h1.2v1.7h1.6v-1.7H10v1.7h.9c.6 0 1-.4 1-1v-1.9c1.4-.8 2.3-2.3 2.3-4.2 0-3.2-2.5-5.7-6.2-5.7zM3.9 7.5a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0zM8.7 7.5a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0zM8 9.4l-1 1.6h2z"/></svg>',
+  bomb:'<svg viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M8.00 0.60 L9.38 4.67 L13.23 2.77 L11.33 6.62 L15.40 8.00 L11.33 9.38 L13.23 13.23 L9.38 11.33 L8.00 15.40 L6.62 11.33 L2.77 13.23 L4.67 9.38 L0.60 8.00 L4.67 6.62 L2.77 2.77 L6.62 4.67Z M6 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z"/></svg>',
+  defuse:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M7.4 1.6C6.6 3.6 6.6 5.9 7.3 7.8M8.6 1.6c.8 2 .8 4.3.1 6.2" stroke-width="1.6"/><circle cx="8" cy="8.9" r="1.5" fill="currentColor" stroke="none"/><path d="M7 10.2c-1.1 1.2-1.8 2.5-2.2 4M9 10.2c1.1 1.2 1.8 2.5 2.2 4" stroke-width="2.6"/></svg>',
+  time:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="9.2" r="5.3"/><path d="M8 9.2V6.4M6.3 1.6h3.4M8 1.6v2.3M12.4 4.4l1 -1"/></svg>',
+  other:'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.6" fill="currentColor"/></svg>'
 };
 const WHY={elim:'Elimination',bomb:'Bomb exploded',defuse:'Bomb defused',time:'Time ran out',other:'Other'};
 const WN={ak47:'AK-47',m4a1_silencer:'M4A1-S',m4a1:'M4A4',awp:'AWP',ssg08:'SSG 08',g3sg1:'G3SG1',scar20:'SCAR-20',aug:'AUG',sg556:'SG 553',famas:'FAMAS',galilar:'Galil AR',
@@ -597,10 +597,12 @@ function roundsBox(s,m,ecoOnly){
 /* simpler explicit grid: three rows of cells */
 function roundGrid(s,m){
   const R=m.demo.rounds,half=m.demo.half||R.length,gapAt=i=>i&&(i===half||(i>2*half-1&&(i-2*half)%3===0));
-  const row=g=>R.map((x,i)=>{const side=g==='a'?x[2]:opp(x[2]);const c=x[0]===g?`<span class="rc ${side}" title="Round ${i+1}: ${esc(WHY[x[1]])}, ${side} win"><span class="${side}" style="display:grid">${ICO[x[1]]}</span></span>`:'<span class="rc"></span>';return (gapAt(i)?'<span class="rc gap"></span>':'')+c}).join('');
+  const rd=m.demo.rd||[];let ca=0,cb=0;const SC=R.map((x,i)=>{const sc=rd[i]?.sc;if(Array.isArray(sc)&&sc.length===2){ca=sc[0];cb=sc[1]}else if(x[0]==='a')ca++;else if(x[0]==='b')cb++;return [ca,cb]});
+  const tipOf=i=>{const x=R[i],ws=x[0]==='a'?x[2]:opp(x[2]);return `${SC[i][0]}:${SC[i][1]}\nRound ${i+1}: ${WHY[x[1]]||'Round won'}, ${ws} win`};
+  const row=g=>R.map((x,i)=>{const side=g==='a'?x[2]:opp(x[2]),tip=esc(tipOf(i));const c=x[0]===g?`<span class="rc ${side} won" data-tip="${tip}"><span class="${side} ri">${ICO[x[1]]||ICO.other}</span></span>`:`<span class="rc" data-tip="${tip}"></span>`;return (gapAt(i)?'<span class="rc gap"></span>':'')+c}).join('');
   const nums=R.map((x,i)=>(gapAt(i)?'<span></span>':'')+`<span class="rn">${i===0||(i+1)%5===0?i+1:''}</span>`).join('');
   const cols=R.length+R.filter((x,i)=>gapAt(i)).length;
-  return `<div class="scroll"><div style="display:grid;grid-template-columns:minmax(70px,140px) repeat(${cols},minmax(16px,1fr));gap:2px;align-items:center;padding:8px 10px;min-width:${100+cols*19}px">
+  return `<div class="scroll"><div class="rgrid" style="grid-template-columns:minmax(70px,140px) repeat(${cols},minmax(20px,1fr));min-width:${110+cols*24}px">
     <span class="lb" style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:6px">${esc(s.A)}</span>${row('a')}
     <span class="lb" style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:6px">${esc(s.B)}</span>${row('b')}
     <span></span>${nums}</div></div>`;
@@ -822,7 +824,7 @@ function renderMatch(id){
   const mapSecs=m=>m.len||(m.demo?.rd?m.demo.rd.reduce((t,r)=>t+(r.d||0)+20,0):0);
   const played=s.maps.reduce((t,m)=>t+mapSecs(m),0),breaks=Math.max(0,s.maps.length-1)*300;
   let endTip='';if(s.time&&played){const [hh,mm]=s.time.split(':').map(Number),st=hh*60+mm,en=st+Math.round((played+breaks)/60),f=x=>`${String(Math.floor(x/60)%24).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`,dur=en-st;
-    endTip=`Started ${s.time}\nEnded about ${f(en)}${en>=1440?' (next day)':''}\nLength about ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m${s.maps.length>1?`\n${s.maps.length} maps, plus about 5 min between maps`:''}`}
+    endTip=`Started ${s.time}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m${s.maps.length>1?`\n${s.maps.length} maps, with a 5 min break between maps`:''}`}
   const head=`<div class="bnr" style="--ha:${hue(s.A)};--hb:${hue(s.B)}">
     <div class="bt"><a class="btl" href="${tlink(s.A)}">${logo(s.A)}<b>${esc(s.A)}</b></a><span class="${wc(top[0],top[1])}">${top[0]}</span></div>
     <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b></div>
@@ -933,9 +935,10 @@ function renderPlayers(){
 const DCOL=['#e5484d','#e8b04a','#77a2ec','#4fd06a','#c77dde','#4cc7c0','#f08a5d','#9a9290'];
 function donutBox(list,tot){
   if(!tot)return '';
-  const top=list.slice(0,7).map(([w,z])=>({n:wn(w),k:z.k})),rest=list.slice(7).reduce((t,[,z])=>t+z.k,0);if(rest)top.push({n:'Other',k:rest});
+  const pos=list.filter(([,z])=>z.k>0);const top=pos.slice(0,7).map(([w,z])=>({n:wn(w),k:z.k})),rest=pos.slice(7).reduce((t,[,z])=>t+z.k,0);if(rest)top.push({n:'Other',k:rest});
+  tot=top.reduce((t,g)=>t+g.k,0);if(!tot)return '';
   const C2=2*Math.PI*42;let acc=0;
-  const segs=top.map((g,i)=>{const len=g.k/tot*C2,el=`<circle data-i="${i}" data-n="${esc(g.n)}" data-k="${g.k}" data-p="${Math.round(g.k/tot*100)}" cx="60" cy="60" r="42" fill="none" stroke="${DCOL[i]}" stroke-width="20" stroke-dasharray="${len} ${C2-len}" stroke-dashoffset="${-acc}"/>`;acc+=len;return el}).join('');
+  const segs=top.map((g,i)=>{const len=Math.min(C2,g.k/tot*C2),dash=top.length===1?'':` stroke-dasharray="${len.toFixed(3)} ${Math.max(0,C2-len).toFixed(3)}" stroke-dashoffset="${(-acc).toFixed(3)}"`,el=`<circle data-i="${i}" data-n="${esc(g.n)}" data-k="${g.k}" data-p="${Math.round(g.k/tot*100)}" cx="60" cy="60" r="42" fill="none" stroke="${DCOL[i]}" stroke-width="20"${dash}/>`;acc+=len;return el}).join('');
   return `<div class="box"><h2>Weapon kills <small>${HV().toLowerCase()} a slice, drag to spin</small></h2><div class="dn"><svg viewBox="0 0 120 120" class="dsv" data-tot="${tot}"><circle cx="60" cy="60" r="42" fill="none" stroke="#2c2828" stroke-width="20"/><g class="drot" transform="rotate(${-90+(U.drot||0)} 60 60)">${segs}</g><text x="60" y="56" text-anchor="middle" class="dtx">${tot}</text><text x="60" y="71" text-anchor="middle" class="dsb">kills</text></svg>
     <div class="dlg">${top.map((g,i)=>`<div data-i="${i}"><i style="background:${DCOL[i]}"></i><span>${esc(g.n)}</span><b>${g.k}</b><small>${Math.round(g.k/tot*100)}%</small></div>`).join('')}</div></div></div>`;
 }
@@ -1063,7 +1066,9 @@ function meter(label,v,fmt,lo,hi,good,poor,invert){
   const p=Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)),q=invert?(v<=good?'GOOD':v>=poor?'POOR':'OKAY'):(v>=good?'GOOD':v<=poor?'POOR':'OKAY');
   const c=q==='GOOD'?'#4fd06a':q==='POOR'?'#ff5d5d':'#e8b04a',pos=x=>Math.max(0,Math.min(100,(x-lo)/(hi-lo)*100)).toFixed(1);
   const zg=invert?`linear-gradient(90deg,#4fd06a 0 ${pos(good)}%,#e8b04a ${pos(good)}% ${pos(poor)}%,#ff5d5d ${pos(poor)}%)`:`linear-gradient(90deg,#ff5d5d 0 ${pos(poor)}%,#e8b04a ${pos(poor)}% ${pos(good)}%,#4fd06a ${pos(good)}%)`;
-  return `<div class="mt2" data-tip="${esc(label)}: ${esc(fmt(v))}&#10;${invert?'Lower is better':'Higher is better'}"><b>${fmt(v)}</b><span>${label}</span><i class="mtr" style="background:${zg}"><em style="left:${p}%;background:${c}"></em></i><small style="color:${c}">${q}</small></div>`;
+  const lo2=invert?good:poor,hi2=invert?poor:good,zs=invert?[['GOOD','#4fd06a',`${fmt(good)} or lower`],['OKAY','#e8b04a',`${fmt(good)} to ${fmt(poor)}`],['POOR','#ff5d5d',`${fmt(poor)} or higher`]]:[['POOR','#ff5d5d',`${fmt(poor)} or lower`],['OKAY','#e8b04a',`${fmt(poor)} to ${fmt(good)}`],['GOOD','#4fd06a',`${fmt(good)} or higher`]];
+  const edges=[0,+pos(lo2),+pos(hi2),100],zones=zs.map(([t,col,rng],k)=>`<span class="mz" style="left:${edges[k]}%;width:${Math.max(0,edges[k+1]-edges[k])}%;--zc:${col}" data-tip="${esc(label)}: ${t==='GOOD'?'Good':t==='OKAY'?'Okay':'Poor'}&#10;${esc(rng)}"></span>`).join('');
+  return `<div class="mt2"><b>${fmt(v)}</b><span>${label}</span><i class="mtr mtz">${zones}<em style="left:${p}%;background:${c}"></em></i><small style="color:${c}">${q}</small></div>`;
 }
 function radar(series,size){
   const N=CATS.length,c=size/2,R=c-58,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/N;return [c+Math.cos(a)*R*v/100,c+Math.sin(a)*R*v/100]};
@@ -1172,9 +1177,12 @@ function renderPlayer(sid){
     const sitBox=`<div class="box"><h2>By situation</h2><div class="scroll"><table><thead><tr><th>Situation</th><th class="n">Times</th><th class="n">Won</th><th class="n">Win rate</th></tr></thead><tbody>${bySit.map(([v,n,w])=>`<tr class="${n?'':'mu'}"><td><b>1v${v}</b></td><td class="n">${n}</td><td class="n">${w}</td><td class="n">${pc(w,n)}</td></tr>`).join('')}</tbody></table></div></div>`;
     const sideBox=`<div class="box"><h2>By side</h2><div class="scroll"><table><thead><tr><th>Side</th><th class="n">Times</th><th class="n">Won</th><th class="n">Win rate</th></tr></thead><tbody>${[['T','Terrorist'],['CT','Counter-Terrorist']].map(([k,t])=>{const l=CL.filter(c=>c.side===k),w=l.filter(c=>c.won).length;return `<tr><td>${t}</td><td class="n">${l.length}</td><td class="n">${w}</td><td class="n">${pc(w,l.length)}</td></tr>`}).join('')}<tr class="mu"><td>Bomb was planted</td><td class="n">${CL.filter(c=>c.plant).length}</td><td class="n">${CL.filter(c=>c.plant&&c.won).length}</td><td class="n">${pc(CL.filter(c=>c.plant&&c.won).length,CL.filter(c=>c.plant).length)}</td></tr></tbody></table></div></div>`;
     const why={elim:'All enemies killed',bomb:'Bomb exploded',defuse:'Bomb defused',time:'Time ran out'};
-    const list=[...CL].reverse().map(c=>{const {s,m,i,x}=c.g,them=x.g==='a'?s.B:s.A;
-      return `<tr data-href="#match/${esc(s.id)}" data-tab="${i}" style="cursor:pointer"><td class="mu">${esc(dmy(s.date))}</td><td>${esc(m.map)}</td><td>${esc(them)}</td><td class="n">${c.ri+1}</td><td class="n mu">${c.my} - ${c.th}</td><td><span class="sd ${c.side==='T'?'t':'ct'}">${c.side}</span></td><td><b>1v${c.vs}</b></td><td class="n">${c.kills}</td><td class="mu">${esc(c.wpn.length?[...new Set(c.wpn.map(wn))].join(', '):'—')}</td><td class="mu">${c.plant?'Planted':'—'}</td><td>${c.won?`<span class="W">Won</span>`:`<span class="L">Lost</span>`}<span class="mu">${c.won?(c.died?', died':', survived'):c.died?'':', saved'}</span></td><td class="mu">${esc(why[c.why]||c.why||'')}</td></tr>`}).join('');
-    const listBox=has?`<div class="box"><h2>Every clutch <small>${CL.length}, newest first. Click one to open the map.</small></h2><div class="scroll"><table class="clt"><thead><tr><th>Date</th><th>Map</th><th>Opponent</th><th class="n">Round</th><th class="n" title="Score before the round">Score</th><th>Side</th><th>Situation</th><th class="n">Kills</th><th>Weapons</th><th>Bomb</th><th>Result</th><th>How the round ended</th></tr></thead><tbody>${list||'<tr><td colspan="12" class="mu">No clutch situations with these filters.</td></tr>'}</tbody></table></div></div>`:'';
+    const MD=!!U.clMore,cols=MD?12:6;
+    const list=[...CL].reverse().map(c=>{const {s,m,i,x}=c.g,them=x.g==='a'?s.B:s.A,res=`${c.won?`<span class="W">Won</span>`:`<span class="L">Lost</span>`}${MD?`<span class="mu">${c.won?(c.died?', died':', survived'):c.died?'':', saved'}</span>`:''}`;
+      return MD?`<tr data-href="#match/${esc(s.id)}" data-tab="${i}" style="cursor:pointer"><td class="mu">${esc(dmy(s.date))}</td><td>${esc(m.map)}</td><td>${esc(them)}</td><td class="n">${c.ri+1}</td><td class="n mu">${c.my} - ${c.th}</td><td><span class="sd ${c.side==='T'?'t':'ct'}">${c.side}</span></td><td><b>1v${c.vs}</b></td><td class="n">${c.kills}</td><td class="mu">${esc(c.wpn.length?[...new Set(c.wpn.map(wn))].join(', '):'—')}</td><td class="mu">${c.plant?'Planted':'—'}</td><td>${res}</td><td class="mu">${esc(why[c.why]||c.why||'')}</td></tr>`
+        :`<tr data-href="#match/${esc(s.id)}" data-tab="${i}" style="cursor:pointer"><td class="mu">${esc(dmy(s.date))}</td><td>${esc(m.map)}</td><td class="n">${c.ri+1}</td><td><b>1v${c.vs}</b></td><td class="n">${c.kills}</td><td>${res}</td></tr>`}).join('');
+    const head=MD?'<th>Date</th><th>Map</th><th>Opponent</th><th class="n">Round</th><th class="n" title="Score before the round">Score</th><th>Side</th><th>Situation</th><th class="n">Kills</th><th>Weapons</th><th>Bomb</th><th>Result</th><th>How the round ended</th>':'<th>Date</th><th>Map</th><th class="n">Round</th><th>Situation</th><th class="n">Kills</th><th>Result</th>';
+    const listBox=has?`<div class="box"><h2><span>Every clutch <small>${CL.length}, newest first</small></span><label class="dchk"><input type="checkbox" data-act="clmore"${MD?' checked':''}> More details</label></h2><div class="scroll"><table class="clt"><thead><tr>${head}</tr></thead><tbody>${list||`<tr><td colspan="${cols}" class="mu">No clutch situations with these filters.</td></tr>`}</tbody></table></div></div>`:'';
     const perMap=`<div class="box"><h2>Clutches per map</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Opponent</th><th>Map</th><th class="n">Won</th><th class="n">Situations</th></tr></thead><tbody>${G.map(g=>{const l=CL.filter(c=>c.g===g),w=l.filter(c=>c.won).length,n=has?l.length:g.o.ca,ww=has?w:g.o.cw;return n?`<tr data-href="#match/${esc(g.s.id)}" data-tab="${g.i}" style="cursor:pointer"><td class="mu">${esc(dmy(g.s.date))}</td><td>${esc(g.x.g==='a'?g.s.B:g.s.A)}</td><td>${esc(g.m.map)}</td><td class="n">${ww}</td><td class="n">${n}</td></tr>`:''}).join('')||'<tr><td colspan="5" class="mu">No clutch situations.</td></tr>'}</tbody></table></div></div>`;
     body=`<div class="tiles">${tiles.map(([v,l])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>${has?`<div class="cgrid">${sitBox}${sideBox}</div>${listBox}`:''}${perMap}`;
   }else if(f.tab==='multikills'){
@@ -1540,7 +1548,7 @@ function saveImport(){
     let s=D.series.find(x=>x.id===g.target);
     if(s){for(const f of fs){const m=cleanMap(demoToMap(f.res)),i=s.maps.findIndex(x=>!x.demo&&same(x.map,m.map));if(i>-1)s.maps[i]=m;else s.maps.push(m)}
       if(!s.time&&g.time)s.time=g.time;if(g.cid&&!s.cid)s.cid=g.cid;fixBo(s)}
-    else{s=cleanSeries({id:uid(),cid:g.cid,event:g.event,time:g.time,date:g.date||today(),type:g.type,bo:boOf(g),A:canon(g.A),B:canon(g.B),link:safeUrl((g.link||'').trim()),notes:'',maps:fs.map(f=>demoToMap(f.res))});
+    else{s=cleanSeries({id:uid(),cid:g.cid,event:g.event,time:g.time,date:g.date||today(),type:(()=>{const l=[...new Set(fs.map(f=>{const P=f.res.players;let a=0,b=0;for(const x of P)x.g==='a'?a++:b++;return `${Math.min(a,b)}v${Math.max(a,b)}`}))];return l.length===1&&D.settings.types.some(t=>t.replace(/\s+/g,'').toLowerCase()===l[0])?D.settings.types.find(t=>t.replace(/\s+/g,'').toLowerCase()===l[0]):''})(),bo:boOf(g),A:canon(g.A),B:canon(g.B),link:safeUrl((g.link||'').trim()),notes:'',maps:fs.map(f=>demoToMap(f.res))});
       fixBo(s);D.series.push(s);U.lastType=s.type;U.sel=[s.A,s.B]}
     n+=fs.length;np+=notePlayers(fs.flatMap(f=>f.res.players),s.date);last=s;
     backupFiles(fs,s).then(k=>{if(k)toast(`Backed up ${k} match file${k>1?'s':''}`)});
@@ -1614,6 +1622,7 @@ function renderAdd(){
     <div><label class="l" for="a-B">Team 2</label><input id="a-B" list="teams" data-h="B" value="${esc(d.B)}" autocomplete="off"></div>
     <div><label class="l" for="a-date">Date</label><input id="a-date" type="date" data-h="date" value="${esc(d.date)}"></div>
     <div><label class="l" for="a-time">Start time</label><input id="a-time" type="time" data-h="time" value="${esc(d.time||'')}"></div>
+    <div><label class="l" for="a-type">Game size</label><select id="a-type" data-h="type"><option value="">From the demos${(()=>{const l=sLab({...d,type:''});return l?' ('+esc(l)+')':''})()}</option>${D.settings.types.map(t=>`<option${t===d.type?' selected':''}>${esc(t)}</option>`).join('')}${d.type&&!D.settings.types.includes(d.type)?`<option selected>${esc(d.type)}</option>`:''}</select></div>
     <div><span class="l">Format</span><div class="seg" role="radiogroup">${BOS.map(([v,t])=>`<label><input type="radio" name="bo" value="${v}" data-h="bo"${d.bo==v?' checked':''}>${t}</label>`).join('')}</div></div>
     <div class="w2"><label class="l" for="a-notes">Information <small>(shown on the match page, links work)</small></label><textarea id="a-notes" data-h="notes" rows="3" placeholder="For example: Played on LAN at Henry’s place. Tias had a broken mouse in map 2.">${esc(d.notes)}</textarea></div>
     <div class="w2"><label class="l" for="a-link">Xplay link for the whole series <small>(optional; links for each map go under Maps below)</small></label><input id="a-link" type="url" data-h="link" value="${esc(d.link)}" placeholder="https://xplay.com/…" autocomplete="off"></div>
@@ -1702,11 +1711,17 @@ $('#af').addEventListener('submit',e=>{
 });
 
 /* ================= settings ================= */
+function typesBox(){
+  const T=D.settings.types;
+  return `<div class="box tybox"><h2>Game sizes <small>the order here is the order everywhere</small></h2><p class="mu">Pick one of these in “Edit maps and details” to set a match’s game size. Matches without one use what the demos show.</p>
+    <div class="rows">${T.map((t,i)=>`<div class="row"><span class="tyn">${i+1}</span><input value="${esc(t)}" data-type="${i}" aria-label="Game size"><button type="button" class="ib" data-act="typeup" data-i="${i}" title="Move up"${i?'':' disabled'}>${IC.up}</button><button type="button" class="ib" data-act="typedn" data-i="${i}" title="Move down"${i<T.length-1?'':' disabled'}>${IC.down}</button><button type="button" class="sm" data-act="rmtype" data-i="${i}">Remove</button></div>`).join('')}
+    <div class="row"><span class="tyn"></span><input id="nt" placeholder="New game size, like 4v4"><button type="button" class="sm" data-act="addtype">Add</button></div></div></div>`;
+}
 function renderSettings(){
   const st=D.settings;
   const fileRow=(S,what)=>FS?`<div style="padding:8px 10px 0"><b>${what}</b> <small>${S.fh?`saving to ${esc(S.fh.name)}${S.st==='need'?' (needs reconnecting)':''}`:'not saved to a file yet'}</small></div>
     <div class="btns" style="padding-top:6px">${S.fh&&S.st==='need'?`<button type="button" class="pri" data-act="rec" data-s="${S.key}">Reconnect</button>`:''}<button type="button" ${S.fh?'':'class="pri"'} data-act="choose" data-s="${S.key}">${S.fh?'Save to a new file':'Choose '+esc(S.name)}</button><button type="button" data-act="open" data-s="${S.key}">Open file</button></div>`:'';
-  $('#set').innerHTML=`
+  $('#set').innerHTML=typesBox()+`
   <div class="box"><h2>Save files</h2>${FS?'<p>Matches and players are saved to two files. Keep them together, for example next to this page or in a synced Google Drive folder. Every change is written straight away.</p>':'<p>This browser can’t save straight to files, so data is kept in this browser. Use the export buttons as backups. Chrome or Edge can save to files.</p>'}
     ${fileRow(SD,'Matches')}${fileRow(SP,'Players')}
     <p style="padding-top:4px">Backups: export makes a copy; import adds what’s missing without removing anything.</p>
@@ -1714,7 +1729,7 @@ function renderSettings(){
   <div class="box"><h2>Match file backups</h2><p>${'showDirectoryPicker' in window?(BK?`Every imported demo is also saved as a small match file in “${esc(BK.name)}”. If you ever lose your save file, use Import match files in the menu to rebuild everything.`:'Pick a folder and every imported demo is also saved there as a small match file (about 15 KB), so you can delete the demo and still rebuild everything later.'):'This browser can’t save into a folder. Chrome or Edge can.'}</p>${'showDirectoryPicker' in window?`<div class="btns"><button type="button" ${BK?'':'class="pri"'} data-act="bkdir">${BK?'Change folder':'Choose backup folder'}</button>${BK?'<button type="button" data-act="bkoff">Stop backing up</button>':''}</div>`:''}</div>
 `;
 }
-$('#set').addEventListener('change',e=>{
+document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.type!=null){const i=+t.dataset.type,old=D.settings.types[i],nw=t.value.trim();
     if(!nw||(nw!==old&&D.settings.types.includes(nw))){t.value=old;return}
@@ -1777,6 +1792,7 @@ document.addEventListener('click',e=>{
   if(a==='gf'){U.gf[b.dataset.k]=b.dataset.v;if(b.dataset.k==='time'){U.gf.from='';U.gf.to=''}saveUI();render()}
   if(a==='opin'||a==='opex'){const t=b.dataset.t,f=U.gf,k=a==='opin'?'opIn':'opEx',o=a==='opin'?'opEx':'opIn';f[o]=(f[o]||[]).filter(x=>!same(x,t));f[k]=inL(f[k],t)?f[k].filter(x=>!same(x,t)):[...(f[k]||[]),t];saveUI();render()}
   if(a==='opx'){const t=b.dataset.t;U.gf.opIn=(U.gf.opIn||[]).filter(x=>!same(x,t));U.gf.opEx=(U.gf.opEx||[]).filter(x=>!same(x,t));saveUI();render()}
+  if(a==='clmore'){U.clMore=!U.clMore;saveUI();render();return}
   if(a==='openmap'){e.preventDefault();U.mapTab={...(U.mapTab||{}),[b.dataset.id]:+b.dataset.i};saveUI();location.hash='#match/'+b.dataset.id;return}
   if(a==='mapsmore'){U.mapsN=(U.mapsN||40)+60;render();return}
   if(a==='actref'){loadActivity();return}
@@ -1798,6 +1814,7 @@ document.addEventListener('click',e=>{
   if(a==='bkoff'){BK=null;bkOk=false;kvSet('bk',null);render();toast('Match file backups turned off')}
   if(a==='addtype'){const nm=$('#nt').value.trim();if(!nm||D.settings.types.includes(nm))return;D.settings.types.push(nm);commit();render()}
   if(a==='rmtype'){D.settings.types.splice(+b.dataset.i,1);commit();render()}
+  if(a==='typeup'||a==='typedn'){const T=D.settings.types,i=+b.dataset.i,j=a==='typeup'?i-1:i+1;if(j<0||j>=T.length)return;[T[i],T[j]]=[T[j],T[i]];commit();render()}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -1824,12 +1841,13 @@ document.addEventListener('keydown',e=>{
 
 /* ================= routing ================= */
 /* ================= game size: 1v1s are hidden unless asked for ================= */
-const mLabel=(m,s)=>{const d=m.demo;if(d&&d.players?.length){let a=0,b=0;for(const p of d.players)p.g==='a'?a++:b++;return `${Math.min(a,b)}v${Math.max(a,b)}`}
+const mLabel=(m,s)=>{{const t=/^\s*(\d)\s*v\s*(\d)\s*$/i.exec(s?.type||'');if(t){const x=+t[1],y=+t[2];return `${Math.min(x,y)}v${Math.max(x,y)}`}}const d=m.demo;if(d&&d.players?.length){let a=0,b=0;for(const p of d.players)p.g==='a'?a++:b++;return `${Math.min(a,b)}v${Math.max(a,b)}`}
   const t=/(\d)\s*v\s*(\d)/i.exec(s?.type||'');if(t){const x=+t[1],y=+t[2];return `${Math.min(x,y)}v${Math.max(x,y)}`}return 'Other'};
 const is1v1=(m,s)=>mLabel(m,s)==='1v1';
 const sLab=s=>[...new Set(s.maps.map(m=>mLabel(m,s)))].filter(l=>l!=='Other').join(' / ');
 function sizesAll(){const c=new Map();for(const s of D.series)for(const m of s.maps){const l=mLabel(m,s);c.set(l,(c.get(l)||0)+1)}
-  const k=l=>l==='Other'?99:l.split('v').reduce((t,x)=>t+ +x,0);return [...c.keys()].sort((a,b)=>k(a)-k(b)||a.localeCompare(b)).map(l=>[l,c.get(l)])}
+  const ord=D.settings.types.map(t=>t.replace(/\s+/g,'').toLowerCase()),k=l=>{const i=ord.indexOf(l.toLowerCase());return i>-1?i:l==='Other'?999:100+l.split('v').reduce((t,x)=>t+ +x,0)};
+  return [...c.keys()].sort((a,b)=>k(a)-k(b)||a.localeCompare(b)).map(l=>[l,c.get(l)])}
 const szDef=()=>sizesAll().map(x=>x[0]).filter(l=>l!=='1v1');
 const szOK=(m,s,f)=>{const z=(f||U.gf).sizes,l=mLabel(m,s);return Array.isArray(z)?z.includes(l):l!=='1v1'};
 const sized=l=>l.map(s=>{const ms=s.maps.filter(m=>szOK(m,s));return ms.length===s.maps.length?s:{...s,maps:ms}}).filter(s=>s.maps.length);
@@ -2134,7 +2152,7 @@ function renderFilters(){
     <div class="frow"><span class="fl">Map</span>${maps}</div>
     <div class="frow"><span class="fl">Event</span>${sel('event','All events',opts('event',[['tournament','Tournaments'],['friendly','Friendlies']]))}</div>
         <div class="frow"><span class="fl">Opponents</span>${opp}</div></div>
-    <div class="fcount"><span>${n} map${n===1?'':'s'} match these filters</span></div>`;
+    <div class="fcount"><span>${n} map${n===1?'':'s'} match these filters</span><small>Your filters are saved on this device only.</small></div>`;
 }
 function oppList(){
   const q=(U.opq||'').trim().toLowerCase(),f=U.gf,T=teams().filter(t=>!q||t.toLowerCase().includes(q));

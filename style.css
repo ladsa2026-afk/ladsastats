@@ -1169,5 +1169,37 @@ details.rhelp p{margin:6px 0 0;max-width:760px;line-height:1.5}
 .mpool-t.on{box-shadow:inset 0 0 0 2px var(--ac)}
 .mpool-t b{color:#fff}
 .mpool-t small{color:#9a9290;font-size:12px}
+/* round history: bigger cells, clearer icons */
+.rgrid{display:grid;gap:3px;align-items:center;padding:10px 12px}
+.rgrid .lb{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px}
+.rgrid .rc{height:28px;border-radius:3px;background:#262323;display:grid;place-items:center;cursor:default}
+.rgrid .rc.gap{background:none;width:8px}
+.rgrid .rc.won.T{background:#4a3a1e}
+.rgrid .rc.won.CT{background:#1c3247}
+.rgrid .rc .ri{display:grid;width:17px;height:17px}
+.rgrid .rc .ri svg{width:17px;height:17px}
+.rgrid .rc .ri.T{color:#f0c46a}.rgrid .rc .ri.CT{color:#7ab8f0}
+.rgrid .rc:hover{outline:1px solid #6f6866;outline-offset:-1px}
+.rgrid .rn{font-size:10.5px;color:#6f6866;text-align:center}
+/* stat bars: each coloured part has its own hover */
+.mtr.mtz{background:none!important;overflow:visible}
+.mtz .mz{position:absolute;top:-8px;bottom:-8px;cursor:default}
+.mtz .mz::before{content:'';position:absolute;left:0;right:0;top:8px;bottom:8px;background:var(--zc)}
+.mtz .mz:hover::before{filter:brightness(1.25)}
+.mtz em{z-index:1;pointer-events:none}
+/* clutch details toggle */
+.box h2:has(.dchk){display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dchk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:400;color:#c9c2bf;cursor:pointer;text-transform:none;letter-spacing:0}
+.dchk input{accent-color:var(--ac);width:15px;height:15px;margin:0}
+/* game sizes */
+.tybox .rows{display:flex;flex-direction:column;gap:6px;padding:10px}
+.tybox p{padding:10px 10px 0;margin:0}
+.tybox .row{display:flex;gap:6px;align-items:center}
+.tybox .row input{flex:1;min-width:0}
+.tybox .tyn{width:20px;color:#9a9290;font-size:12px;text-align:right;flex:none}
+.tybox .ib[disabled]{opacity:.3;cursor:default}
+/* filter footer note */
+#gfil .fcount{display:flex;flex-direction:column;gap:3px}
+#gfil .fcount small{font-size:11px;color:#6f6866}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LadsaStats</title>
-<link rel="stylesheet" href="style.css?v=19056538">
+<link rel="stylesheet" href="style.css?v=c44b1343">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -66,7 +66,7 @@
     <label style="display:flex;gap:6px;align-items:center;font-size:13px;width:auto"><input type="checkbox" id="p-det" style="width:auto;min-height:0"> More columns</label>
   </div>
   <div class="box"><div id="p-list"></div></div>
-  <details class="rhelp"><summary>How rating works</summary><p>Rating is built like HLTV Rating 3.0: six parts (kills, survival, KAST, multi-kills, damage and round swing) are each compared with an average player and then combined, so 1.00 is average and it can never go below 0. HLTV doesn’t publish its exact weights, so numbers won’t match their site to the decimal. Swing is how much a player’s kills, deaths, plants and defuses changed their team’s chance of winning each round, on average. In 1v1 to 4v4 matches each stat is compared with that match’s average first, so an average player rates about 1.00 whatever the team size.</p></details>
+  <details class="rhelp"><summary>How rating works</summary><p>Rating is built like HLTV Rating 3.0: six parts (kills, survival, KAST, multi-kills, damage and round swing) are each compared with an average player and then combined, so 1.00 is average and it can never go below 0. Swing is how much a player’s kills, deaths, plants and defuses changed their team’s chance of winning each round, on average. In 1v1 to 4v4 matches each stat is compared with that match’s average first, so an average player rates 1.00 whatever the team size.</p></details>
 </section>
 
 <section id="v-player" hidden></section>
@@ -122,6 +122,6 @@
 </nav>
 <script src="supabase.js?v=c7169615"></script>
 <script src="config.js?v=eb535543"></script>
-<script src="app.js?v=8168887d"></script>
+<script src="app.js?v=cf0374bd"></script>
 </body>
 </html>
