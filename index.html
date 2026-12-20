@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LadsaStats</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23e5484d'/><path d='M6 30 L20 8 L34 30 Z' fill='none' stroke='%23fff' stroke-width='3.6'/><path d='M13 24h14' stroke='%23fff' stroke-width='3.6'/></svg>">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAABmJLR0QA/wD/AP+gvaeTAAAChUlEQVRIiWN86uHLQEvARFPTB58FjKysjKysNLSAJzyEJyyEJC0sJCiVkeYJDWZgYvp++MifR4+J1EW0DxgZBQpyGdnYGFlYBPKyGRgZqWwBt5cHm7YWhM2mrcXt5UFNC5iFBHkT45BF+JLimYWFqWYBf3YGEzc3AwPDz/MXf56/yMDAwMjFxZ+VRh0LOMxNOawsGRgY/v/69XHy1A8TJ///8YOBgYHDyhIiTpEFjFxc/DmZEPbnxcv+PH/x9+Wrz8tWoPmMfAv4kuKZRUQYGBh+33/wdcNGiOCXdRt/37mLNW5Is4BNQx2aWv79+9A/6f+fv1CJv38/9E9i+PsXLXWRZgEjC4tAYR4kvX9Zv+n37TvIsr/v3f+ycTMDUv4g2QKeiFAWOVkGBoa/r159XroMU8HnRUv/vniByOEkWYCs5+O0mf+//8BU8//nzw9TZ6C5BotRWMSQfP3jxMl/X7+x6Whj1fz/x88fJ05xWJhBwvNNURnD//+ELYDH279Pn/99+ybS3Y7VdAj4tnf/v48fmfj52TTUuTzdv23bgaYAPYiQU96nWXMZfv3CYzoDAwPD71+f5syHMPmTEzDLD3QfIEqFi5e/7dvPwMzEyM6Ox/xf129+27OP09GB3ciAkYuLPzPtXQuKjxmRK30Oc1OhhlpIqfA6I+fP8xcEnA8DzOJiYjOmMHJwMDAwvGtu/3HsOBYfMHFz8edmQdh/HjzksLEm0nSolkePWdVUGRgY+LPSfl28+O/rN3QLeBMRJTCrmipENRmAWViYNzH+45TpUHdDKDYtTeLrEIKA28uDTUsTwob6gElQ4NP8RdSyAGIgigU/jh7Hq54Cm2hk7qgFg8gCAGDO0pwghDvUAAAAAElFTkSuQmCC">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<meta name="theme-color" content="#1a1919">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -101,6 +105,7 @@ small{font-size:12px;color:var(--mu)}
 .dem{display:inline-block;font-size:11px;font-weight:600;color:var(--mu);border:1px solid var(--ln);border-radius:3px;padding:0 4px;margin-left:6px;vertical-align:1px}
 </style>
 <section id="v-results">
+  <div class="hstats" id="r-stats"></div>
   <div class="flt">
     <input id="r-q" type="search" placeholder="Search team or map">
   </div>
@@ -1143,6 +1148,13 @@ button.dang+.pv{margin-right:auto;margin-left:10px}
 .mrow .dfl{grid-column:3/-1;margin-top:-4px;font-size:12px;color:#9a9290;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 @media(max-width:760px){.mrow .dfl{grid-column:3/-1;grid-row:auto}}
 @media(max-width:760px){html.is-admin .bnr,html:not(.pub) .bnr{padding-top:46px}}
+/* home numbers */
+.hstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.hst{background:#1f1d1d;box-shadow:0 0 0 1px #2f2b2b;border-top:3px solid var(--ac);padding:14px 16px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.hst b{font-size:34px;line-height:1.05;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hst span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#9a9290}
+@media(max-width:1100px){.hst b{font-size:28px}}
+@media(max-width:760px){.hstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hst{padding:12px}.hst b{font-size:26px}.hst span{font-size:11px}}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
 </style>
@@ -1776,7 +1788,30 @@ function roundGrid(s,m){
 }
 
 /* ================= views ================= */
+/* home numbers that count up */
+let CU=true,CUlast='';
+const fmtN=(v,d)=>v.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+function countUp(el){
+  const to=+el.dataset.to,d=+el.dataset.dec||0;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=fmtN(to,d);return}
+  const t0=performance.now(),dur=1600;
+  const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,4);el.textContent=fmtN(k<1?to*e:to,d);if(k<1)requestAnimationFrame(step)};
+  el.textContent=fmtN(0,d);requestAnimationFrame(step);
+}
+function renderHomeStats(){
+  let rounds=0,secs=0,kills=0;
+  for(const s of D.series)for(const m of s.maps){const [p,q]=mapScore(m);rounds+=p+q;
+    if(m.demo){secs+=m.len||(m.demo.rd?m.demo.rd.reduce((t,r)=>t+(r.d||0)+20,0):0);for(const x of m.demo.players)kills+=x.all?.k||0}}
+  const hrs=secs/3600,list=[[rounds,0,'Rounds tracked','Every round from every map'],[hrs,hrs<100?1:0,'Hours of gameplay','Time on the server, read from demos'],[Object.keys(PL.players).length,0,'Players tracked','Everyone in the player database'],[kills,0,'Kills recorded','Every frag in the kill feeds']];
+  const el=$('#r-stats'),key=list.map(x=>x[0].toFixed(1)).join();
+  if(!D.series.length){el.innerHTML='';return}
+  if(!CU&&key===CUlast&&el.children.length)return;
+  el.innerHTML=list.map(([v,d,l,t])=>`<div class="hst" title="${esc(t)}"><b data-to="${v}" data-dec="${d}">${fmtN(v,d)}</b><span>${esc(l)}</span></div>`).join('');
+  if(CU||key!==CUlast)for(const b of el.querySelectorAll('b'))countUp(b);
+  CU=false;CUlast=key;
+}
 function renderResults(){
+  renderHomeStats();
   const q=$('#r-q').value.trim().toLowerCase();
   const l=gl().filter(s=>!q||[s.A,s.B,s.type,...s.maps.map(m=>m.map)].join(' ').toLowerCase().includes(q)).sort(byDate);
   if(!D.series.length){$('#r-list').innerHTML='<p class="empty">No matches yet. <a href="#import">Import your demos</a> to get started.</p>';return}
@@ -2052,6 +2087,7 @@ function renderMatch(id){
     const m=s.maps[mj];
     body=mapCards(s,mj)+(pg==='perf'?perfView(s,m):ecoView(s,m));
   }
+  document.title=`${s.A} vs ${s.B} - ${{overview:'Overview',perf:'Performance',eco:'Economy'}[pg]||'Overview'}`;
   el.innerHTML=head+(pg==='overview'?info:'')+ptabs+body;
 }
 
@@ -2239,6 +2275,7 @@ function renderPlayer(sid){
   const {G,o}=playerSummary(sid),nm=pName(sid,G[0]?.x.name||[...D.series].flatMap(s=>s.maps).find(m=>m.demo?.players.some(x=>x.sid===sid))?.demo.players.find(x=>x.sid===sid).name);
   const team=G[0]?(G[0].x.g==='a'?G[0].s.A:G[0].s.B):'';
   const tabs=[['overview','Overview'],['matches','Matches'],['career','Career'],['weapons','Weapons'],['utility','Utility'],['clutches','Clutches'],['multikills','Multi-kills'],['opponents','Opponents']];
+  document.title=`${pName(sid,p?.name||'Player')} - ${(tabs.find(t=>t[0]===f.tab)||tabs[0])[1]}`;
   /* filter bar (same filters as the sidebar) + advanced filters */
   const gf=U.gf,af=U.af;
   const dd=(scope,k,lab,opts,cur)=>`<label>${lab}<select data-${scope}="${k}">${opts.map(([v,t])=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
@@ -2389,6 +2426,7 @@ function renderH2H(){
 }
 const tlink=t=>`#team/${encodeURIComponent(t)}`;
 function renderTeam(name){
+  document.title=`${name} - Team`;
   const el=$('#v-team'),T=teams(),t=T.find(x=>same(x,name));
   if(!t){el.innerHTML='<div class="box"><p class="empty">No team with that name. <a href="#teams">Back to teams</a></p></div>';return}
   const list=gl(true).filter(s=>(same(s.A,t)||same(s.B,t))&&oppOK(s,t)).sort(byDate),r=agg(list,t);
@@ -3084,6 +3122,8 @@ function render(){
   $('#maps').innerHTML=[...new Set([...MAPS,...mapsAll()])].map(t=>`<option value="${esc(t)}">`).join('');
   status();
   const [v,arg]=view();
+  const TT={results:'Results',players:'Players',leaders:'Leaderboards',me:'My profile',admin:'Users and claims',h2h:'Head-to-head',teams:'Teams',import:'Import demos',files:'Import match files',add:'Edit match',settings:'Settings'};
+  document.title=(TT[v]?TT[v]+' - ':'')+'LadsaStats';
   ({results:renderResults,match:()=>renderMatch(arg),players:renderPlayers,player:()=>renderPlayer(arg),leaders:()=>renderLeaders(arg),me:renderMe,admin:renderAdmin,h2h:renderH2H,teams:renderTeams,import:renderImport,files:renderImport,team:()=>renderTeam(arg),add:renderAdd,settings:renderSettings})[v]();
 }
 /* build the view-only copy: same page, no demo reader, data built in */
@@ -3111,6 +3151,7 @@ function route(){
   if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#nav .dd'))document.activeElement.blur();
   for(const a of $$('#mnav a'))a.classList.toggle('on',a.dataset.m===navv||(navv==='team'||navv==='teams')&&false);
 
+  if(v==='results')CU=true;
   render();scrollTo(0,0);
 }
 addEventListener('hashchange',route);
