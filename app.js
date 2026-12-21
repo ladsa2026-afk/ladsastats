@@ -146,19 +146,20 @@ function renderAdmin(){
   const [,au]=view();if(au)return renderAdminUser(au);
   const P=[...PROF.values()].sort((a,b)=>(b.role==='admin')-(a.role==='admin')||a.username.localeCompare(b.username));
   const players=[];const seen=new Set();for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])if(!seen.has(p.sid)){seen.add(p.sid);players.push([p.sid,pName(p.sid,p.name)])}
+  players.sort((a,b)=>a[1].localeCompare(b[1]));
   const pend=ALLCLAIMS.filter(c=>c.status==='pending');
   const claimsBox=`<div class="box"><h2>Player claims <small>${pend.length} waiting</small></h2>${pend.length?`<div class="scroll"><table><tbody>${pend.map(c=>{const u=PROF.get(c.user_id);return `<tr><td>${uav(u,22)} ${esc(nameOf(u))} <span class="mu">@${esc(u?.username||'?')}</span></td><td>wants to be ${plink(c.sid,pName(c.sid,''))}${claimedBy(c.sid)?` <span class="mu">(already claimed by ${esc(nameOf(claimedBy(c.sid)))})</span>`:''}</td><td class="n"><button type="button" class="sm" data-act="clok" data-id="${c.id}">Approve</button> <button type="button" class="sm" data-act="clno" data-id="${c.id}">Reject</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No requests.</p>'}</div>`;
   const users=`<div class="box"><h2>Accounts <small>${P.length}</small></h2><div class="scroll"><table class="adu"><thead><tr><th>User</th><th>Picture</th><th>Role</th><th>Player</th><th>Password</th><th></th></tr></thead><tbody>${P.map(u=>{const me=u.id===ME.id;return `<tr><td><a class="aul" href="#admin/${u.id}">${uav(u,26)} <b>${esc(nameOf(u))}</b> <span class="mu">@${esc(u.username)}</span></a></td>
     <td class="nw"><button type="button" class="sm" data-act="admimg" data-id="${u.id}">Change</button>${u.avatar?` <button type="button" class="sm" data-act="admimgx" data-id="${u.id}" title="Remove picture">Remove</button>`:''}</td>
     <td><select data-adm="role" data-id="${u.id}"${me?' disabled title="You can’t change your own role"':''}>${['user','admin'].map(r=>`<option value="${r}"${u.role===r?' selected':''}>${r==='admin'?'Admin':'User'}</option>`).join('')}</select></td>
-    <td><select data-adm="sid" data-id="${u.id}"><option value="">None</option>${players.map(([sid,n])=>`<option value="${esc(sid)}"${u.claimed_sid===sid?' selected':''}>${esc(n)}</option>`).join('')}</select></td>
+    <td><select data-adm="sid" data-id="${u.id}"><option value="">Not linked</option>${players.map(([sid,n])=>`<option value="${esc(sid)}"${u.claimed_sid===sid?' selected':''}>${esc(n)}</option>`).join('')}</select></td>
     <td><span class="pwr"><input type="password" placeholder="New password" minlength="6" id="pw-${u.id}" autocomplete="new-password"><button type="button" class="sm" data-act="admpw" data-id="${u.id}">Set</button></span></td>
     <td class="n">${me?'<span class="mu">You</span>':`<button type="button" class="sm danger" data-act="admdel" data-id="${u.id}">Delete</button>`}</td></tr>`}).join('')}</tbody></table></div></div>`;
   const data=`<div class="box"><h2>Stats data</h2><div class="mef">
     <div class="btns"><button type="button" data-act="admbk">Download backup</button><button type="button" data-act="admup">Upload save files</button></div>
     </div></div>`;
   if(!ACT.data&&!ACT.busy&&!ACT.err)setTimeout(loadActivity,0);
-  el.innerHTML=`<h2 class="pgh">Admin</h2>${claimsBox}${activityBox()}${users}${typesBox()}${data}`;
+  el.innerHTML=`<h2 class="pgh">Admin</h2>${claimsBox}${users}${activityBox()}${typesBox()}${data}`;
 }
 async function adminCall(action,body){
   const {data:{session}}=await SB.auth.getSession();
@@ -1445,7 +1446,7 @@ function demoToMap(r){
   return m;
 }
 for(const drop of [$('#drop'),$('#drop2')]){
-  const want=drop.dataset.kind==='dem'?/\.dem$/i:/\.json$/i;
+  const want=drop.dataset.kind==='dem'?{test:n=>!/\.json$/i.test(n)}:/\.json$/i;
   drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
   drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
   drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const fs=[...e.dataTransfer.files],bad=fs.filter(f=>!want.test(f.name));
@@ -1520,11 +1521,53 @@ function sortIntoGroups(){
   IMP.groups=IMP.groups.filter(g=>IMP.files.some(f=>f.res&&f.g===g.id));
 }
 function afterAdd(){sortIntoGroups()}
+/* ---- demos straight from Xplay: plain .dem, or packed as .zip / .gz / .bz2 ---- */
+(function(){var Buffer=(function(){class B extends Uint8Array{toString(enc,s,e){s=s||0;e=e==null?this.length:e;var a=this.subarray(s,e);if(enc==="hex")return Array.from(a,function(x){return(x<16?"0":"")+x.toString(16)}).join("");return String.fromCharCode.apply(null,a)}copy(t,ts,ss,se){t.set(this.subarray(ss||0,se==null?this.length:se),ts||0)}}return function(n){return new B(n)}})();
+(()=>{var g=(e,t)=>()=>{try{return t||e((t={exports:{}}).exports,t),t.exports}catch(f){throw t=0,f}};var q=g((he,L)=>{var Z=[0,1,3,7,15,31,63,127,255],z=function(e){this.stream=e,this.bitOffset=0,this.curByte=0,this.hasByte=!1};z.prototype._ensureByte=function(){this.hasByte||(this.curByte=this.stream.readByte(),this.hasByte=!0)};z.prototype.read=function(e){for(var t=0;e>0;){this._ensureByte();var f=8-this.bitOffset;if(e>=f)t<<=f,t|=Z[f]&this.curByte,this.hasByte=!1,this.bitOffset=0,e-=f;else{t<<=e;var r=f-e;t|=(this.curByte&Z[e]<<r)>>r,this.bitOffset+=e,e=0}}return t};z.prototype.seek=function(e){var t=e%8,f=(e-t)/8;this.bitOffset=t,this.stream.seek(f),this.hasByte=!1};z.prototype.pi=function(){var e=new Buffer(6),t;for(t=0;t<e.length;t++)e[t]=this.read(8);return e.toString("hex")};L.exports=z});var G=g((pe,Y)=>{var A=function(){};A.prototype.readByte=function(){throw new Error("abstract method readByte() not implemented")};A.prototype.read=function(e,t,f){for(var r=0;r<f;){var a=this.readByte();if(a<0)return r===0?-1:r;e[t++]=a,r++}return r};A.prototype.seek=function(e){throw new Error("abstract method seek() not implemented")};A.prototype.writeByte=function(e){throw new Error("abstract method readByte() not implemented")};A.prototype.write=function(e,t,f){var r;for(r=0;r<f;r++)this.writeByte(e[t++]);return f};A.prototype.flush=function(){};Y.exports=A});var H=g((ve,j)=>{j.exports=(function(){var e=new Uint32Array([0,79764919,159529838,222504665,319059676,398814059,445009330,507990021,638119352,583659535,797628118,726387553,890018660,835552979,1015980042,944750013,1276238704,1221641927,1167319070,1095957929,1595256236,1540665371,1452775106,1381403509,1780037320,1859660671,1671105958,1733955601,2031960084,2111593891,1889500026,1952343757,2552477408,2632100695,2443283854,2506133561,2334638140,2414271883,2191915858,2254759653,3190512472,3135915759,3081330742,3009969537,2905550212,2850959411,2762807018,2691435357,3560074640,3505614887,3719321342,3648080713,3342211916,3287746299,3467911202,3396681109,4063920168,4143685023,4223187782,4286162673,3779000052,3858754371,3904687514,3967668269,881225847,809987520,1023691545,969234094,662832811,591600412,771767749,717299826,311336399,374308984,453813921,533576470,25881363,88864420,134795389,214552010,2023205639,2086057648,1897238633,1976864222,1804852699,1867694188,1645340341,1724971778,1587496639,1516133128,1461550545,1406951526,1302016099,1230646740,1142491917,1087903418,2896545431,2825181984,2770861561,2716262478,3215044683,3143675388,3055782693,3001194130,2326604591,2389456536,2200899649,2280525302,2578013683,2640855108,2418763421,2498394922,3769900519,3832873040,3912640137,3992402750,4088425275,4151408268,4197601365,4277358050,3334271071,3263032808,3476998961,3422541446,3585640067,3514407732,3694837229,3640369242,1762451694,1842216281,1619975040,1682949687,2047383090,2127137669,1938468188,2001449195,1325665622,1271206113,1183200824,1111960463,1543535498,1489069629,1434599652,1363369299,622672798,568075817,748617968,677256519,907627842,853037301,1067152940,995781531,51762726,131386257,177728840,240578815,269590778,349224269,429104020,491947555,4046411278,4126034873,4172115296,4234965207,3794477266,3874110821,3953728444,4016571915,3609705398,3555108353,3735388376,3664026991,3290680682,3236090077,3449943556,3378572211,3174993278,3120533705,3032266256,2961025959,2923101090,2868635157,2813903052,2742672763,2604032198,2683796849,2461293480,2524268063,2284983834,2364738477,2175806836,2238787779,1569362073,1498123566,1409854455,1355396672,1317987909,1246755826,1192025387,1137557660,2072149281,2135122070,1912620623,1992383480,1753615357,1816598090,1627664531,1707420964,295390185,358241886,404320391,483945776,43990325,106832002,186451547,266083308,932423249,861060070,1041341759,986742920,613929101,542559546,756411363,701822548,3316196985,3244833742,3425377559,3370778784,3601682597,3530312978,3744426955,3689838204,3819031489,3881883254,3928223919,4007849240,4037393693,4100235434,4180117107,4259748804,2310601993,2373574846,2151335527,2231098320,2596047829,2659030626,2470359227,2550115596,2947551409,2876312838,2788305887,2733848168,3165939309,3094707162,3040238851,2985771188]),t=function(){var f=4294967295;this.getCRC=function(){return~f>>>0},this.updateCRC=function(r){f=f<<8^e[(f>>>24^r)&255]},this.updateCRCRun=function(r,a){for(;a-- >0;)f=f<<8^e[(f>>>24^r)&255]}};return t})()});var J=g((le,ae)=>{ae.exports={name:"seek-bzip",version:"2.0.0",contributors:["C. Scott Ananian (http://cscott.net)","Eli Skeggs","Kevin Kwok","Rob Landley (http://landley.net)"],description:"a pure-JavaScript Node.JS module for random-access decoding bzip2 data",main:"./lib/index.js",repository:{type:"git",url:"https://github.com/cscott/seek-bzip.git"},license:"MIT",bin:{"seek-bunzip":"./bin/seek-bunzip","seek-table":"./bin/seek-bzip-table"},directories:{test:"test"},dependencies:{commander:"^6.0.0"},devDependencies:{fibers:"^5.0.0",mocha:"^8.1.0"},scripts:{test:"mocha"}}});var fe=g((_e,re)=>{var ie=q(),U=G(),$=H(),ee=J(),P=20,Q=258,V=0,de=1,oe=2,xe=6,be=50,ne="314159265359",ce="177245385090",W=function(e,t){var f=e[t],r;for(r=t;r>0;r--)e[r]=e[r-1];return e[0]=f,f},o={OK:0,LAST_BLOCK:-1,NOT_BZIP_DATA:-2,UNEXPECTED_INPUT_EOF:-3,UNEXPECTED_OUTPUT_EOF:-4,DATA_ERROR:-5,OUT_OF_MEMORY:-6,OBSOLETE_INPUT:-7,END_OF_BLOCK:-8},B={};B[o.LAST_BLOCK]="Bad file checksum";B[o.NOT_BZIP_DATA]="Not bzip data";B[o.UNEXPECTED_INPUT_EOF]="Unexpected input EOF";B[o.UNEXPECTED_OUTPUT_EOF]="Unexpected output EOF";B[o.DATA_ERROR]="Data error";B[o.OUT_OF_MEMORY]="Out of memory";B[o.OBSOLETE_INPUT]="Obsolete (pre 0.9.5) bzip format not supported.";var c=function(e,t){var f=B[e]||"unknown error";t&&(f+=": "+t);var r=new TypeError(f);throw r.errorCode=e,r},u=function(e,t){this.writePos=this.writeCurrent=this.writeCount=0,this._start_bunzip(e,t)};u.prototype._init_block=function(){var e=this._get_next_block();return e?(this.blockCRC=new $,!0):(this.writeCount=-1,!1)};u.prototype._start_bunzip=function(e,t){var f=new Buffer(4);(e.read(f,0,4)!==4||String.fromCharCode(f[0],f[1],f[2])!=="BZh")&&c(o.NOT_BZIP_DATA,"bad magic");var r=f[3]-48;(r<1||r>9)&&c(o.NOT_BZIP_DATA,"level out of range"),this.reader=new ie(e),this.dbufSize=1e5*r,this.nextoutput=0,this.outputStream=t,this.streamCRC=0};u.prototype._get_next_block=function(){var e,t,f,r=this.reader,a=r.pi();if(a===ce)return!1;a!==ne&&c(o.NOT_BZIP_DATA),this.targetBlockCRC=r.read(32)>>>0,this.streamCRC=(this.targetBlockCRC^(this.streamCRC<<1|this.streamCRC>>>31))>>>0,r.read(1)&&c(o.OBSOLETE_INPUT);var d=r.read(24);d>this.dbufSize&&c(o.DATA_ERROR,"initial position out of bounds");var i=r.read(16),x=new Buffer(256),n=0;for(e=0;e<16;e++)if(i&1<<15-e){var h=e*16;for(f=r.read(16),t=0;t<16;t++)f&1<<15-t&&(x[n++]=h+t)}var s=r.read(3);(s<oe||s>xe)&&c(o.DATA_ERROR);var p=r.read(15);p===0&&c(o.DATA_ERROR);var T=new Buffer(256);for(e=0;e<s;e++)T[e]=e;var F=new Buffer(p);for(e=0;e<p;e++){for(t=0;r.read(1);t++)t>=s&&c(o.DATA_ERROR);F[e]=W(T,t)}var _=n+2,I=[],b;for(t=0;t<s;t++){var R=new Buffer(_),m=new Uint16Array(P+1);for(i=r.read(5),e=0;e<_;e++){for(;(i<1||i>P)&&c(o.DATA_ERROR),!!r.read(1);)r.read(1)?i--:i++;R[e]=i}var C,l;for(C=l=R[0],e=1;e<_;e++)R[e]>l?l=R[e]:R[e]<C&&(C=R[e]);b={},I.push(b),b.permute=new Uint16Array(Q),b.limit=new Uint32Array(P+2),b.base=new Uint32Array(P+1),b.minLen=C,b.maxLen=l;var y=0;for(e=C;e<=l;e++)for(m[e]=b.limit[e]=0,i=0;i<_;i++)R[i]===e&&(b.permute[y++]=i);for(e=0;e<_;e++)m[R[e]]++;for(y=i=0,e=C;e<l;e++)y+=m[e],b.limit[e]=y-1,y<<=1,i+=m[e],b.base[e+1]=y-i;b.limit[l+1]=Number.MAX_VALUE,b.limit[l]=y+m[l]-1,b.base[C]=0}var E=new Uint32Array(256);for(e=0;e<256;e++)T[e]=e;var O=0,w=0,M=0,v,k=this.dbuf=new Uint32Array(this.dbufSize);for(_=0;;){for(_--||(_=be-1,M>=p&&c(o.DATA_ERROR),b=I[F[M++]]),e=b.minLen,t=r.read(e);e>b.maxLen&&c(o.DATA_ERROR),!(t<=b.limit[e]);e++)t=t<<1|r.read(1);t-=b.base[e],(t<0||t>=Q)&&c(o.DATA_ERROR);var S=b.permute[t];if(S===V||S===de){O||(O=1,i=0),S===V?i+=O:i+=2*O,O<<=1;continue}if(O)for(O=0,w+i>this.dbufSize&&c(o.DATA_ERROR),v=x[T[0]],E[v]+=i;i--;)k[w++]=v;if(S>n)break;w>=this.dbufSize&&c(o.DATA_ERROR),e=S-1,v=W(T,e),v=x[v],E[v]++,k[w++]=v}for((d<0||d>=w)&&c(o.DATA_ERROR),t=0,e=0;e<256;e++)f=t+E[e],E[e]=t,t=f;for(e=0;e<w;e++)v=k[e]&255,k[E[v]]|=e<<8,E[v]++;var D=0,X=0,K=0;return w&&(D=k[d],X=D&255,D>>=8,K=-1),this.writePos=D,this.writeCurrent=X,this.writeCount=w,this.writeRun=K,!0};u.prototype._read_bunzip=function(e,t){var f,r,a;if(this.writeCount<0)return 0;for(var d=0,i=this.dbuf,x=this.writePos,n=this.writeCurrent,h=this.writeCount,s=this.outputsize,p=this.writeRun;h;){for(h--,r=n,x=i[x],n=x&255,x>>=8,p++===3?(f=n,a=r,n=-1):(f=1,a=n),this.blockCRC.updateCRCRun(a,f);f--;)this.outputStream.writeByte(a),this.nextoutput++;n!=r&&(p=0)}return this.writeCount=h,this.blockCRC.getCRC()!==this.targetBlockCRC&&c(o.DATA_ERROR,"Bad block CRC (got "+this.blockCRC.getCRC().toString(16)+" expected "+this.targetBlockCRC.toString(16)+")"),this.nextoutput};var N=function(e){if("readByte"in e)return e;var t=new U;return t.pos=0,t.readByte=function(){return e[this.pos++]},t.seek=function(f){this.pos=f},t.eof=function(){return this.pos>=e.length},t},te=function(e){var t=new U,f=!0;if(e)if(typeof e=="number")t.buffer=new Buffer(e),f=!1;else{if("writeByte"in e)return e;t.buffer=e,f=!1}else t.buffer=new Buffer(16384);return t.pos=0,t.writeByte=function(r){if(f&&this.pos>=this.buffer.length){var a=new Buffer(this.buffer.length*2);this.buffer.copy(a),this.buffer=a}this.buffer[this.pos++]=r},t.getBuffer=function(){if(this.pos!==this.buffer.length){if(!f)throw new TypeError("outputsize does not match decoded input");var r=new Buffer(this.pos);this.buffer.copy(r,0,0,this.pos),this.buffer=r}return this.buffer},t._coerced=!0,t};u.Err=o;u.decode=function(e,t,f){for(var r=N(e),a=te(t),d=new u(r,a);!("eof"in r&&r.eof());)if(d._init_block())d._read_bunzip();else{var i=d.reader.read(32)>>>0;if(i!==d.streamCRC&&c(o.DATA_ERROR,"Bad stream CRC (got "+d.streamCRC.toString(16)+" expected "+i.toString(16)+")"),f&&"eof"in r&&!r.eof())d._start_bunzip(r,a);else break}if("getBuffer"in a)return a.getBuffer()};u.decodeBlock=function(e,t,f){var r=N(e),a=te(f),d=new u(r,a);d.reader.seek(t);var i=d._get_next_block();if(i&&(d.blockCRC=new $,d.writeCopies=0,d._read_bunzip()),"getBuffer"in a)return a.getBuffer()};u.table=function(e,t,f){var r=new U;r.delegate=N(e),r.pos=0,r.readByte=function(){return this.pos++,this.delegate.readByte()},r.delegate.eof&&(r.eof=r.delegate.eof.bind(r.delegate));var a=new U;a.pos=0,a.writeByte=function(){this.pos++};for(var d=new u(r,a),i=d.dbufSize;!("eof"in r&&r.eof());){var x=r.pos*8+d.reader.bitOffset;if(d.reader.hasByte&&(x-=8),d._init_block()){var n=a.pos;d._read_bunzip(),t(x,a.pos-n)}else{var h=d.reader.read(32);if(f&&"eof"in r&&!r.eof())d._start_bunzip(r,a),console.assert(d.dbufSize===i,"shouldn't change block size within multistream file");else break}}};u.Stream=U;u.version=ee.version;u.license=ee.license;re.exports=u});var se=fe();window.LSbz2=function(e){var t=0,f={readByte:function(){return t<e.length?e[t++]:-1},read:function(x,n,h){var s=Math.min(h,e.length-t);if(s<=0)return-1;for(var p=0;p<s;p++)x[n+p]=e[t+p];return t+=s,s},eof:function(){return t>=e.length},seek:function(x){t=x},pos:function(){return t}},r=new Uint8Array(Math.max(1<<20,e.length*5)),a=0;function d(x){if(a+x>r.length){var n=new Uint8Array(Math.max(r.length*2,a+x));n.set(r.subarray(0,a)),r=n}}var i={writeByte:function(x){a>=r.length&&d(1),r[a++]=x},write:function(x,n,h){d(h);for(var s=0;s<h;s++)r[a++]=x[n+s];return h},flush:function(){}};return se.decode(f,i,!0),r.subarray(0,a)};})();})();
+const demName=n=>{n=String(n||'demo').split(/[\\/]/).pop().replace(/\.(gz|bz2|zip)$/i,'');return /\.dem$/i.test(n)?n:n+'.dem'};
+async function unpackDemo(file,depth=0){
+  const h=new Uint8Array(await file.slice(0,8).arrayBuffer()),tx=String.fromCharCode(...h);
+  const lm=file.lastModified||Date.now();
+  if(tx.startsWith('PBDEMS2')||tx.startsWith('HL2DEMO'))return [{name:demName(file.name),buf:await file.arrayBuffer(),lm}];
+  if(depth>2)throw new Error('Not a demo file');
+  const again=async(bytes,name,t)=>unpackDemo(new File([bytes],name,{lastModified:t||lm}),depth+1);
+  if(h[0]===0x1f&&h[1]===0x8b){
+    if(!('DecompressionStream' in window))throw new Error('This browser can’t unpack .gz files. Update it or unpack the demo first');
+    const mt=(h[4]|h[5]<<8|h[6]<<16|h[7]<<24)>>>0;
+    const buf=await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    return again(buf,file.name.replace(/\.gz$/i,''),mt>1e9?mt*1000:lm);
+  }
+  if(tx.startsWith('BZh')){await new Promise(r=>setTimeout(r,30));return again(window.LSbz2(new Uint8Array(await file.arrayBuffer())),file.name.replace(/\.bz2$/i,''))}
+  if(h[0]===0x50&&h[1]===0x4b&&h[2]===3&&h[3]===4){
+    const u=new Uint8Array(await file.arrayBuffer()),dv=new DataView(u.buffer);
+    let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-65558);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+    if(e<0)throw new Error('This zip file looks broken');
+    const n=dv.getUint16(e+10,true);let o=dv.getUint32(e+16,true);const ents=[];
+    for(let k=0;k<n&&dv.getUint32(o,true)===0x02014b50;k++){
+      const meth=dv.getUint16(o+10,true),tm=dv.getUint16(o+12,true),dt=dv.getUint16(o+14,true),cs=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),xl=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true);
+      const name=new TextDecoder().decode(u.subarray(o+46,o+46+nl));o+=46+nl+xl+cl;
+      if(name.endsWith('/')||/(^|\/)(__MACOSX|\.)/.test(name))continue;
+      const when=new Date(1980+(dt>>9),((dt>>5)&15)-1,dt&31,tm>>11,(tm>>5)&63,(tm&31)*2).getTime();
+      ents.push({name,meth,cs,lo,when})}
+    let pick=ents.filter(x=>/\.dem(\.(gz|bz2))?$/i.test(x.name));if(!pick.length)pick=ents;
+    const out=[];
+    for(const x of pick){
+      const ds=x.lo+30+dv.getUint16(x.lo+26,true)+dv.getUint16(x.lo+28,true),raw=u.subarray(ds,ds+x.cs);
+      let data;if(x.meth===0)data=raw;
+      else if(x.meth===8){if(!('DecompressionStream' in window))throw new Error('This browser can’t unpack .zip files. Update it or unzip the demo first');data=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()}
+      else throw new Error('This zip uses a packing method that isn’t supported. Unzip it and drop the .dem');
+      try{out.push(...await again(data,x.name.split('/').pop(),isFinite(x.when)?x.when:lm))}catch(err){if(pick.length===1)throw err}
+    }
+    if(!out.length)throw new Error('No demo inside this zip');
+    return out;
+  }
+  if(tx.startsWith('Rar!')||(h[0]===0x37&&h[1]===0x7a&&h[2]===0xbc))throw new Error('RAR and 7z files can’t be opened here. Unpack it and drop the .dem');
+  throw new Error('Not a demo file');
+}
 async function addFiles(list){
   for(const file of list){
     const f={name:file.name,size:file.size,lm:file.lastModified,status:'read',inc:true};IMP.files.push(f);
-    if(/\.dem$/i.test(file.name)){f.status='wait';f.file=file;f.dem=true;continue}
-    if(!/\.json$/i.test(file.name)){f.status='err';f.err='Not a .dem file';continue}
+    if(!/\.json$/i.test(file.name)){f.status='wait';f.file=file;f.dem=true;continue}
     try{const r=cleanRes(JSON.parse(await file.text()));if(!r)throw 0;if(!r.mr)r.mr=guessMR(r);f.res=r;f.status='done';if(r.date){const [y,m,d]=r.date.split('-').map(Number);f.lm=new Date(y,m-1,d,12).getTime()}}
     catch(e){f.status='err';f.err='Not a LadsaStats match file'}
   }
@@ -1533,7 +1576,10 @@ async function addFiles(list){
   for(const f of IMP.files){
     if(f.status!=='wait')continue;f.status='read';renderImport();
     try{
-      const r=await parseDemo(await f.file.arrayBuffer());
+      const parts=await unpackDemo(f.file);
+      parts.slice(1).forEach(x=>IMP.files.push({name:x.name,size:x.buf.byteLength,lm:x.lm,status:'wait',inc:true,dem:true,file:new File([x.buf],x.name,{lastModified:x.lm})}));
+      f.name=parts[0].name;f.lm=parts[0].lm;f.size=parts[0].buf.byteLength;
+      const r=await parseDemo(parts[0].buf);
       const est=r.len?new Date(f.lm-((r.len||0)+(r.tail||0))*1000):null;
       const c=cleanRes({...r,app:'h2h-demo',file:f.name,date:ymd(est||new Date(f.lm)),time:est?String(est.getHours()).padStart(2,'0')+':'+String(est.getMinutes()).padStart(2,'0'):''});if(!c)throw new Error('No rounds found in this demo');
       if(!c.mr)c.mr=guessMR(c);
@@ -1683,7 +1729,7 @@ function renderAdd(){
       <span class="mnote">${m.demo?`<span class="dmk">Demo</span>`:'<span class="mu" title="No demo, so only the score is saved">Score only</span>'}</span>
       <span class="macts">${i?ib('eup','up','Move up',`data-i="${i}"`):'<i class="ibx"></i>'}${i<d.maps.length-1?ib('edn','down','Move down',`data-i="${i}"`):'<i class="ibx"></i>'}${ib('eflip','swap','Swap the two teams on this map',`data-i="${i}"`)}${ib('erep','up2',m.demo?'Replace the demo':'Upload the demo for this map',`data-i="${i}"`)}
         <select class="mmv" data-mk="move" data-i="${i}" aria-label="Move to another match" title="Move to another match"><option value="">Move…</option><option value="new">To a new match</option>${others.map(x=>`<option value="${esc(x.id)}">To ${esc(`${x.A} vs ${x.B}, ${dmy(x.date)}`)}</option>`).join('')}</select>
-        ${ib('erm','x','Remove this map',`data-i="${i}"`)}</span>${m.demo?`<span class="dfl" title="${esc(m.demo.file||'')}">${m.demo.file?esc(m.demo.file):'Demo file name wasn’t saved for this map'}</span>`:''}<input class="mlk" type="url" data-mk="link" data-i="${i}" value="${esc(m.link||'')}" placeholder="Xplay link for ${esc(m.map||'this map')} (optional)" autocomplete="off" aria-label="Xplay link for this map"></div>`}).join('');
+        ${ib('erm','x','Remove this map',`data-i="${i}"`)}</span>${m.demo?`<span class="dfl" title="${esc(m.demo.file||'')}">${m.demo.file?esc(m.demo.file):'Demo file name wasn’t saved for this map'}</span>`:''}<input class="mlk" type="url" data-mk="link" data-i="${i}" value="${esc(m.link||'')}" placeholder="Xplay link for ${esc(m.map||'this map')}" autocomplete="off" aria-label="Xplay link for this map"></div>`}).join('');
   const pend=ED.pend.map(p=>`<div class="mrow lock"><span></span><span></span><span class="mnm">${esc(p.name)}</span><span></span><span></span><span class="mnote">${p.err?`<span class="err">${esc(p.err)}</span>`:'<span class="prog"><i></i></span> <span class="mu">Reading</span>'}</span><span class="macts">${p.err?ib('epx','x','Hide',`data-p="${ED.pend.indexOf(p)}"`):''}</span></div>`).join('');
   const nM=d.maps.length,bo=+d.bo;
   $('#af').innerHTML=`<div class="box"><h2>Edit match <small><a href="#match/${esc(s.id)}">Back to the match</a></small></h2><div class="fg">
@@ -1700,13 +1746,19 @@ function renderAdd(){
   <div class="box"><h2>Maps <small>${nM} map${nM===1?'':'s'}</small></h2>
     <div class="mhead"><span></span><span>#</span><span>Map</span><span class="msch"><b>${esc(d.A||'Team 1')}</b><i>–</i><b>${esc(d.B||'Team 2')}</b></span><span>Rounds</span><span></span><span></span></div>
     <div class="mlist" data-dl="ed">${rows}${pend}${nM?'':'<p class="empty">No maps. Add one below, or delete the match.</p>'}</div>
-    <div class="eadd"><label class="drop mini" id="ed-drop" for="ed-in"><b>Add maps from demos</b><span class="mu">Drop .dem files (or match files) here, or click to choose</span></label><button type="button" data-act="eadd">Add a map without a demo</button></div>
+    <div class="eadd"><label class="drop mini" id="ed-drop" for="ed-in"><b>Add maps from demos</b><span class="mu">Drop demos or Xplay downloads here, or click to choose</span></label><button type="button" data-act="eadd">Add a map without a demo</button></div>
     ${ED.undo?`<div class="undo">${esc(ED.undo.msg)} <button type="button" class="lnk" data-act="eundo">Undo</button></div>`:''}
     ${d.moves.length?`<div class="undo mu">When you save: ${d.moves.map(x=>`${esc(x.m.map)} moves ${x.to==='new'?'to a new match':`to ${esc((D.series.find(y=>y.id===x.to)||{}).A||'')} vs ${esc((D.series.find(y=>y.id===x.to)||{}).B||'')}`}`).join(', ')}</div>`:''}
   </div>
   <div class="bar2"><button type="button" class="dang" data-act="del" data-id="${esc(s.id)}">Delete match</button><div class="pv">${esc(d.A||'Team 1')} vs ${esc(d.B||'Team 2')}</div><span class="err" id="err"></span><button type="button" data-act="cancel">Cancel</button><button type="submit" class="pri"${ED.pend.some(p=>!p.err)?' disabled':''}>Save changes</button></div>`;
 }
 async function edFiles(list,rep){
+  const ex=[];
+  for(const file of list){if(/\.json$/i.test(file.name)){ex.push(file);continue}
+    const p={name:file.name,err:''};ED.pend.push(p);renderAdd();
+    try{for(const x of await unpackDemo(file))ex.push(new File([x.buf],x.name,{lastModified:x.lm}))}catch(e){p.err=String(e&&e.message||e).replace(/^Error:\s*/,'');renderAdd();continue}
+    ED.pend.splice(ED.pend.indexOf(p),1)}
+  list=rep!=null?ex.slice(0,1):ex;
   for(const file of list){
     const p={name:file.name,err:''};ED.pend.push(p);renderAdd();
     try{

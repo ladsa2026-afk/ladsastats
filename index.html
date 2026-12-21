@@ -83,19 +83,19 @@
 
 <section id="v-import" hidden>
   <label class="drop" id="drop" for="dem-in" data-kind="dem">
-    <b>Drop .dem files here</b>
-    <span class="mu">or click to choose. Pick all maps of a series at once, or one at a time. Demos are read on this computer and nothing is uploaded; once imported you can delete them. Zipped demos must be unpacked first.</span>
+    <b>Drop demos here</b>
+    <span class="mu">or click to choose. .dem files and Xplay downloads (.zip, .gz, .bz2) both work. Pick all maps of a series at once, or one at a time.</span>
   </label>
   <label class="drop" id="drop2" for="json-in" data-kind="json" hidden>
     <b>Drop match files here</b>
     <span class="mu">or click to choose. These are the small .json match files from your backup folder (or the old Demo Converter). Use them to rebuild matches without the demos, or to move matches to another computer.</span>
   </label>
-  <input type="file" id="dem-in" accept=".dem" multiple hidden>
+  <input type="file" id="dem-in" multiple hidden>
   <input type="file" id="json-in" accept=".json,application/json" multiple hidden>
   <div id="imp"></div>
 </section>
 
-<section id="v-add" hidden><form id="af" novalidate></form><input type="file" id="ed-in" accept=".dem,.json" multiple hidden></section>
+<section id="v-add" hidden><form id="af" novalidate></form><input type="file" id="ed-in" multiple hidden></section>
 
 <section id="v-settings" hidden><div class="set" id="set"></div></section>
 </main>
@@ -123,6 +123,6 @@
 </nav>
 <script src="supabase.js?v=c7169615"></script>
 <script src="config.js?v=eb535543"></script>
-<script src="app.js?v=0ae43c42"></script>
+<script src="app.js?v=73d921ed"></script>
 </body>
 </html>
