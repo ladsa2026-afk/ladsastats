@@ -939,7 +939,7 @@ function renderMatch(id){
     if(mi!=='all'){const m=s.maps[mi],[p,q]=mapScore(m);
       sumBox=`<div class="msum"><div class="mhd"><div><b>${esc(s.A)}</b><span class="${wc(p,q)}">${p}</span></div><div class="mm"><small>Map</small><b>${esc(m.map)}</b></div><div><b>${esc(s.B)}</b><span class="${wc(q,p)}">${q}</span></div></div>
         <div class="kv"><span>Breakdown</span><span><span class="${wc(p,q)}">${p}</span> : <span class="${wc(q,p)}">${q}</span> &nbsp;(<span class="${m.st}">${m.a1}</span> : <span class="${opp(m.st)}">${m.b1}</span>) (<span class="${opp(m.st)}">${m.a2}</span> : <span class="${m.st}">${m.b2}</span>)${m.ao||m.bo?` (${m.ao} : ${m.bo})`:''}</span></div>`;
-    }else sumBox=`<div class="msum"><div class="mhd mhs"><div><b>${esc(s.A)}</b></div><div class="mm"><small>Maps</small><b><span class="${wc(x,y)}">${x}</span> : <span class="${wc(y,x)}">${y}</span></b></div><div><b>${esc(s.B)}</b></div></div>`;
+    }else sumBox=`<div class="msum"><div class="mhd mhs"><div><b title="${esc(s.A)}">${esc(s.A)}</b></div><div class="mm"><small>Maps</small><b><span class="${wc(x,y)}">${x}</span> : <span class="${wc(y,x)}">${y}</span></b></div><div><b title="${esc(s.B)}">${esc(s.B)}</b></div></div>`;
     const solo=shown.every(m=>(m.demo.ts||5)===1);
     sumBox+=`<div class="kv"><span>Team rating</span><span>${tr(TA)} : ${tr(TB)}</span></div>${solo?'':`<div class="kv"><span>First kills</span><span>${sumT(TA,'ok')} : ${sumT(TB,'ok')}</span></div><div class="kv"><span>Clutches won</span><span>${sumT(TA,'cw')} : ${sumT(TB,'cw')}</span></div>`}</div>`;
     const best=(f,fm)=>{let b=null,bv=-1e9;for(const z of all){const v=f(z);if(v>bv){bv=v;b=z}}return b&&bv>0?[b,fm(bv)]:null};
