@@ -219,6 +219,58 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden)closeDlg()});
 document.addEventListener('click',e=>{if(!e.target.closest('#nav .dd'))$$('#nav .dd.open').forEach(x=>x.classList.remove('open'));if(U.acm&&!e.target.closest('#acct')){U.acm=false;renderAcct()}if(e.target.id==='dlg')closeDlg()});
+/* ---- every table can be sorted by clicking a column header ---- */
+const TSORT=new Map();
+const tHeadRow=t=>t.tHead&&t.tHead.rows.length?t.tHead.rows[t.tHead.rows.length-1]:null;
+const tCanSort=t=>{const h=tHeadRow(t);return !!(h&&t.tBodies[0]&&!t.classList.contains('ebt')&&!t.querySelector('th[data-sort],tbody input,tbody select,tbody textarea'))};
+const tKey=t=>(document.body.dataset.view||'')+'|'+t.className.replace(/\bts\S*/g,'').trim()+'|'+[...tHeadRow(t).cells].map(c=>c.textContent.trim()).join('/');
+const tCol=cell=>{let i=0;for(const c of cell.parentNode.cells){if(c===cell)return i;i+=c.colSpan||1}return -1};
+const tCell=(tr,col)=>{let i=0;for(const c of tr.cells){if(col>=i&&col<i+(c.colSpan||1))return c;i+=c.colSpan||1}return null};
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function tVal(c){
+  if(!c)return null;if(c.dataset.v!=null&&c.dataset.v!=='')return +c.dataset.v;
+  const lk=c.querySelector('a');const t=((lk&&lk.textContent.trim())||c.textContent).replace(/\u2212/g,'-').replace(/\s+/g,' ').trim();
+  if(!t||/^[—–-]$/.test(t)||/^(never|n\/a)$/i.test(t))return null;
+  if(/^(just now|online|now)/i.test(t))return 0;
+  let m=t.match(/^(\d+)\s*(s|sec|m|min|mins|h|hr|hrs|hour|hours|d|day|days|w|wk|week|weeks|mo|month|months|y|yr|year|years)\b.*ago$/i);
+  if(m){const u=m[2].toLowerCase()[0],x=m[2].toLowerCase();const mult=x.startsWith('mo')?43200:{s:1/60,m:1,h:60,d:1440,w:10080,y:525600}[u];return -(+m[1])*mult}
+  m=t.match(/^(?:[A-Za-z]+,? )?(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})/);if(m&&MON[m[2].toLowerCase()]!=null)return new Date(+m[3],MON[m[2].toLowerCase()],+m[1]).getTime();
+  m=t.match(/^(\d{1,2}) ([A-Za-z]{3})[a-z]*$/);if(m&&MON[m[2].toLowerCase()]!=null){const n=new Date();let d=new Date(n.getFullYear(),MON[m[2].toLowerCase()],+m[1]);if(d-n>864e5*2)d.setFullYear(d.getFullYear()-1);return d.getTime()}
+  m=t.match(/^(\d{1,2})[./](\d{1,2})[./](\d{2,4})/);if(m)return new Date(+m[3]<100?2000+ +m[3]:+m[3],m[2]-1,+m[1]).getTime();
+  m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return new Date(+m[1],m[2]-1,+m[3]).getTime();
+  m=t.match(/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?$/i);if(m&&(m[1]||m[2]))return (+m[1]||0)*60+(+m[2]||0);
+  m=t.match(/^(\d{1,2}):(\d{2})$/);if(m)return +m[1]*60+ +m[2];
+  if(/^\d+\s*v\s*\d+/i.test(t))return t.toLowerCase();
+  m=t.match(/^[+-]?\d+(?:[ ,]\d{3})*(?:\.\d+)?/);if(m)return parseFloat(m[0].replace(/[ ,]/g,''));
+  return t.toLowerCase();
+}
+function tApply(t,st){
+  const h=tHeadRow(t),tb=t.tBodies[0];
+  const all=[...tb.rows];all.forEach((r,i)=>{if(r.dataset.oi==null)r.dataset.oi=i});
+  const pinned=r=>r.classList.contains('gs')||r.classList.contains('pin')||(r.cells.length===1&&(r.cells[0].colSpan||1)>1);
+  const rows=all.filter(r=>!pinned(r)),pins=all.filter(pinned);if(rows.length<2&&st)return;
+  const rankCol=h.cells[0]&&h.cells[0].textContent.trim()==='#';
+  if(st){const byRank=rankCol&&st.col===0;
+    const v=rows.map(r=>({r,v:byRank?+r.dataset.oi:tVal(tCell(r,st.col)),i:+r.dataset.oi}));
+    v.sort((a,b)=>{if(a.v==null||b.v==null)return a.v==null&&b.v==null?a.i-b.i:a.v==null?1:-1;
+      const c=typeof a.v==='number'&&typeof b.v==='number'?a.v-b.v:String(a.v).localeCompare(String(b.v),'en',{numeric:true});return c?c*st.dir:a.i-b.i});
+    v.forEach(x=>tb.appendChild(x.r));
+  }else rows.sort((a,b)=>a.dataset.oi-b.dataset.oi).forEach(r=>tb.appendChild(r));
+  pins.forEach(r=>tb.appendChild(r));
+  if(rankCol)[...tb.rows].filter(r=>!pinned(r)).forEach((r,i)=>{const c=r.cells[0];if(c&&/^\d+$/.test(c.textContent.trim()))c.textContent=i+1});
+  [...h.cells].forEach(c=>{c.classList.remove('ts-up','ts-dn');if(st&&tCol(c)===st.col)c.classList.add(st.dir>0?'ts-up':'ts-dn')});
+}
+function tScan(){for(const t of document.querySelectorAll('table:not(.tsdone)')){t.classList.add('tsdone');if(!tCanSort(t))continue;t.classList.add('tsable');
+  [...tHeadRow(t).cells].forEach(c=>{if(!c.textContent.trim()||(c.colSpan||1)>1)c.classList.add('tsno')});
+  const st=TSORT.get(tKey(t));if(st)tApply(t,st)}}
+window.lsT={tCol,tVal,tCell};let tScanQ=0;new MutationObserver(()=>{if(!tScanQ)tScanQ=requestAnimationFrame(()=>{tScanQ=0;tScan()})}).observe(document.body,{childList:true,subtree:true});tScan();
+document.addEventListener('click',e=>{
+  const th=e.target.closest('table.tsable>thead>tr:last-child>th:not(.tsno)');if(!th||e.target.closest('a,button,input,label'))return;
+  const t=th.closest('table'),k=tKey(t),col=tCol(th),cur=TSORT.get(k);
+  let st;if(cur&&cur.col===col)st=cur.dir===cur.first?{col,dir:-cur.dir,first:cur.first}:null;
+  else{const tb=t.tBodies[0];const v=[...tb.rows].map(r=>tVal(tCell(r,col))).find(x=>x!=null);const first=(typeof v==='number'&&!(col===0&&th.textContent.trim()==='#'))?-1:1;st={col,dir:first,first}}
+  if(st)TSORT.set(k,st);else TSORT.delete(k);tApply(t,st);
+});
 /* ---- demo reader on demand (online site loads it only when an admin imports demos) ---- */
 async function needParser(){
   if(document.getElementById('dp-src'))return;
@@ -1167,7 +1219,7 @@ function renderPlayer(sid){
     const p3=G.filter(g=>g.s.date>=cut);
     const chartKeys=keys.slice().reverse(),C3=['#77a2ec','#4fd06a','#e8b04a'],maxR=1.6;
     const bars=chartKeys.map(k=>`<div class="cbg"><div class="cbs">${cols.map(([,fn],ci)=>{const l=fn(per.get(k));if(!l.length)return '<i style="height:0"></i>';const r=rating(l.reduce((t,g)=>sumO(t,g.o),zero()),eco)??0;return `<i style="height:${Math.min(100,r/maxR*100)}%;background:${C3[ci]}" title="${esc(cols[ci][0])}: ${r.toFixed(2)}"></i>`}).join('')}</div><span>${esc(mon(k).replace(/ (\d{4})/,' ’$1').replace('’20','’'))}</span></div>`).join('');
-    body=`<div class="box"><h2>Career rating for ${esc(nm)}</h2><div class="scroll"><table><thead><tr><th>Period</th>${cols.map(c=>`<th class="n">${c[0]}</th>`).join('')}</tr></thead><tbody>${rows}<tr><td><b>Past 3 months</b></td>${cols.map(([,fn])=>cell(fn(p3))).join('')}</tr><tr class="gs"><td><b>Career</b></td>${cols.map(([,fn])=>cell(fn(G))).join('')}</tr></tbody></table></div></div>
+    body=`<div class="box"><h2>Career rating for ${esc(nm)}</h2><div class="scroll"><table><thead><tr><th>Period</th>${cols.map(c=>`<th class="n">${c[0]}</th>`).join('')}</tr></thead><tbody>${rows}<tr class="pin"><td><b>Past 3 months</b></td>${cols.map(([,fn])=>cell(fn(p3))).join('')}</tr><tr class="gs"><td><b>Career</b></td>${cols.map(([,fn])=>cell(fn(G))).join('')}</tr></tbody></table></div></div>
       <div class="box"><h2>Career form</h2><div class="cform"><div class="cyax">${[1.6,1.2,0.8,0.4,0].map(v=>`<span>${v.toFixed(2)}</span>`).join('')}</div><div class="cplot"><em style="bottom:${1/maxR*100}%"></em>${bars}</div></div><div class="sleg" style="justify-content:center">${cols.map((c,i)=>`<span><i style="background:${C3[i]}"></i>${c[0]}</span>`).join('')}</div></div>`;
   }else if(f.tab==='weapons'){
     const wk={};for(const g of G)for(const w in g.x.wk||{}){const z=wk[w]||(wk[w]={k:0,hs:0});z.k+=g.x.wk[w].k;z.hs+=g.x.wk[w].hs}

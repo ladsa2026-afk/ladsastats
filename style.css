@@ -1425,5 +1425,9 @@ button.pfav.on{color:#f5c542!important}
 .clsel select{width:100%;min-height:30px;font-size:12.5px}
 .aupl{display:inline-flex;align-items:center;gap:6px}
 .aupl select{min-height:28px;font-size:12.5px;width:auto;max-width:220px}
+/* click any column header to sort */
+table.tsable>thead>tr:last-child>th:not(.tsno){cursor:pointer;user-select:none}
+table.tsable>thead>tr:last-child>th:not(.tsno):hover{color:#fff}
+th.ts-up::after{content:" \2191";color:var(--ac)}th.ts-dn::after{content:" \2193";color:var(--ac)}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
