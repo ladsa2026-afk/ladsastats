@@ -17,6 +17,7 @@ function applyRole(){
   document.documentElement.classList.toggle('pub',RO());
   document.documentElement.classList.toggle('cloud',!!CLOUD);
   document.documentElement.classList.toggle('is-admin',isAdmin());
+  tmNav();
 }
 /* ---- saving (admins only; the database refuses everyone else anyway) ---- */
 let SNAP={s:new Map(),p:new Map(),set:''},SAVEQ=null,SAVEST='ok';
@@ -59,6 +60,7 @@ async function loadMe(){
     ME=data||null;if(ME)PROF.set(ME.id,ME);
     if(ME){const {data:cl}=await SB.from('claims').select('*').order('created_at',{ascending:false});(cl||[]).forEach(c=>c.user_id===ME.id&&MYCLAIMS.push(c));if(isAdmin())ALLCLAIMS=cl||[]}
   }
+  try{await loadAccess()}catch(e){ACC=new Set()}
   applyRole();
 }
 async function cloudInit(){
@@ -153,10 +155,11 @@ function renderAdmin(){
   players.sort((a,b)=>a[1].localeCompare(b[1]));
   const pend=ALLCLAIMS.filter(c=>c.status==='pending');
   const claimsBox=`<div class="box"><h2>Player claims <small>${pend.length} waiting</small></h2>${pend.length?`<div class="scroll"><table><tbody>${pend.map(c=>{const u=PROF.get(c.user_id);return `<tr><td>${uav(u,22)} ${esc(nameOf(u))} <span class="mu">@${esc(u?.username||'?')}</span></td><td>wants to be ${plink(c.sid,pName(c.sid,''))}${claimedBy(c.sid)?` <span class="mu">(already claimed by ${esc(nameOf(claimedBy(c.sid)))})</span>`:''}</td><td class="n"><button type="button" class="sm" data-act="clok" data-id="${c.id}">Approve</button> <button type="button" class="sm" data-act="clno" data-id="${c.id}">Reject</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No requests.</p>'}</div>`;
-  const users=`<div class="box"><h2>Accounts <small>${P.length}</small></h2><div class="scroll"><table class="adu"><thead><tr><th>User</th><th>Picture</th><th>Role</th><th>Player</th><th>Password</th><th></th></tr></thead><tbody>${P.map(u=>{const me=u.id===ME.id;return `<tr><td><a class="aul" href="#admin/${u.id}">${uav(u,26)} <b>${esc(nameOf(u))}</b> <span class="mu">@${esc(u.username)}</span></a></td>
+  const users=`<div class="box"><h2>Accounts <small>${P.length}</small></h2><div class="scroll"><table class="adu"><thead><tr><th>User</th><th>Picture</th><th>Role</th><th>Player</th><th>Team maker</th><th>Password</th><th></th></tr></thead><tbody>${P.map(u=>{const me=u.id===ME.id;return `<tr><td><a class="aul" href="#admin/${u.id}">${uav(u,26)} <b>${esc(nameOf(u))}</b> <span class="mu">@${esc(u.username)}</span></a></td>
     <td class="nw"><button type="button" class="sm" data-act="admimg" data-id="${u.id}">Change</button>${u.avatar?` <button type="button" class="sm" data-act="admimgx" data-id="${u.id}" title="Remove picture">Remove</button>`:''}</td>
     <td><select data-adm="role" data-id="${u.id}"${me?' disabled title="You can’t change your own role"':''}>${['user','admin'].map(r=>`<option value="${r}"${u.role===r?' selected':''}>${r==='admin'?'Admin':'User'}</option>`).join('')}</select></td>
     <td><select data-adm="sid" data-id="${u.id}"><option value="">Not linked</option>${players.map(([sid,n])=>`<option value="${esc(sid)}"${u.claimed_sid===sid?' selected':''}>${esc(n)}</option>`).join('')}</select></td>
+    <td class="c">${u.role==='admin'?'<span class="mu" title="Admins always have it">Yes</span>':`<label class="tmacc"><input type="checkbox" data-adm="tm" data-id="${u.id}"${ALLACC.has(u.id+'|team_maker')?' checked':''}> <span>Access</span></label>`}</td>
     <td><span class="pwr"><input type="password" placeholder="New password" minlength="6" id="pw-${u.id}" autocomplete="new-password"><button type="button" class="sm" data-act="admpw" data-id="${u.id}">Set</button></span></td>
     <td class="n">${me?'<span class="mu">You</span>':`<button type="button" class="sm danger" data-act="admdel" data-id="${u.id}">Delete</button>`}</td></tr>`}).join('')}</tbody></table></div></div>`;
   const data=`<div class="box"><h2>Stats data</h2><div class="mef">
@@ -210,6 +213,7 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('change',async e=>{
   const t=e.target;if(!t.dataset||!t.dataset.adm)return;
+  if(t.dataset.adm==='tm'){const ok=await setAccess(t.dataset.id,t.checked);if(!ok)t.checked=!t.checked;return}
   if(t.dataset.adm==='acct'){
     const sid=t.dataset.sid,uid=t.value;
     const others=[...PROF.values()].filter(u=>u.claimed_sid===sid&&u.id!==uid);
@@ -224,6 +228,113 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden)closeDlg()});
 document.addEventListener('click',e=>{if(!e.target.closest('#nav .dd'))$$('#nav .dd.open').forEach(x=>x.classList.remove('open'));if(U.acm&&!e.target.closest('#acct')){U.acm=false;renderAcct()}if(e.target.id==='dlg')closeDlg()});
+/* ---- Team maker: only admins and people an admin gives access to ---- */
+let ACC=new Set(),ALLACC=new Set();
+const canTM=()=>!!CLOUD&&(isAdmin()||ACC.has('team_maker'));
+async function loadAccess(){
+  ACC=new Set();ALLACC=new Set();if(!ME||!SB)return;
+  const {data}=await SB.from('feature_access').select('user_id,feature');
+  for(const r of data||[]){if(r.user_id===ME.id)ACC.add(r.feature);ALLACC.add(r.user_id+'|'+r.feature)}
+}
+function tmNav(){
+  const Q=x=>document.querySelector(x);document.querySelectorAll('.tmk').forEach(e=>e.remove());
+  if(!canTM())return;
+  const h=Q('#nav a[href="#h2h"]');if(h)h.insertAdjacentHTML('afterend','<a class="tmk" href="#teammaker">Team maker</a>');
+  const l=Q('.lnav a[href="#h2h"]')||Q('.lnav a:last-child');if(l)l.insertAdjacentHTML('afterend','<a class="tmk" href="#teammaker">Team maker</a>');
+}
+async function setAccess(uid,on){
+  const {error}=on?await SB.from('feature_access').insert({user_id:uid,feature:'team_maker'}):await SB.from('feature_access').delete().eq('user_id',uid).eq('feature','team_maker');
+  if(error){toast('Couldn’t save');return false}
+  ALLACC[on?'add':'delete'](uid+'|team_maker');toast(on?'Team maker access given':'Team maker access removed');return true;
+}
+const TM=()=>{U.tm=U.tm||{};const t=U.tm;t.sel=t.sel||[];t.guests=t.guests||[];t.n=t.n||2;t.per=t.per||'90';return t};
+function tmPool(){
+  const t=TM(),from=t.per==='all'?'':ymd(new Date(Date.now()-864e5*(+t.per)));
+  const list=D.series.filter(s=>!from||(s.date||'')>=from).map(s=>({...s,maps:s.maps.filter(m=>t.v1||mLabel(m,s)!=='1v1')})).filter(s=>s.maps.length);
+  const A=new Map(pAgg(list,'all').map(x=>[x.sid,x]));
+  const every=new Map(pAgg(D.series,'all').map(x=>[x.sid,x]));
+  return {A,every};
+}
+function tmPlayers(){
+  const {A,every}=tmPool(),t=TM();
+  const out=[];
+  for(const [sid,x] of every){const a=A.get(sid),r=a?rating(a.o):null,maps=a?a.maps:0;
+    out.push({id:sid,sid,name:pName(sid,x.lastName),r,maps,use:((r??1)*maps+2)/(maps+2),last:x.last})}
+  for(const g of t.guests)out.push({id:g.id,guest:true,name:g.name,r:g.r,maps:0,use:g.r,last:''});
+  return out;
+}
+function tmSplit(ps,k,want){
+  const n=ps.length,sz=Array.from({length:k},(_,i)=>Math.floor(n/k)+(i<n%k?1:0));
+  const score=teams=>{const s=teams.map(T=>T.reduce((a,p)=>a+p.use,0));return Math.max(...s)-Math.min(...s)};
+  const found=new Map();const keep=teams=>{const key=teams.map(T=>T.map(p=>p.id).sort().join(',')).sort().join('|');if(!found.has(key))found.set(key,{teams:teams.map(T=>[...T]),d:score(teams)})};
+  if(k===2&&n<=20){
+    const a=sz[0],idx=[...Array(n).keys()];const pick=[];
+    const rec=(st)=>{if(pick.length===a){const s=new Set(pick);if(sz[0]===sz[1]&&!s.has(0))return;keep([pick.map(i=>ps[i]),idx.filter(i=>!s.has(i)).map(i=>ps[i])]);return}
+      for(let i=st;i<=n-(a-pick.length);i++){pick.push(i);rec(i+1);pick.pop()}};
+    rec(0);
+  }else{
+    for(let it=0;it<400;it++){
+      const sh=[...ps].sort(()=>Math.random()-.5);let T=[],o=0;for(const z of sz){T.push(sh.slice(o,o+z));o+=z}
+      let best=score(T),imp=true;
+      while(imp){imp=false;
+        for(let i=0;i<k;i++)for(let j=i+1;j<k;j++)for(let x=0;x<T[i].length;x++)for(let y=0;y<T[j].length;y++){
+          [T[i][x],T[j][y]]=[T[j][y],T[i][x]];const sc=score(T);if(sc<best-1e-9){best=sc;imp=true}else [T[i][x],T[j][y]]=[T[j][y],T[i][x]]}}
+      keep(T);
+    }
+  }
+  const all=[...found.values()].sort((x,y)=>x.d-y.d);
+  const top=all.filter(x=>x.d<=all[0].d+0.05).slice(0,40);
+  return top[want%top.length]||all[0];
+}
+function renderTeamMaker(){
+  const el=$('#v-teammaker');if(!el)return;
+  if(!canTM()){el.innerHTML=CLOUDWAIT?'<div class="box ldbox"><span class="ldsp" aria-hidden="true"></span><p>Loading…</p></div>':'';return}
+  const t=TM(),P=tmPlayers(),byId=new Map(P.map(p=>[p.id,p]));
+  t.sel=t.sel.filter(id=>byId.has(id));
+  const q=(t.q||'').trim().toLowerCase();
+  const sel=new Set(t.sel);
+  const rt=p=>p.r==null?'<span class="mu">–</span>':`<span class="${p.r>=1.1?'W':p.r<=0.9?'L':''}">${p.r.toFixed(2)}</span>`;
+  const list=P.filter(p=>!q||p.name.toLowerCase().includes(q)).sort((a,b)=>(sel.has(b.id)-sel.has(a.id))||String(b.last).localeCompare(String(a.last))||a.name.localeCompare(b.name));
+  const pick=`<div class="box tmpick"><h2>Who’s playing <span class="mu">${t.sel.length} picked</span>${t.sel.length?'<button type="button" class="lnk" data-act="tmclr">Clear</button>':''}</h2>
+    <div class="tmq"><input type="search" id="tmq" placeholder="Search players" value="${esc(t.q||'')}" autocomplete="off"></div>
+    <div class="tml">${list.map(p=>`<button type="button" class="tmp${sel.has(p.id)?' on':''}" data-act="tmp" data-id="${esc(p.id)}"><span class="tck"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${p.guest?`<span class="uav ui" style="width:22px;height:22px;font-size:11px">${esc(p.name[0]||'?')}</span>`:av(p.sid,22,p.name)}<span class="tmn">${esc(p.name)}${p.guest?' <small class="mu">guest</small>':''}</span><span class="tmr">${rt(p)}<small class="mu">${p.guest?'':p.maps+' map'+(p.maps===1?'':'s')}</small></span></button>`).join('')||'<p class="empty">No players found.</p>'}</div>
+    <form class="tmg" id="tmg"><input name="n" placeholder="Guest name" maxlength="24" required><input name="r" type="number" step="0.01" min="0.3" max="2.5" value="1.00" title="Rating" required><button type="submit" class="btn">Add guest</button></form></div>`;
+  const n=t.sel.length,k=t.n;
+  let res='';
+  if(n<k*1||n<2)res=`<p class="empty">Pick at least ${Math.max(2,k)} players.</p>`;
+  else{
+    const ps=t.sel.map(id=>byId.get(id));
+    let sp=t.res&&t.res.ids&&t.res.ids.flat().length===n&&t.res.ids.flat().every(id=>sel.has(id))&&t.res.ids.length===k?t.res.ids.map(T=>T.map(id=>byId.get(id))):null;
+    if(!sp){sp=tmSplit(ps,k,t.alt||0).teams;t.res={ids:sp.map(T=>T.map(p=>p.id))};saveUI()}
+    const sums=sp.map(T=>T.reduce((a,p)=>a+p.use,0)),d=Math.max(...sums)-Math.min(...sums);
+    res=`<div class="tmres" style="--k:${k}">${sp.map((T,i)=>`<div class="tmt"><div class="tmth"><b>Team ${i+1}</b><span>${T.length} player${T.length===1?'':'s'}</span><span class="tma" data-tip="Average rating">${(sums[i]/T.length).toFixed(2)}</span></div>${T.map(p=>`<button type="button" class="tmm${t.pk===p.id?' pk':''}" data-act="tmsw" data-id="${esc(p.id)}">${p.guest?`<span class="uav ui" style="width:20px;height:20px;font-size:10px">${esc(p.name[0]||'?')}</span>`:av(p.sid,20,p.name)}<span class="tmn">${esc(p.name)}</span>${rt(p)}</button>`).join('')}</div>`).join('')}</div>
+      <div class="tmfoot">${new Set(sp.map(T=>T.length)).size===1?(()=>{const av2=sp.map((T,i)=>sums[i]/T.length),dd=Math.max(...av2)-Math.min(...av2);return `<span class="${dd<=0.03?'W':dd>=0.12?'L':''}">Difference ${dd.toFixed(2)}</span>`})():`<span>${sp.map(T=>T.length).join(' v ')}</span><span class="mu">The bigger team gets the lower ratings</span>`}<span class="mu">${t.pk?'Click a player on another team to swap them':'Click two players to swap them'}</span></div>`;
+  }
+  const opts=`<div class="tmo"><div class="tmog"><small>Teams</small><div class="tg">${[2,3,4].map(x=>`<button type="button" class="${k===x?'on':''}" data-act="tmn" data-n="${x}">${x}</button>`).join('')}</div></div>
+    <div class="tmog"><small>Ratings from</small><select id="tmper">${[['30','Last 30 days'],['90','Last 3 months'],['365','Last year'],['all','All time']].map(([v,l])=>`<option value="${v}"${t.per===v?' selected':''}>${l}</option>`).join('')}</select></div>
+    <label class="tmog tmv1"><input type="checkbox" id="tmv1"${t.v1?' checked':''}> Count 1v1s</label>
+    <div class="tmbtn"><button type="button" class="btn pri" data-act="tmgo"${n<Math.max(2,k)?' disabled':''}>New fair teams</button><button type="button" class="btn" data-act="tmcopy"${n<Math.max(2,k)?' disabled':''}>Copy</button></div></div>`;
+  el.innerHTML=`<h2 class="pgh">Team maker</h2><div class="tmw">${pick}<div class="box tmbox"><h2>Teams</h2>${opts}${res}</div></div>`;
+  const qi=$('#tmq');qi.oninput=()=>{t.q=qi.value;const p=qi.selectionStart;renderTeamMaker();const n2=$('#tmq');n2.focus();n2.setSelectionRange(p,p)};
+  $('#tmper').onchange=e=>{t.per=e.target.value;t.res=null;saveUI();renderTeamMaker()};
+  $('#tmv1').onchange=e=>{t.v1=e.target.checked;t.res=null;saveUI();renderTeamMaker()};
+  $('#tmg').onsubmit=e=>{e.preventDefault();const f=e.target,nm=f.n.value.trim(),r=Math.min(2.5,Math.max(0.3,+f.r.value||1));if(!nm)return;const id='g'+Date.now().toString(36);t.guests.push({id,name:nm,r});t.sel.push(id);t.res=null;saveUI();renderTeamMaker()};
+}
+function tmAct(act,b){
+  const t=TM();
+  if(act==='tmp'){const id=b.dataset.id,i=t.sel.indexOf(id);if(i<0)t.sel.push(id);else{t.sel.splice(i,1);if(id[0]==='g'&&t.guests.some(g=>g.id===id))t.guests=t.guests.filter(g=>g.id!==id)}t.res=null;t.pk=null}
+  else if(act==='tmclr'){t.sel=[];t.guests=[];t.res=null;t.pk=null}
+  else if(act==='tmn'){t.n=+b.dataset.n;t.res=null;t.pk=null}
+  else if(act==='tmgo'){t.alt=(t.alt||0)+1;t.res=null;t.pk=null}
+  else if(act==='tmsw'){const id=b.dataset.id;
+    if(!t.pk||t.pk===id)t.pk=t.pk===id?null:id;
+    else{const R=t.res.ids,a=R.findIndex(T=>T.includes(t.pk)),c=R.findIndex(T=>T.includes(id));
+      if(a===c)t.pk=id;else{R[a][R[a].indexOf(t.pk)]=id;R[c][R[c].indexOf(id)]=t.pk;t.pk=null}}}
+  else if(act==='tmcopy'){const byId=new Map(tmPlayers().map(p=>[p.id,p]));const txt=(t.res?.ids||[]).map((T,i)=>`Team ${i+1}: `+T.map(id=>byId.get(id)?.name||'?').join(', ')).join('\n');
+    navigator.clipboard?.writeText(txt).then(()=>toast('Teams copied'),()=>toast('Couldn’t copy'));return}
+  saveUI();renderTeamMaker();
+}
+
 /* ---- every table can be sorted by clicking a column header ---- */
 const TSORT=new Map();
 const tHeadRow=t=>t.tHead&&t.tHead.rows.length?t.tHead.rows[t.tHead.rows.length-1]:null;
@@ -1907,6 +2018,7 @@ document.addEventListener('click',e=>{
   if(a==='cmp'){U.cmp=U.cmp===b.dataset.id?'':b.dataset.id;saveUI();render()}
   if(a==='afclr'){U.af={side:'all',own:'',opp:'',rres:'',mres:''};saveUI();render()}
   if(a==='del'&&arm(b)){const i=D.series.findIndex(s=>s.id===b.dataset.id);if(i>-1){const [s]=D.series.splice(i,1);commit();go('results');toast('Match deleted',()=>{D.series.splice(i,0,s);commit();render()})}}
+  if(['tmp','tmclr','tmn','tmgo','tmsw','tmcopy'].includes(a)){tmAct(a,b);return}
   if(a==='tab'){const id=view()[1];U.mapTab={...(U.mapTab||{}),[id]:b.dataset.v==='all'?'all':+b.dataset.v};saveUI();render()}
   if(a==='side'){U.side=b.dataset.v;saveUI();render()}
   if(a==='eco'){U.eco=!U.eco;saveUI();render()}
@@ -2144,7 +2256,7 @@ function renderAdminUser(id){
   const PN={results:'Results',match:'Match',players:'Players',player:'Player',leaders:'Leaderboards',h2h:'Head-to-head',teams:'Teams',team:'Team',maps:'Maps',me:'My profile',admin:'Admin',import:'Import demos',files:'Import match files',add:'Edit match',settings:'Settings'};
   const what=(v,a)=>{if(v==='player')return `${PN[v]}: ${plink(a,pName(a,a))}`;if(v==='match'){const s=D.series.find(x=>x.id===a);return s?`${PN[v]}: <a href="#match/${esc(a)}">${esc(s.A)} vs ${esc(s.B)}</a>`:`${PN[v]}`}if(v==='team')return `${PN[v]}: ${esc(a)}`;return esc(PN[v]||v)};
   const tm=t=>{const d=new Date(t);return `${dmy(ymd(d))} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
-  const head=`<p class="aback"><a href="#admin">‹ Admin</a></p><div class="box auh">${uav(u,64)}<div><h2 class="pgh">${esc(nameOf(u))}</h2><div class="mu">@${esc(u.username)}${u.role==='admin'?' <span class="tg">ADMIN</span>':''}</div><div class="aum"><label class="aupl">Player <select data-adm="sid" data-id="${u.id}"><option value="">Not linked</option>${(()=>{const seen=new Set(),L=[];for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])if(!seen.has(p.sid)){seen.add(p.sid);L.push([p.sid,pName(p.sid,p.name)])}return L.sort((a,b)=>a[1].localeCompare(b[1]))})().map(([sid,n])=>`<option value="${esc(sid)}"${cs===sid?' selected':''}>${esc(n)}</option>`).join('')}</select></label>${cs?plink(cs,'Open profile'):''}<span data-tip="${esc(exactT(u.created_at))}">Joined ${esc(dmy(ymd(new Date(u.created_at))))}</span>${X?`<span${X.last?` data-tip="${esc(exactT(X.last))}"`:''}>${ago(X.last)==='Online now'?'<b class="W">Online now</b>':'Last online '+ago(X.last)}</span>`:''}</div></div>
+  const head=`<p class="aback"><a href="#admin">‹ Admin</a></p><div class="box auh">${uav(u,64)}<div><h2 class="pgh">${esc(nameOf(u))}</h2><div class="mu">@${esc(u.username)}${u.role==='admin'?' <span class="tg">ADMIN</span>':''}</div><div class="aum"><label class="aupl">Player <select data-adm="sid" data-id="${u.id}"><option value="">Not linked</option>${(()=>{const seen=new Set(),L=[];for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])if(!seen.has(p.sid)){seen.add(p.sid);L.push([p.sid,pName(p.sid,p.name)])}return L.sort((a,b)=>a[1].localeCompare(b[1]))})().map(([sid,n])=>`<option value="${esc(sid)}"${cs===sid?' selected':''}>${esc(n)}</option>`).join('')}</select></label>${cs?plink(cs,'Open profile'):''}${u.role!=='admin'?`<label class="tmacc"><input type="checkbox" data-adm="tm" data-id="${u.id}"${ALLACC.has(u.id+'|team_maker')?' checked':''}> <span>Team maker</span></label>`:''}<span data-tip="${esc(exactT(u.created_at))}">Joined ${esc(dmy(ymd(new Date(u.created_at))))}</span>${X?`<span${X.last?` data-tip="${esc(exactT(X.last))}"`:''}>${ago(X.last)==='Online now'?'<b class="W">Online now</b>':'Last online '+ago(X.last)}</span>`:''}</div></div>
     <div class="aua"><button type="button" class="sm" data-act="admimg" data-id="${u.id}">Change picture</button>${u.avatar?`<button type="button" class="sm" data-act="admimgx" data-id="${u.id}">Remove picture</button>`:''}</div></div>`;
   if(!X){el.innerHTML=head+`<div class="box"><p class="empty">${AU.err?esc(AU.err):'Loading…'}</p></div>`;return}
   const tiles=[[X.visits_all,'Visits'],[dur(X.secs_all),'Time on the site'],[X.views_all,'Page views'],[X.visits_all?dur(X.secs_all/X.visits_all):'–','Average visit'],[X.first?dmy(ymd(new Date(X.first))):'–','First visit']];
@@ -2231,7 +2343,8 @@ function activityBox(){
   <div class="box"><h2>Pages people use</h2><div class="scroll"><table><tbody>${(A.pages||[]).map(([v,n])=>`<tr><td>${esc(PN[v]||v)}</td><td class="n">${n}</td></tr>`).join('')||'<tr><td class="mu">Nothing yet</td></tr>'}</tbody></table></div></div></div></div>`;
 }
 
-const VIEWS=['results','maps','match','players','player','leaders','me','admin','h2h','teams','team','import','files','add','settings'];
+const VIEWS=['results','maps','match','players','player','leaders','me','admin','h2h','teams','team','import','files','add','settings','teammaker'];
+{const a=document.getElementById('v-admin');if(a&&!document.getElementById('v-teammaker'))a.insertAdjacentHTML('afterend','<section id="v-teammaker" hidden></section>')}
 function view(){const h=decodeURIComponent(location.hash.slice(1)),i=h.indexOf('/'),v=i<0?h:h.slice(0,i),arg=i<0?'':h.slice(i+1);return VIEWS.includes(v)?[v,arg]:['results','']}
 function go(v){if(location.hash==='#'+v)route();else location.hash='#'+v}
 /* ===== results list (right sidebar), HLTV style ===== */
@@ -2406,9 +2519,9 @@ function render(){
   $('#maps').innerHTML=[...new Set([...MAPS,...mapsAll()])].map(t=>`<option value="${esc(t)}">`).join('');
   status();
   const [v,arg]=view();
-  const TT={results:'Results',maps:'Maps',players:'Players',leaders:'Leaderboards',me:'My profile',admin:'Users and claims',h2h:'Head-to-head',teams:'Teams',import:'Import demos',files:'Import match files',add:'Edit match',settings:'Settings'};
+  const TT={results:'Results',maps:'Maps',players:'Players',leaders:'Leaderboards',me:'My profile',admin:'Users and claims',h2h:'Head-to-head',teams:'Teams',teammaker:'Team maker',import:'Import demos',files:'Import match files',add:'Edit match',settings:'Settings'};
   document.title=(TT[v]?TT[v]+' - ':'')+'LadsaStats';
-  ({results:renderResults,maps:renderMaps,match:()=>renderMatch(arg),players:renderPlayers,player:()=>renderPlayer(arg),leaders:()=>renderLeaders(arg),me:renderMe,admin:renderAdmin,h2h:renderH2H,teams:renderTeams,import:renderImport,files:renderImport,team:()=>renderTeam(arg),add:renderAdd,settings:renderSettings})[v]();
+  ({results:renderResults,maps:renderMaps,match:()=>renderMatch(arg),players:renderPlayers,player:()=>renderPlayer(arg),leaders:()=>renderLeaders(arg),me:renderMe,admin:renderAdmin,h2h:renderH2H,teams:renderTeams,teammaker:renderTeamMaker,import:renderImport,files:renderImport,team:()=>renderTeam(arg),add:renderAdd,settings:renderSettings})[v]();
   requestAnimationFrame(fitNames);
 }
 /* build the view-only copy: same page, no demo reader, data built in */
@@ -2426,9 +2539,12 @@ async function publishSite(){
 }
 function route(){
   document.body.classList.remove('dopen');
-  if(RO()&&['import','files','add','settings','admin'].includes(view()[0])){location.replace('#results');return}
+  if(RO()&&['import','files','add','settings','admin'].includes(view()[0])){
+    if(CLOUDWAIT){const w=view()[0]==='files'?'import':view()[0];for(const x of VIEWS)if(x!=='files')$('#v-'+x).hidden=x!==w;$('#v-'+w).innerHTML='<div class="box ldbox"><span class="ldsp" aria-hidden="true"></span><p>Loading…</p></div>';return}
+    location.replace('#results');return}
   const [v]=view();document.body.dataset.view=v;
   if(CLOUD&&v==='settings'){location.replace(isAdmin()?'#admin':'#results');return}
+  if(v==='teammaker'&&!canTM()&&!CLOUDWAIT){location.replace('#results');return}
   for(const x of VIEWS)if(x!=='files')$('#v-'+x).hidden=x!==(v==='files'?'import':v);
   const navv=v==='match'?'results':v==='player'?'players':v==='team'?'teams':v;
   for(const a of $$('#nav a, .lnav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+navv);
