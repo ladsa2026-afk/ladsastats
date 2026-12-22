@@ -247,21 +247,20 @@ async function setAccess(uid,on){
   if(error){toast('Couldn’t save');return false}
   ALLACC[on?'add':'delete'](uid+'|team_maker');toast(on?'Team maker access given':'Team maker access removed');return true;
 }
-const TM=()=>{U.tm=U.tm||{};const t=U.tm;t.sel=t.sel||[];t.guests=t.guests||[];t.n=t.n||2;t.per=t.per||'90';return t};
+const TM=()=>{U.tm=U.tm||{};const t=U.tm;t.sel=t.sel||[];t.guests=t.guests||[];return t};
 function tmPool(){
-  const t=TM(),from=t.per==='all'?'':ymd(new Date(Date.now()-864e5*(+t.per)));
-  const list=D.series.filter(s=>!from||(s.date||'')>=from).map(s=>({...s,maps:s.maps.filter(m=>t.v1||mLabel(m,s)!=='1v1')})).filter(s=>s.maps.length);
+  const list=gl();
   const A=new Map(pAgg(list,'all').map(x=>[x.sid,x]));
   const every=new Map(pAgg(D.series,'all').map(x=>[x.sid,x]));
-  return {A,every};
+  return {A,every,maps:list.reduce((a,s)=>a+s.maps.length,0)};
 }
 function tmPlayers(){
-  const {A,every}=tmPool(),t=TM();
+  const {A,every,maps}=tmPool(),t=TM();
   const out=[];
-  for(const [sid,x] of every){const a=A.get(sid),r=a?rating(a.o):null,maps=a?a.maps:0;
-    out.push({id:sid,sid,name:pName(sid,x.lastName),r,maps,use:((r??1)*maps+2)/(maps+2),last:x.last})}
+  for(const [sid,x] of every){const a=A.get(sid),r=a?rating(a.o):null,n=a?a.maps:0;
+    out.push({id:sid,sid,name:pName(sid,x.lastName),r,maps:n,use:((r??1)*n+2)/(n+2),last:x.last})}
   for(const g of t.guests)out.push({id:g.id,guest:true,name:g.name,r:g.r,maps:0,use:g.r,last:''});
-  return out;
+  out.maps=maps;return out;
 }
 function tmSplit(ps,k,want){
   const n=ps.length,sz=Array.from({length:k},(_,i)=>Math.floor(n/k)+(i<n%k?1:0));
@@ -291,40 +290,33 @@ function renderTeamMaker(){
   if(!canTM()){el.innerHTML=CLOUDWAIT?'<div class="box ldbox"><span class="ldsp" aria-hidden="true"></span><p>Loading…</p></div>':'';return}
   const t=TM(),P=tmPlayers(),byId=new Map(P.map(p=>[p.id,p]));
   t.sel=t.sel.filter(id=>byId.has(id));
-  const q=(t.q||'').trim().toLowerCase();
-  const sel=new Set(t.sel);
+  const q=(t.q||'').trim().toLowerCase(),sel=new Set(t.sel);
   const rt=p=>p.r==null?'<span class="mu">–</span>':`<span class="${p.r>=1.1?'W':p.r<=0.9?'L':''}">${p.r.toFixed(2)}</span>`;
-  const list=P.filter(p=>!q||p.name.toLowerCase().includes(q)).sort((a,b)=>(sel.has(b.id)-sel.has(a.id))||String(b.last).localeCompare(String(a.last))||a.name.localeCompare(b.name));
-  const pick=`<div class="box tmpick"><h2>Who’s playing <span class="mu">${t.sel.length} picked</span>${t.sel.length?'<button type="button" class="lnk" data-act="tmclr">Clear</button>':''}</h2>
-    <div class="tmq"><input type="search" id="tmq" placeholder="Search players" value="${esc(t.q||'')}" autocomplete="off"></div>
-    <div class="tml">${list.map(p=>`<button type="button" class="tmp${sel.has(p.id)?' on':''}" data-act="tmp" data-id="${esc(p.id)}"><span class="tck"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${p.guest?`<span class="uav ui" style="width:22px;height:22px;font-size:11px">${esc(p.name[0]||'?')}</span>`:av(p.sid,22,p.name)}<span class="tmn">${esc(p.name)}${p.guest?' <small class="mu">guest</small>':''}</span><span class="tmr">${rt(p)}<small class="mu">${p.guest?'':p.maps+' map'+(p.maps===1?'':'s')}</small></span></button>`).join('')||'<p class="empty">No players found.</p>'}</div>
+  const pic=(p,z)=>p.guest?`<span class="uav ui" style="width:${z}px;height:${z}px;font-size:${Math.round(z/2)}px">${esc(p.name[0]||'?')}</span>`:av(p.sid,z,p.name);
+  const list=P.filter(p=>!q||p.name.toLowerCase().includes(q)).sort((a,b)=>String(b.last).localeCompare(String(a.last))||a.name.localeCompare(b.name));
+  const n=t.sel.length;
+  const pick=`<div class="box tmpick"><h2>Who’s playing <span class="mu">${n} picked</span>${n?'<button type="button" class="lnk" data-act="tmclr">Clear</button>':''}</h2>
+    <div class="tmq"><input type="search" id="tmq" placeholder="Search players" value="${esc(t.q||'')}" autocomplete="off"><span class="tmnote">Ratings follow your filters${P.maps?` (${P.maps} map${P.maps===1?'':'s'})`:''}. Change them to use other games.</span></div>
+    <div class="tml">${list.map(p=>`<button type="button" class="tmp${sel.has(p.id)?' on':''}" data-act="tmp" data-id="${esc(p.id)}" aria-pressed="${sel.has(p.id)}"><span class="tck"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${pic(p,24)}<span class="tmn">${esc(p.name)}${p.guest?' <small class="mu">guest</small>':''}</span><span class="tmr">${rt(p)}<small class="mu">${p.guest?'':p.maps+' map'+(p.maps===1?'':'s')}</small></span></button>`).join('')||'<p class="empty">No players found.</p>'}</div>
     <form class="tmg" id="tmg"><input name="n" placeholder="Guest name" maxlength="24" required><input name="r" type="number" step="0.01" min="0.3" max="2.5" value="1.00" title="Rating" required><button type="submit" class="btn">Add guest</button></form></div>`;
-  const n=t.sel.length,k=t.n;
   let res='';
-  if(n<k*1||n<2)res=`<p class="empty">Pick at least ${Math.max(2,k)} players.</p>`;
+  if(n<2)res=`<p class="empty tmemp">Pick at least 2 players.</p>`;
   else{
     const ps=t.sel.map(id=>byId.get(id));
-    let sp=t.res&&t.res.ids&&t.res.ids.flat().length===n&&t.res.ids.flat().every(id=>sel.has(id))&&t.res.ids.length===k?t.res.ids.map(T=>T.map(id=>byId.get(id))):null;
-    if(!sp){sp=tmSplit(ps,k,t.alt||0).teams;t.res={ids:sp.map(T=>T.map(p=>p.id))};saveUI()}
-    const sums=sp.map(T=>T.reduce((a,p)=>a+p.use,0)),d=Math.max(...sums)-Math.min(...sums);
-    res=`<div class="tmres" style="--k:${k}">${sp.map((T,i)=>`<div class="tmt"><div class="tmth"><b>Team ${i+1}</b><span>${T.length} player${T.length===1?'':'s'}</span><span class="tma" data-tip="Average rating">${(sums[i]/T.length).toFixed(2)}</span></div>${T.map(p=>`<button type="button" class="tmm${t.pk===p.id?' pk':''}" data-act="tmsw" data-id="${esc(p.id)}">${p.guest?`<span class="uav ui" style="width:20px;height:20px;font-size:10px">${esc(p.name[0]||'?')}</span>`:av(p.sid,20,p.name)}<span class="tmn">${esc(p.name)}</span>${rt(p)}</button>`).join('')}</div>`).join('')}</div>
-      <div class="tmfoot">${new Set(sp.map(T=>T.length)).size===1?(()=>{const av2=sp.map((T,i)=>sums[i]/T.length),dd=Math.max(...av2)-Math.min(...av2);return `<span class="${dd<=0.03?'W':dd>=0.12?'L':''}">Difference ${dd.toFixed(2)}</span>`})():`<span>${sp.map(T=>T.length).join(' v ')}</span><span class="mu">The bigger team gets the lower ratings</span>`}<span class="mu">${t.pk?'Click a player on another team to swap them':'Click two players to swap them'}</span></div>`;
+    let sp=t.res&&t.res.ids&&t.res.ids.length===2&&t.res.ids.flat().length===n&&t.res.ids.flat().every(id=>sel.has(id))?t.res.ids.map(T=>T.map(id=>byId.get(id))):null;
+    if(!sp){sp=tmSplit(ps,2,t.alt||0).teams;t.res={ids:sp.map(T=>T.map(p=>p.id))};saveUI()}
+    const sums=sp.map(T=>T.reduce((a,p)=>a+p.use,0)),avs=sp.map((T,i)=>sums[i]/T.length),dd=Math.abs(avs[0]-avs[1]);
+    res=`<div class="tmres">${sp.map((T,i)=>`<div class="tmt"><div class="tmth"><b>Team ${i+1}</b><span>${T.length} player${T.length===1?'':'s'}</span><span class="tma" data-tip="Average rating">${avs[i].toFixed(2)}</span></div>${T.map(p=>`<button type="button" class="tmm${t.pk===p.id?' pk':''}" data-act="tmsw" data-id="${esc(p.id)}">${pic(p,20)}<span class="tmn">${esc(p.name)}</span>${rt(p)}</button>`).join('')}</div>`).join('')}</div>
+      <div class="tmfoot">${sp[0].length===sp[1].length?`<span class="${dd<=0.03?'W':dd>=0.12?'L':''}">Difference ${dd.toFixed(2)}</span>`:`<span>${sp[0].length} v ${sp[1].length}</span><span class="mu">The bigger team gets the lower ratings</span>`}<span class="mu">${t.pk?'Click a player on the other team to swap them':'Click two players to swap them'}</span></div>`;
   }
-  const opts=`<div class="tmo"><div class="tmog"><small>Teams</small><div class="tg">${[2,3,4].map(x=>`<button type="button" class="${k===x?'on':''}" data-act="tmn" data-n="${x}">${x}</button>`).join('')}</div></div>
-    <div class="tmog"><small>Ratings from</small><select id="tmper">${[['30','Last 30 days'],['90','Last 3 months'],['365','Last year'],['all','All time']].map(([v,l])=>`<option value="${v}"${t.per===v?' selected':''}>${l}</option>`).join('')}</select></div>
-    <label class="tmog tmv1"><input type="checkbox" id="tmv1"${t.v1?' checked':''}> Count 1v1s</label>
-    <div class="tmbtn"><button type="button" class="btn pri" data-act="tmgo"${n<Math.max(2,k)?' disabled':''}>New fair teams</button><button type="button" class="btn" data-act="tmcopy"${n<Math.max(2,k)?' disabled':''}>Copy</button></div></div>`;
-  el.innerHTML=`<h2 class="pgh">Team maker</h2><div class="tmw">${pick}<div class="box tmbox"><h2>Teams</h2>${opts}${res}</div></div>`;
-  const qi=$('#tmq');qi.oninput=()=>{t.q=qi.value;const p=qi.selectionStart;renderTeamMaker();const n2=$('#tmq');n2.focus();n2.setSelectionRange(p,p)};
-  $('#tmper').onchange=e=>{t.per=e.target.value;t.res=null;saveUI();renderTeamMaker()};
-  $('#tmv1').onchange=e=>{t.v1=e.target.checked;t.res=null;saveUI();renderTeamMaker()};
+  el.innerHTML=`<h2 class="pgh">Team maker</h2>${pick}<div class="box tmbox"><h2>Teams<span class="tmbtn"><button type="button" class="btn pri" data-act="tmgo"${n<2?' disabled':''}>New fair teams</button><button type="button" class="btn" data-act="tmcopy"${n<2?' disabled':''}>Copy</button></span></h2>${res}</div>`;
+  const qi=$('#tmq');qi.oninput=()=>{t.q=qi.value;const c=qi.selectionStart;renderTeamMaker();const n2=$('#tmq');n2.focus();n2.setSelectionRange(c,c)};
   $('#tmg').onsubmit=e=>{e.preventDefault();const f=e.target,nm=f.n.value.trim(),r=Math.min(2.5,Math.max(0.3,+f.r.value||1));if(!nm)return;const id='g'+Date.now().toString(36);t.guests.push({id,name:nm,r});t.sel.push(id);t.res=null;saveUI();renderTeamMaker()};
 }
 function tmAct(act,b){
   const t=TM();
   if(act==='tmp'){const id=b.dataset.id,i=t.sel.indexOf(id);if(i<0)t.sel.push(id);else{t.sel.splice(i,1);if(id[0]==='g'&&t.guests.some(g=>g.id===id))t.guests=t.guests.filter(g=>g.id!==id)}t.res=null;t.pk=null}
   else if(act==='tmclr'){t.sel=[];t.guests=[];t.res=null;t.pk=null}
-  else if(act==='tmn'){t.n=+b.dataset.n;t.res=null;t.pk=null}
   else if(act==='tmgo'){t.alt=(t.alt||0)+1;t.res=null;t.pk=null}
   else if(act==='tmsw'){const id=b.dataset.id;
     if(!t.pk||t.pk===id)t.pk=t.pk===id?null:id;
@@ -2018,7 +2010,7 @@ document.addEventListener('click',e=>{
   if(a==='cmp'){U.cmp=U.cmp===b.dataset.id?'':b.dataset.id;saveUI();render()}
   if(a==='afclr'){U.af={side:'all',own:'',opp:'',rres:'',mres:''};saveUI();render()}
   if(a==='del'&&arm(b)){const i=D.series.findIndex(s=>s.id===b.dataset.id);if(i>-1){const [s]=D.series.splice(i,1);commit();go('results');toast('Match deleted',()=>{D.series.splice(i,0,s);commit();render()})}}
-  if(['tmp','tmclr','tmn','tmgo','tmsw','tmcopy'].includes(a)){tmAct(a,b);return}
+  if(['tmp','tmclr','tmgo','tmsw','tmcopy'].includes(a)){tmAct(a,b);return}
   if(a==='tab'){const id=view()[1];U.mapTab={...(U.mapTab||{}),[id]:b.dataset.v==='all'?'all':+b.dataset.v};saveUI();render()}
   if(a==='side'){U.side=b.dataset.v;saveUI();render()}
   if(a==='eco'){U.eco=!U.eco;saveUI();render()}
