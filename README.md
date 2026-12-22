@@ -10,4 +10,5 @@ The stats live in a Supabase database. Anyone can view the site; log in as an ad
 - `config.js` – the database address and public key
 - `supabase.js` – the Supabase library (supabase-js 2.120.1, MIT licence)
 - `parser.js` – the demo reader, only loaded when an admin imports demos
+- `v/` – a copy of the css/js for each version (the page loads these, so a cached page always gets matching files; old ones are cleaned up after 3 days)
 - `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` – the icons
