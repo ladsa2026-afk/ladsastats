@@ -1499,4 +1499,25 @@ th.ts-up::after{content:" \2191";color:var(--ac)}th.ts-dn::after{content:" \2193
 .atabs a:hover{background:var(--p3);color:#fff}
 .atabs a[aria-current]{background:var(--ac);color:#fff}
 
+/* team maker lists as normal tables */
+.tml{display:block;padding:0;max-height:460px;overflow:auto}
+.tmtab{width:100%}
+.tmtab tbody tr{cursor:pointer}
+.tmtab th.tmc,.tmtab td.tmc{width:34px;padding-right:0}
+.tmtab tr.on td{background:#2b2020}
+.tmtab tr.on td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
+.tmtab .tck{width:15px;height:15px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px #5a5352}
+.tmtab .tck svg{width:11px;height:11px;display:none}
+.tmtab tr.on .tck{background:var(--ac);box-shadow:none}.tmtab tr.on .tck svg{display:block}
+.tmpl{display:flex;align-items:center;gap:8px;min-width:0}
+.tmres{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+table.tmtt{width:100%;background:none;box-shadow:none}
+table.tmtt thead th{font-size:13px}
+table.tmtt thead th .mu{font-weight:400;margin-left:4px}
+table.tmtt.t2 thead tr{box-shadow:inset 0 -2px 0 #5b9be0}
+table.tmtt tbody tr{cursor:pointer}
+table.tmtt tr.pk td{background:#3a2526;color:#fff}
+table.tmtt tr.pk td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
+@media(max-width:700px){.tmres{grid-template-columns:1fr}}
+
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

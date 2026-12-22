@@ -140,7 +140,7 @@ function renderMe(){
     <div class="box"><h2>Your player</h2><div class="mef">${myP?`<div class="mepl">${av(myP,40,pName(myP,''))}<div><a href="#player/${esc(myP)}"><b>${esc(pName(myP,''))}</b></a><small class="mu">Linked to your account</small></div></div><p class="mu fine">Ask an admin if this is wrong.</p>`
       :nPend?`<p>Waiting for an admin to approve <b>${esc(pName(pend[0].sid,''))}</b>.</p><div class="btns"><button type="button" data-act="claimx" data-id="${pend[0].id}">Cancel request</button></div>`
       :`<p class="mu">Are you one of the players? Pick yourself and an admin will approve it.</p><label>Player<select id="clm"><option value="">Choose a player</option>${all.filter(([sid])=>!claimedBy(sid)).map(([sid,n])=>`<option value="${esc(sid)}">${esc(n)}</option>`).join('')}</select></label><div class="btns"><button type="button" data-act="claim">Claim player</button></div>${last&&last.status==='rejected'?`<p class="mu fine">Your last request (${esc(pName(last.sid,''))}) was turned down.</p>`:''}`}</div></div>
-    <div class="box"><h2>Favourites</h2><div class="mef">${(f.players||[]).length||(f.teams||[]).length?`<div class="fvl">${(f.players||[]).map(sid=>`<div class="fvi">${av(sid,26,pName(sid,''))}<a href="#player/${esc(sid)}">${esc(pName(sid,''))}</a><small class="mu">Player</small>${favBtn('players',sid)}</div>`).join('')}${(f.teams||[]).map(t=>`<div class="fvi">${tLogo(t,'tl')}<a href="${tlink(t)}">${esc(t)}</a><small class="mu">Team</small>${favBtn('teams',t)}</div>`).join('')}</div>`:'<p class="mu">Tap ★ on a player or team page to add favourites. They show first in the lists.</p>'}</div></div>
+    <div class="box"><h2>Favourites</h2><div class="mef">${(f.players||[]).length||(f.teams||[]).length?`<div class="fvl">${(f.players||[]).map(sid=>`<div class="fvi">${av(sid,26,pName(sid,''))}<a href="#player/${esc(sid)}">${esc(pName(sid,''))}</a><small class="mu">Player</small>${favBtn('players',sid)}</div>`).join('')}${(f.teams||[]).map(t=>`<div class="fvi">${tLogo(t,'tl')}<a href="${tlink(t)}">${esc(t)}</a><small class="mu">Team</small>${favBtn('teams',t)}</div>`).join('')}</div>`:'<p class="mu">Tap ★ on a player or team page to add favourites.</p>'}</div></div>
     <div class="box"><h2>Password</h2><form class="mef" id="mepw"><label>New password<input name="p" type="password" minlength="6" maxlength="72" autocomplete="new-password" required></label><div class="btns"><button type="submit">Change password</button></div></form></div>
     </div>
     <div class="meout"><button type="button" data-act="logout">Log out</button></div>`;
@@ -255,7 +255,7 @@ async function setAccess(uid,k,on){
 function accessBox(P){
   const users=P.filter(u=>u.role!=='admin').sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
   const cnt=f=>users.filter(u=>ALLACC.has(u.id+'|'+f.k)).length;
-  return `<div class="box"><h2>Access</h2><div class="scroll"><table class="acc"><thead><tr><th>User</th>${FEATURES.map(f=>`<th class="c" data-f="${f.k}">${esc(f.name)} <span class="mu">${cnt(f)}</span></th>`).join('')}</tr></thead><tbody>${users.map(u=>`<tr><td><a class="aul" href="#admin/${u.id}">${uav(u,22)} <b>${esc(nameOf(u))}</b> <span class="mu">@${esc(u.username)}</span></a></td>${FEATURES.map(f=>`<td class="c"><input type="checkbox" class="accb" data-adm="acc" data-f="${f.k}" data-id="${u.id}" aria-label="${esc(f.name)} for ${esc(nameOf(u))}"${ALLACC.has(u.id+'|'+f.k)?' checked':''}></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${FEATURES.length+1}" class="empty">No other accounts yet.</td></tr>`}</tbody></table></div><p class="mu accn">Admins can always see every menu.</p></div>`;
+  return `<div class="box"><h2>Access</h2><div class="scroll"><table class="acc"><thead><tr><th>User</th>${FEATURES.map(f=>`<th class="c" data-f="${f.k}">${esc(f.name)} <span class="mu">${cnt(f)}</span></th>`).join('')}</tr></thead><tbody>${users.map(u=>`<tr><td><a class="aul" href="#admin/${u.id}">${uav(u,22)} <b>${esc(nameOf(u))}</b> <span class="mu">@${esc(u.username)}</span></a></td>${FEATURES.map(f=>`<td class="c"><input type="checkbox" class="accb" data-adm="acc" data-f="${f.k}" data-id="${u.id}" aria-label="${esc(f.name)} for ${esc(nameOf(u))}"${ALLACC.has(u.id+'|'+f.k)?' checked':''}></td>`).join('')}</tr>`).join('')||`<tr><td colspan="${FEATURES.length+1}" class="empty">No other accounts yet.</td></tr>`}</tbody></table></div></div>`;
 }
 const TM=()=>{U.tm=U.tm||{};const t=U.tm;t.sel=t.sel||[];t.guests=t.guests||[];return t};
 function tmPool(){
@@ -307,7 +307,7 @@ function renderTeamMaker(){
   const n=t.sel.length;
   const pick=`<div class="box tmpick"><h2>Who’s playing <span class="mu">${n} picked</span>${n?'<button type="button" class="lnk" data-act="tmclr">Clear</button>':''}</h2>
     <div class="tmq"><input type="search" id="tmq" placeholder="Search players" value="${esc(t.q||'')}" autocomplete="off"><span class="tmnote">Ratings follow your filters${P.maps?` (${P.maps} map${P.maps===1?'':'s'})`:''}. Change them to use other games.</span></div>
-    <div class="tml">${list.map(p=>`<button type="button" class="tmp${sel.has(p.id)?' on':''}" data-act="tmp" data-id="${esc(p.id)}" aria-pressed="${sel.has(p.id)}"><span class="tck"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${pic(p,24)}<span class="tmn">${esc(p.name)}${p.guest?' <small class="mu">guest</small>':''}</span><span class="tmr">${rt(p)}<small class="mu">${p.guest?'':p.maps+' map'+(p.maps===1?'':'s')}</small></span></button>`).join('')||'<p class="empty">No players found.</p>'}</div>
+    <div class="tml"><table class="tmtab"><thead><tr><th class="tmc"></th><th>Player</th><th class="n">Maps</th><th class="n">Rating</th></tr></thead><tbody>${list.map(p=>`<tr class="tmrw${sel.has(p.id)?' on':''}" data-act="tmp" data-id="${esc(p.id)}" aria-selected="${sel.has(p.id)}"><td class="tmc"><span class="tck"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></td><td><span class="tmpl">${pic(p,20)}<span class="tmn">${esc(p.name)}${p.guest?' <small class="mu">guest</small>':''}</span></span></td><td class="n" data-v="${p.guest?'':p.maps}">${p.guest?'<span class="mu">–</span>':p.maps}</td><td class="n" data-v="${p.r??''}">${rt(p)}</td></tr>`).join('')||`<tr><td colspan="4" class="empty">No players found.</td></tr>`}</tbody></table></div>
     <form class="tmg" id="tmg"><input name="n" placeholder="Guest name" maxlength="24" required><input name="r" type="number" step="0.01" min="0.3" max="2.5" value="1.00" title="Rating" required><button type="submit" class="btn">Add guest</button></form></div>`;
   let res='';
   if(n<2)res=`<p class="empty tmemp">Pick at least 2 players.</p>`;
@@ -316,7 +316,7 @@ function renderTeamMaker(){
     let sp=t.res&&t.res.ids&&t.res.ids.length===2&&t.res.ids.flat().length===n&&t.res.ids.flat().every(id=>sel.has(id))?t.res.ids.map(T=>T.map(id=>byId.get(id))):null;
     if(!sp){sp=tmSplit(ps,2,t.alt||0).teams;t.res={ids:sp.map(T=>T.map(p=>p.id))};saveUI()}
     const sums=sp.map(T=>T.reduce((a,p)=>a+p.use,0)),avs=sp.map((T,i)=>sums[i]/T.length),dd=Math.abs(avs[0]-avs[1]);
-    res=`<div class="tmres">${sp.map((T,i)=>`<div class="tmt"><div class="tmth"><b>Team ${i+1}</b><span>${T.length} player${T.length===1?'':'s'}</span><span class="tma" data-tip="Average rating">${avs[i].toFixed(2)}</span></div>${T.map(p=>`<button type="button" class="tmm${t.pk===p.id?' pk':''}" data-act="tmsw" data-id="${esc(p.id)}">${pic(p,20)}<span class="tmn">${esc(p.name)}</span>${rt(p)}</button>`).join('')}</div>`).join('')}</div>
+    res=`<div class="tmres">${sp.map((T,i)=>`<table class="tmtt t${i+1}"><thead><tr><th>Team ${i+1} <span class="mu">${T.length}</span></th><th class="n" data-tip="Average rating">${avs[i].toFixed(2)}</th></tr></thead><tbody>${T.map(p=>`<tr class="tmrw${t.pk===p.id?' pk':''}" data-act="tmsw" data-id="${esc(p.id)}"><td><span class="tmpl">${pic(p,20)}<span class="tmn">${esc(p.name)}</span></span></td><td class="n">${rt(p)}</td></tr>`).join('')}</tbody></table>`).join('')}</div>
       <div class="tmfoot">${sp[0].length===sp[1].length?`<span class="${dd<=0.03?'W':dd>=0.12?'L':''}">Difference ${dd.toFixed(2)}</span>`:`<span>${sp[0].length} v ${sp[1].length}</span><span class="mu">The bigger team gets the lower ratings</span>`}<span class="mu">${t.pk?'Click a player on the other team to swap them':'Click two players to swap them'}</span></div>`;
   }
   el.innerHTML=`<h2 class="pgh">Team maker</h2>${pick}<div class="box tmbox"><h2>Teams<span class="tmbtn"><button type="button" class="btn pri" data-act="tmgo"${n<2?' disabled':''}>New fair teams</button><button type="button" class="btn" data-act="tmcopy"${n<2?' disabled':''}>Copy</button></span></h2>${res}</div>`;
@@ -937,7 +937,7 @@ function perfView(s,m){
       if(r===0||(r+1)%5===0)g+=`<text x="${cx}" y="${H-4}" text-anchor="middle" class="fx">${r+1}</text>`});
     const mine=myG==='a'?s.A:s.B,them=myG==='a'?s.B:s.A;
     const [rmi,rr]=String(U.swr||'').split(':'),openR=U.swr&&U.swrId===s.id&&+rmi===s.maps.indexOf(m)&&R[+rr]?+rr:null;
-    swing=`<div class="box"><h2><span>Round swing <small>how much each round's actions moved ${esc(mine)}'s chance to win the round</small></span></h2>
+    swing=`<div class="box"><h2><span>Round swing </span></h2>
       <div class="swrow">${iA.map(card).join('')}</div>
       ${openR!=null?`<div class="swdet">${roundDetail(s,m,openR,sel,s.maps.indexOf(m))}</div>`:''}<div class="swmain"${openR!=null?' hidden':''}><div class="swp">${av(me.sid,92,me.name)}<b>${esc(pName(me.sid,me.name))}</b><small>${esc(mine)} vs ${esc(them)}</small><strong class="${sw(sel)>0?'W':sw(sel)<0?'L':''}">${(sw(sel)>0?'+':'')+sw(sel).toFixed(2)}%</strong><small>per round</small></div><svg viewBox="0 0 ${W} ${H}" class="swsv">${g}</svg></div>
       <div class="swrow">${iB.map(card).join('')}</div>
@@ -1953,7 +1953,7 @@ function typesBox(){
   const T=D.settings.types;
   return `<div class="box tybox"><h2>Game sizes</h2>
     <div class="rows">${T.map((t,i)=>`<div class="row"><span class="tyn">${i+1}</span><input value="${esc(t)}" data-type="${i}" aria-label="Game size"><button type="button" class="ib" data-act="typeup" data-i="${i}" title="Move up"${i?'':' disabled'}>${IC.up}</button><button type="button" class="ib" data-act="typedn" data-i="${i}" title="Move down"${i<T.length-1?'':' disabled'}>${IC.down}</button><button type="button" class="sm" data-act="rmtype" data-i="${i}">Remove</button></div>`).join('')}
-    <div class="row"><span class="tyn"></span><input id="nt" placeholder="New game size, like 4v4"><button type="button" class="sm" data-act="addtype">Add</button></div></div></div>`;
+    <div class="row"><span class="tyn"></span><input id="nt" aria-label="New game size"><button type="button" class="sm" data-act="addtype">Add</button></div></div></div>`;
 }
 function renderSettings(){
   const st=D.settings;
@@ -2267,7 +2267,7 @@ function renderAdminUser(id){
   const rec=(X.recent||[]).map(([v,a,t])=>`<tr><td class="mu nw">${esc(tm(t))}</td><td>${what(v,a)}</td></tr>`).join('');
   el.innerHTML=head+`<div class="atiles aut5">${tiles.map(([v,l])=>`<div class="hst"><b>${esc(String(v))}</b><span>${l}</span></div>`).join('')}</div>
     <div class="box"><h2>Activity</h2>${sel}<div class="cbox"><h3 class="ah">Visits and page views per day</h3>${lineChart(X.daily||[],['Visits','Page views','visit','page view'])}</div>
-    <div class="cbox"><h3 class="ah">When ${esc(nameOf(u))} visits <small>Norwegian time</small></h3>${heatMap(X.heat||[])}</div>
+    <div class="cbox"><h3 class="ah">When ${esc(nameOf(u))} visits </h3>${heatMap(X.heat||[])}</div>
     <div class="cgrid2"><div class="cbox"><h3 class="ah">Player profiles looked at</h3>${hbars((X.players||[]).map(([sid,n])=>[plink(sid,pName(sid,sid)),n,`${n} view${n===1?'':'s'}`]))}</div>
     <div class="cbox"><h3 class="ah">Pages used</h3>${hbars((X.pages||[]).map(([v,n])=>[esc(PN[v]||v),n,`${n} view${n===1?'':'s'}`]))}</div>
     <div class="cbox"><h3 class="ah">Matches looked at</h3>${hbars((X.matches||[]).map(([mid,n])=>{const s=D.series.find(x=>x.id===mid);return [s?`<a href="#match/${esc(mid)}">${esc(s.A)} vs ${esc(s.B)}</a>`:'A deleted match',n,`${n} view${n===1?'':'s'}`]}))}</div></div></div>
@@ -2330,17 +2330,17 @@ function activityBox(){
       const hourly=HR.length?`<div class="cbox"><h3 class="ah">Hour by hour <span class="ahr2"><select data-act2="hours">${[[24,'Last 24 hours'],[48,'Last 48 hours'],[168,'Last 7 days']].map(([v,t])=>`<option value="${v}"${ACT.hours===v?' selected':''}>${t}</option>`).join('')}</select></span></h3>
         <div class="hrsum"><span><b>${nowH?nowH[1]:0}</b> visitor${nowH&&nowH[1]===1?'':'s'} this hour</span><span><b>${HR.reduce((t,r)=>t+r[2],0)}</b> page views</span>${peak&&peak[2]?`<span>Busiest: <b>${esc(ht(peak[0]))}</b></span>`:''}</div>
         ${lineChart(HR,['Visitors','Page views','visitor','page view'],hl,ht)}</div>
-        <div class="cbox"><h3 class="ah">By hour of the day <small>Norwegian time, chosen period</small></h3>${bars(A.hours||[],Array.from({length:24},(_,h)=>[h,`${hr(h)} to ${hr((h+1)%24)}`,h%3===0?String(h).padStart(2,'0'):'']),(l,v)=>`${l}: ${v} page view${v===1?'':'s'}`)}</div>`:'';
+        <div class="cbox"><h3 class="ah">By hour of the day </h3>${bars(A.hours||[],Array.from({length:24},(_,h)=>[h,`${hr(h)} to ${hr((h+1)%24)}`,h%3===0?String(h).padStart(2,'0'):'']),(l,v)=>`${l}: ${v} page view${v===1?'':'s'}`)}</div>`:'';
       return hourly+`<div class="cbox"><h3 class="ah">Visitors and page views per day</h3>${lineChart(X.daily||[])}</div>
       <div class="cgrid3">${pie([['Phone',A.phone,'#e5484d'],['Computer',Math.max(0,A.sessions-A.phone),'#6f6866']],'Device')}${pie([['Logged in',X.members||0,'#4fd06a'],['Guests',Math.max(0,A.sessions-(X.members||0)),'#6f6866']],'Visits')}${pie([['Came back',A.returning,'#7ab8f0'],['Only once',Math.max(0,A.visitors-A.returning),'#6f6866']],'Visitors')}<div class="pie pnum"><div><b>Pages per visit</b><strong>${X.per_visit}</strong></div></div></div>
-      <div class="cbox"><h3 class="ah">When people visit <small>Norwegian time</small></h3>${heatMap(X.heat||[])}</div>
+      <div class="cbox"><h3 class="ah">When people visit </h3>${heatMap(X.heat||[])}</div>
       <div class="cgrid2"><div class="cbox"><h3 class="ah">How long visits last</h3>${hbars(L.map((v,k)=>[LN[k],v,`${LN[k]}: ${v} visit${v===1?'':'s'}`]))}</div>
       <div class="cbox"><h3 class="ah">Time on the site per user</h3>${hbars(userT.map(u=>[`<a href="#admin/${u.id}">${uav(u.p,18)} ${esc(nameOf(u.p))}</a>`,u.secs,`${nameOf(u.p)}: ${dur(u.secs)} over ${u.visits} visit${u.visits===1?'':'s'}`]),dur)}</div>
       <div class="cbox"><h3 class="ah">First page of a visit</h3>${hbars((X.entries||[]).map(([v,n])=>[esc(PN2[v]||v),n,`${n} visit${n===1?'':'s'} started here`]))}</div>
       <div class="cbox"><h3 class="ah">New visitors per day</h3>${hbars((X.new_days||[]).slice(-10).reverse().map(([d,n])=>[esc(dmy(d)),n,`${fmtD(d)}: ${n} new visitor${n===1?'':'s'}`]))}</div></div>`})()}
   </div>
   <div class="box"><h2>Users</h2><div class="scroll"><table class="aut"><thead><tr><th>User</th><th>Last online</th><th class="n">Visits</th><th class="n">Avg. visit</th><th class="n">Total time</th><th class="n">Pages</th><th>Most active</th><th>Uses</th><th>Looks at most</th></tr></thead><tbody>${uRows}<tr class="mu"><td>Guests (not logged in)</td><td></td><td class="n">${g.visits}</td><td class="n">${g.visits?dur(g.secs/g.visits):'–'}</td><td class="n">${dur(g.secs)}</td><td></td><td></td><td></td><td></td></tr></tbody></table></div></div>
-  <div class="agrid2"><div class="box"><h2>Most visited player profiles <small>all players</small></h2><div class="scroll"><table class="apt"><thead><tr><th>Player</th><th class="n" title="Page views">Views</th><th class="n" title="Different visits">Visits</th><th class="n" title="Logged-in users who looked">Users</th><th></th></tr></thead><tbody>${pRows}</tbody></table></div></div>
+  <div class="agrid2"><div class="box"><h2>Most visited player profiles </h2><div class="scroll"><table class="apt"><thead><tr><th>Player</th><th class="n" title="Page views">Views</th><th class="n" title="Different visits">Visits</th><th class="n" title="Logged-in users who looked">Users</th><th></th></tr></thead><tbody>${pRows}</tbody></table></div></div>
   <div><div class="box"><h2>Most viewed matches</h2>${mRows?`<div class="scroll"><table><thead><tr><th>Match</th><th class="n">Views</th><th class="n">Visits</th></tr></thead><tbody>${mRows}</tbody></table></div>`:'<p class="empty">No match views yet.</p>'}</div>
   <div class="box"><h2>Pages people use</h2><div class="scroll"><table><tbody>${(A.pages||[]).map(([v,n])=>`<tr><td>${esc(PN[v]||v)}</td><td class="n">${n}</td></tr>`).join('')||'<tr><td class="mu">Nothing yet</td></tr>'}</tbody></table></div></div></div></div>`;
 }
@@ -2466,7 +2466,7 @@ function renderLeaders(arg){
     const cls=v=>signed?(v>0?'W':v<0?'L':''):'';const [f0,v0]=l[0];
     const hl=lbHL();
     return `<div class="lb"><h4><a href="#leaders/${bi}">${t}</a><a class="lbm" href="#leaders/${bi}">See all</a></h4><a class="lb1${hl===f0.sid?' me':''}" href="#player/${esc(f0.sid)}">${av(f0.sid,56,f0.name)}<span><b>${esc(pName(f0.sid,f0.name))}</b><small>${esc(f0.tm)}</small></span><strong class="${cls(v0)}">${fmt(v0)}</strong></a>${l.slice(1).map(([x,v])=>`<a class="lbr${hl===x.sid?' me':''}" href="#player/${esc(x.sid)}">${av(x.sid,18,x.name)}<span>${esc(pName(x.sid,x.name))} <small>(${esc(x.tm)})</small></span><b class="${cls(v)}">${fmt(v)}</b></a>`).join('')}</div>`}).join('');
-  const wk=lbHL()?`<div class="wkb">${av(U.lbWk.sid,34)}<span><b>Player of the week: ${esc(pName(U.lbWk.sid,A.find(x=>x.sid===U.lbWk.sid)?.name||''))}</b><small>Leaderboards for ${esc(fmtD(U.lbWk.from))} to ${esc(fmtD(U.lbWk.to))}. Their spots are highlighted.</small></span><button type="button" class="sm" data-act="wkx">Show all time</button></div>`:'';
+  const wk=lbHL()?`<div class="wkb">${av(U.lbWk.sid,34)}<span><b>Player of the week: ${esc(pName(U.lbWk.sid,A.find(x=>x.sid===U.lbWk.sid)?.name||''))}</b><small>Leaderboards for ${esc(fmtD(U.lbWk.from))} to ${esc(fmtD(U.lbWk.to))}.</small></span><button type="button" class="sm" data-act="wkx">Show all time</button></div>`:'';
   el.innerHTML=`${wk}${bar}<div class="lbg">${boxes}</div>`;
 }
 
