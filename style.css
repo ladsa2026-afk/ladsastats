@@ -1526,5 +1526,8 @@ table.tmtt tr.pk td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 .tmbox .tmog>small{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:#9a9290;font-weight:700}
 .tmbox .tg{display:flex;flex-wrap:wrap;gap:4px}
 .tmbox .tg button{min-height:30px;padding:0 11px;font-size:12.5px}
+/* lists never stretch to match a taller neighbour */
+table{align-self:start}
+.tmres{align-items:start}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
