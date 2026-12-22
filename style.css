@@ -1529,5 +1529,10 @@ table.tmtt tr.pk td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 /* lists never stretch to match a taller neighbour */
 table{align-self:start}
 .tmres{align-items:start}
+/* activity heading: title left, period + refresh right, one line */
+h2.acth{display:flex;align-items:center;gap:10px}
+h2.acth .ahr{display:flex;align-items:center;gap:6px;margin-left:auto;padding:0;font-weight:400;text-transform:none;letter-spacing:0}
+h2.acth .ahr select{width:auto;min-width:0;flex:none;min-height:28px;font-size:12px}
+h2.acth .ahr .sm{min-height:28px}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

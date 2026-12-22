@@ -2329,7 +2329,7 @@ function hbars(rows,fmt){ /* rows: [label html, value, tip] */
 }
 function activityBox(){
   const A=ACT.data;
-  const head=`<div class="box"><h2>Activity <small>${A?`updated ${new Date(ACT.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`:''}</small></h2><div class="ahr"><select data-act2="days">${[[1,'Today'],[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last year']].map(([v,t])=>`<option value="${v}"${ACT.days===v?' selected':''}>${t}</option>`).join('')}</select><button type="button" class="sm" data-act="actref">${ACT.busy?'Loading…':'Refresh'}</button></div>`;
+  const head=`<div class="box"><h2 class="acth">Activity<span class="ahr"><select data-act2="days">${[[1,'Today'],[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last year']].map(([v,t])=>`<option value="${v}"${ACT.days===v?' selected':''}>${t}</option>`).join('')}</select><button type="button" class="sm" data-act="actref"${A?` data-tip="Updated ${new Date(ACT.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}"`:''}>${ACT.busy?'Loading…':'Refresh'}</button></span></h2>`;
   if(!A)return head+`<p class="empty">${ACT.err?esc(ACT.err):ACT.busy?'Loading activity…':'No activity loaded yet.'}</p></div>`;
   const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
   const tiles=[[A.online,'Online now'],[A.today,'Visitors today'],[A.visitors,'Visitors'],[A.sessions,'Visits'],[A.views,'Page views'],[dur(A.avg_secs),'Average visit'],[pct(A.phone,A.sessions),'Visits on phones'],[pct(A.returning,A.visitors),'Came back again']];
