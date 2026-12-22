@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LadsaStats</title>
-<link rel="stylesheet" href="style.css?v=8860adcc">
+<link rel="stylesheet" href="style.css?v=b828badb">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -24,7 +24,9 @@
       <div class="ddm"><a href="#players">Players</a><a href="#leaders">Leaderboards</a><a href="#teams">Teams</a></div></div>
     <a href="#h2h">Head-to-head</a>
     <div class="dd edit-only" data-dd="manage"><button type="button" class="ddb" data-act="ddt" aria-haspopup="true">Manage<svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
-      <div class="ddm"><a href="#import">Import demos</a><a href="#files">Import match files</a><a href="#settings" class="local-only">Settings</a><a href="#admin" class="cloud-only">Admin</a></div></div>
+      <div class="ddm"><a href="#import">Import demos</a><a href="#files">Import match files</a><a href="#settings" class="local-only">Settings</a></div></div>
+    <div class="dd cloud-only admin-only" data-dd="admin"><button type="button" class="ddb" data-act="ddt" aria-haspopup="true">Admin<svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <div class="ddm"><a href="#admin">Accounts</a><a href="#admin/access">Access</a><a href="#admin/activity">Activity</a><a href="#admin/site">Site settings</a></div></div>
   </nav>
   <div class="srch"><svg viewBox="0 0 16 16" class="sic"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6"/></svg><input id="gq" type="search" placeholder="Search players, teams, matches" autocomplete="off" aria-label="Search"><kbd>/</kbd><div id="gres" hidden></div></div>
   <div id="acct" hidden></div>
@@ -38,7 +40,7 @@
     <div id="potw"></div>
     <div class="sbx" id="ctx" hidden></div>
     <div class="sbx navbox"><h3>Navigation</h3><div class="lnav">
-      <a href="#results">Results</a><a href="#maps">Maps</a><a href="#players">Players</a><a href="#leaders">Leaderboards</a><a href="#h2h">Head-to-head</a><a href="#teams">Teams</a><a href="#import" class="edit-only">Import demos</a><a href="#files" class="edit-only">Import match files</a><a href="#settings" class="edit-only local-only">Settings</a><a href="#admin" class="cloud-only admin-only">Admin</a>
+      <a href="#results">Results</a><a href="#maps">Maps</a><a href="#players">Players</a><a href="#leaders">Leaderboards</a><a href="#h2h">Head-to-head</a><a href="#teams">Teams</a><a href="#import" class="edit-only">Import demos</a><a href="#files" class="edit-only">Import match files</a><a href="#settings" class="edit-only local-only">Settings</a><a href="#admin" class="cloud-only admin-only">Accounts</a><a href="#admin/access" class="cloud-only admin-only">Access</a><a href="#admin/activity" class="cloud-only admin-only">Activity</a><a href="#admin/site" class="cloud-only admin-only">Site settings</a>
     </div></div>
     <div class="sbx" id="gfil"></div>
     <div class="sbx edit-only local-only"><h3>Save files</h3><div id="sfiles"></div><div id="sbk" class="sbn"></div></div>
@@ -123,6 +125,6 @@
 </nav>
 <script src="supabase.js?v=c7169615"></script>
 <script src="config.js?v=eb535543"></script>
-<script src="app.js?v=06ac4eae"></script>
+<script src="app.js?v=94029196"></script>
 </body>
 </html>

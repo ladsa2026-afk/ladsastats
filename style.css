@@ -1489,5 +1489,14 @@ th.ts-up::after{content:" \2191";color:var(--ac)}th.ts-dn::after{content:" \2193
 @media(max-width:700px){.tml{max-height:360px}}
 /* save status at the far right edge of the top bar on wide screens */
 @media(min-width:1480px){.top{position:relative}#fst.cst{position:absolute;right:14px;top:50%;transform:translateY(-50%)}}
+/* admin: access to hidden menus */
+.acc th.c,.acc td.c{text-align:center;width:130px}
+.acc input.accb{appearance:auto;-webkit-appearance:checkbox;width:16px;height:16px;min-height:0;padding:0;margin:0;accent-color:var(--ac);cursor:pointer;vertical-align:middle}
+.accn{padding:8px 12px;margin:0;font-size:12px}
+/* admin sub pages */
+.atabs{display:flex;gap:2px;margin:0 0 12px;border-bottom:2px solid var(--ac);overflow-x:auto}
+.atabs a{padding:8px 14px;background:#211f1f;color:#bdb5b2;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.atabs a:hover{background:var(--p3);color:#fff}
+.atabs a[aria-current]{background:var(--ac);color:#fff}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
