@@ -559,7 +559,7 @@ function autoTeams(){
       const order=autoOrder(R,ctx),key=[...R].sort().join('|');
       ctx.prev.set(key,{set:new Set(R),order,n:++AUTOSEQ});
       if(s[f])continue;
-      const name=order.map(ctx.nm).join(' & ');
+      const name=(order.length===1?'Team ':'')+order.map(ctx.nm).join(' & ');
       if(name&&name!==s[k]){const ok=String(s[k]||'').trim().toLowerCase(),nk=name.toLowerCase();if(ti[ok]&&!ti[nk])ti[nk]=ti[ok];s[k]=name}
     }
   }
@@ -568,7 +568,7 @@ function autoTeams(){
 let AUTOCTX=null;
 window.lsAT=(series,pl)=>{const s0=D.series,p0=PL.players;D.series=series;PL.players={...p0,...pl};autoTeams();const r=D.series.map(x=>x.A+'  vs  '+x.B);D.series=s0;PL.players=p0;autoTeams();return r};
 /* name a lineup the same way (used while importing, before it is saved) */
-const autoNameFor=sids=>{const c=AUTOCTX||autoTeamsPrep();return sids.length?autoOrder(sids,c).map(c.nm).join(' & '):''};
+const autoNameFor=sids=>{const c=AUTOCTX||autoTeamsPrep();return sids.length?(sids.length===1?'Team ':'')+autoOrder(sids,c).map(c.nm).join(' & '):''};
 
 /* team pictures live in settings.timg, keyed by lower-case team name */
 const timg=t=>(D.settings.timg||{})[String(t||'').trim().toLowerCase()]||'';
