@@ -1479,5 +1479,15 @@ th.ts-up::after{content:" \2191";color:var(--ac)}th.ts-dn::after{content:" \2193
 .tmacc{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;white-space:nowrap;cursor:pointer}
 @media(max-width:700px){.tmq{flex-direction:column;align-items:stretch;gap:6px}.tmq input{width:100%}.tml{max-height:360px;grid-template-columns:1fr 1fr}.tmres{grid-template-columns:1fr}}
 @media(max-width:480px){.tml{grid-template-columns:1fr}.tmbox h2{flex-wrap:wrap}.tmbtn{margin-left:0;width:100%}.tmbtn .btn{flex:1}}
+/* team maker: players as a plain list */
+.tml{display:block;padding:0;max-height:460px}
+.tmp{box-shadow:none;border-bottom:1px solid var(--ln);background:none;min-height:40px;padding:6px 12px}
+.tml .tmp.on{box-shadow:inset 3px 0 0 var(--ac);border-color:transparent transparent var(--ln)!important}
+.tml+.tmg{padding-top:12px}
+.tmp .tmr{flex-direction:row;align-items:baseline;gap:14px}
+.tmp .tmr small{width:56px;text-align:right}
+@media(max-width:700px){.tml{max-height:360px}}
+/* save status at the far right edge of the top bar on wide screens */
+@media(min-width:1480px){.top{position:relative}#fst.cst{position:absolute;right:14px;top:50%;transform:translateY(-50%)}}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
