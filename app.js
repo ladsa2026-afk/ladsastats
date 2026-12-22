@@ -204,7 +204,7 @@ function dl(text,name){const a=document.createElement('a');a.href=URL.createObje
 document.addEventListener('submit',async e=>{
   const f=e.target;
   if(f.id==='trnf'){e.preventDefault();if(RO())return;const old=U.trn,nw=f.t.value.trim();if(!nw||!old){U.trn='';render();return}
-    let n=0;for(const x of D.series){if(same(x.A,old)){x.A=nw;n++}if(same(x.B,old)){x.B=nw;n++}}
+    let n=0;for(const x of D.series){if(same(x.A,old)){x.A=nw;x.An=true;n++}if(same(x.B,old)){x.B=nw;x.Bn=true;n++}}
     {const ti=D.settings.timg||{},ko=old.trim().toLowerCase(),kn=nw.trim().toLowerCase();if(ti[ko]&&ko!==kn){ti[kn]=ti[ko];delete ti[ko]}}
     U.sel=U.sel.map(x=>same(x,old)?nw:x);U.trn='';commit();toast(`Renamed in ${n} match${n===1?'':'es'}`);location.hash=tlink(nw);render();return}
   if(f.id==='authf'){e.preventDefault();authSubmit(f)}
@@ -530,7 +530,46 @@ function cleanMap(r){
   {const u=safeUrl(String(r.link||'').trim());if(u)m.link=u}
   const d=cleanDemo(r.demo);if(d)m.demo=d;return m;
 }
-const cleanSeries=r=>({id:String(r.id||uid()),cid:String(r.cid||'').slice(0,40),event:['tournament','friendly'].includes(r.event)?r.event:'',time:/^\d\d:\d\d$/.test(r.time||'')?r.time:'',date:/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:today(),type:String(r.type||''),bo:[1,3,5].includes(+r.bo)?+r.bo:1,A:String(r.A||'').trim(),B:String(r.B||'').trim(),link:String(r.link||''),notes:String(r.notes||''),maps:(Array.isArray(r.maps)?r.maps:[]).map(cleanMap).filter(m=>m.map)});
+const cleanSeries=r=>({id:String(r.id||uid()),cid:String(r.cid||'').slice(0,40),event:['tournament','friendly'].includes(r.event)?r.event:'',time:/^\d\d:\d\d$/.test(r.time||'')?r.time:'',date:/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:today(),type:String(r.type||''),bo:[1,3,5].includes(+r.bo)?+r.bo:1,A:String(r.A||'').trim(),B:String(r.B||'').trim(),An:!!r.An,Bn:!!r.Bn,link:String(r.link||''),notes:String(r.notes||''),maps:(Array.isArray(r.maps)?r.maps:[]).map(cleanMap).filter(m=>m.map)});
+/* ---- team names come from the players: "Henry & Lars & Tobias".
+   A lineup that played before keeps its old order; if 2+ of them were a team before,
+   that team's name comes first and the new players are added with " & ". Names set by hand (An/Bn) stay on that one match. ---- */
+function autoTeamsPrep(){
+  const dn=new Map();for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])if(!dn.has(p.sid))dn.set(p.sid,p.name);
+  const nm=sid=>pName(sid,dn.get(sid)||sid);
+  return {nm,prev:new Map()};
+}
+function autoOrder(R,ctx){
+  const key=[...R].sort().join('|');
+  if(ctx.prev.has(key))return ctx.prev.get(key).order;
+  let best=null;
+  for(const t of ctx.prev.values()){if(t.set.size<2||t.set.size>=R.length)continue;if(![...t.set].every(x=>R.includes(x)))continue;
+    if(!best||t.set.size>best.set.size||(t.set.size===best.set.size&&t.n>best.n))best=t}
+  const az=a=>a.slice().sort((x,y)=>ctx.nm(x).localeCompare(ctx.nm(y),'en',{sensitivity:'base'}));
+  const order=best?[...best.order,...az(R.filter(x=>!best.set.has(x)))]:az(R);
+  return order;
+}
+let AUTOSEQ=0;
+function autoTeams(){
+  const ctx=autoTeamsPrep(),ti=D.settings.timg||(D.settings.timg={});
+  const L=[...D.series].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
+  for(const s of L){
+    for(const [g,k,f] of [['a','A','An'],['b','B','Bn']]){
+      const R=serRoster(s,g);if(!R.length)continue;
+      const order=autoOrder(R,ctx),key=[...R].sort().join('|');
+      ctx.prev.set(key,{set:new Set(R),order,n:++AUTOSEQ});
+      if(s[f])continue;
+      const name=order.map(ctx.nm).join(' & ');
+      if(name&&name!==s[k]){const ok=String(s[k]||'').trim().toLowerCase(),nk=name.toLowerCase();if(ti[ok]&&!ti[nk])ti[nk]=ti[ok];s[k]=name}
+    }
+  }
+  AUTOCTX=ctx;
+}
+let AUTOCTX=null;
+window.lsAT=(series,pl)=>{const s0=D.series,p0=PL.players;D.series=series;PL.players={...p0,...pl};autoTeams();const r=D.series.map(x=>x.A+'  vs  '+x.B);D.series=s0;PL.players=p0;autoTeams();return r};
+/* name a lineup the same way (used while importing, before it is saved) */
+const autoNameFor=sids=>{const c=AUTOCTX||autoTeamsPrep();return sids.length?autoOrder(sids,c).map(c.nm).join(' & '):''};
+
 /* team pictures live in settings.timg, keyed by lower-case team name */
 const timg=t=>(D.settings.timg||{})[String(t||'').trim().toLowerCase()]||'';
 const tLogo=(t,cls,txt)=>{const i=timg(t),x=txt??((String(t||'').trim()[0]||'?').toUpperCase());return i?`<span class="${cls} hasimg" style="--h:${hue(t)}"><img src="${esc(i)}" alt=""></span>`:`<span class="${cls}" style="--h:${hue(t)}">${esc(x)}</span>`};
@@ -1637,7 +1676,7 @@ function setupGroup(g){
     const ix=rosterIndex();
     const nm=k=>{const x=fs.flatMap(f=>f.res.players.filter(p=>p.g===k)),u=[...new Set(x.map(p=>p.sid))];
       const top=x.slice().sort((p,q)=>q.all.k-p.all.k)[0];
-      return guessTeam(u,ix)||(k==='a'?fs[0].res.clanA:fs[0].res.clanB)||(top?(u.length>1?'Team ':'')+pName(top.sid,top.name):'Team '+k.toUpperCase())};
+      return autoNameFor(u)||guessTeam(u,ix)||(top?pName(top.sid,top.name):'Team '+k.toUpperCase())};
     g.A=nm('a');g.B=nm('b');g.named=true;
     if(!g.picked&&!g.target){
       const ex=D.series.find(s=>s.date===g.date&&s.maps.length<s.bo&&((same(s.A,g.A)&&same(s.B,g.B))||(same(s.A,g.B)&&same(s.B,g.A))));
@@ -1805,7 +1844,7 @@ function saveImport(){
     let s=D.series.find(x=>x.id===g.target);
     if(s){for(const f of fs){const m=cleanMap(demoToMap(f.res)),i=s.maps.findIndex(x=>!x.demo&&same(x.map,m.map));if(i>-1)s.maps[i]=m;else s.maps.push(m)}
       if(!s.time&&g.time)s.time=g.time;if(g.cid&&!s.cid)s.cid=g.cid;fixBo(s)}
-    else{s=cleanSeries({id:uid(),cid:g.cid,event:g.event,time:g.time,date:g.date||today(),type:(()=>{const l=[...new Set(fs.map(f=>{const P=f.res.players;let a=0,b=0;for(const x of P)x.g==='a'?a++:b++;return `${Math.min(a,b)}v${Math.max(a,b)}`}))];return l.length===1&&D.settings.types.some(t=>t.replace(/\s+/g,'').toLowerCase()===l[0])?D.settings.types.find(t=>t.replace(/\s+/g,'').toLowerCase()===l[0]):''})(),bo:boOf(g),A:canon(g.A),B:canon(g.B),link:safeUrl((g.link||'').trim()),notes:'',maps:fs.map(f=>demoToMap(f.res))});
+    else{s=cleanSeries({id:uid(),cid:g.cid,event:g.event,time:g.time,date:g.date||today(),type:(()=>{const l=[...new Set(fs.map(f=>{const P=f.res.players;let a=0,b=0;for(const x of P)x.g==='a'?a++:b++;return `${Math.min(a,b)}v${Math.max(a,b)}`}))];return l.length===1&&D.settings.types.some(t=>t.replace(/\s+/g,'').toLowerCase()===l[0])?D.settings.types.find(t=>t.replace(/\s+/g,'').toLowerCase()===l[0]):''})(),bo:boOf(g),A:canon(g.A),B:canon(g.B),An:!!g.An,Bn:!!g.Bn,link:safeUrl((g.link||'').trim()),notes:'',maps:fs.map(f=>demoToMap(f.res))});
       fixBo(s);D.series.push(s);U.lastType=s.type;U.sel=[s.A,s.B]}
     n+=fs.length;np+=notePlayers(fs.flatMap(f=>f.res.players),s.date);last=s;
     backupFiles(fs,s).then(k=>{if(k)toast(`Backed up ${k} match file${k>1?'s':''}`)});
@@ -1843,7 +1882,7 @@ $('#imp').addEventListener('input',e=>{const t=e.target;
   if(t.dataset.ik==='mr'){const f=IMP.files[+t.dataset.f];if(f&&f.res)f.res.mr=+t.value;return}
   const k=t.dataset.gk,g=IMP.groups.find(x=>x.id===+t.dataset.g);if(!k||!g)return;
   if(k==='target'){g.target=t.value;g.picked=true;for(const f of gFiles(g))f.manual=false;setupGroup(g);renderImport();return}
-  g[k]=k==='bo'?+t.value:t.value;
+  g[k]=k==='bo'?+t.value:t.value;if(k==='A'||k==='B')g[k+'n']=!!t.value.trim();
   if(k==='A'||k==='B'){const card=t.closest('.ig');const nm=[g.A||'Team 1',g.B||'Team 2'];card.querySelectorAll('.msch b').forEach((x,i)=>x.textContent=nm[i]);card.querySelectorAll('.igp .l').forEach((x,i)=>x.textContent=nm[i])}
 });
 
@@ -1875,8 +1914,8 @@ function renderAdd(){
   const pend=ED.pend.map(p=>`<div class="mrow lock"><span></span><span></span><span class="mnm">${esc(p.name)}</span><span></span><span></span><span class="mnote">${p.err?`<span class="err">${esc(p.err)}</span>`:'<span class="prog"><i></i></span> <span class="mu">Reading</span>'}</span><span class="macts">${p.err?ib('epx','x','Hide',`data-p="${ED.pend.indexOf(p)}"`):''}</span></div>`).join('');
   const nM=d.maps.length,bo=+d.bo;
   $('#af').innerHTML=`<div class="box"><h2>Edit match <small><a href="#match/${esc(s.id)}">Back to the match</a></small></h2><div class="fg">
-    <div><label class="l" for="a-A">Team 1</label><input id="a-A" list="teams" data-h="A" value="${esc(d.A)}" autocomplete="off"></div>
-    <div><label class="l" for="a-B">Team 2</label><input id="a-B" list="teams" data-h="B" value="${esc(d.B)}" autocomplete="off"></div>
+    <div><label class="l" for="a-A">Team 1${d.An?' <button type="button" class="lnk" data-act="eauto" data-k="A">Use automatic name</button>':''}</label><input id="a-A" list="teams" data-h="A" value="${esc(d.A)}" autocomplete="off"></div>
+    <div><label class="l" for="a-B">Team 2${d.Bn?' <button type="button" class="lnk" data-act="eauto" data-k="B">Use automatic name</button>':''}</label><input id="a-B" list="teams" data-h="B" value="${esc(d.B)}" autocomplete="off"></div>
     <div><label class="l" for="a-date">Date</label><input id="a-date" type="date" data-h="date" value="${esc(d.date)}"></div>
     <div><label class="l" for="a-time">Start time</label><input id="a-time" type="time" data-h="time" value="${esc(d.time||'')}"></div>
     <div><label class="l" for="a-type">Game size</label><select id="a-type" data-h="type"><option value="">From the demos${(()=>{const l=sLab({...d,type:''});return l?' ('+esc(l)+')':''})()}</option>${D.settings.types.map(t=>`<option${t===d.type?' selected':''}>${esc(t)}</option>`).join('')}${d.type&&!D.settings.types.includes(d.type)?`<option selected>${esc(d.type)}</option>`:''}</select></div>
@@ -1932,6 +1971,7 @@ $('#af').addEventListener('click',e=>{
   const mv=(j)=>{const [m]=M.splice(i,1);M.splice(j,0,m);renderAdd()};
   if(a==='eup')mv(i-1);
   if(a==='edn')mv(i+1);
+  if(a==='eauto'){const k=b.dataset.k;draft[k+'n']=false;draft[k]=autoNameFor(serRoster(draft,k==='A'?'a':'b'))||draft[k];renderAdd();return}
   if(a==='eflip'){flipMap(M[i]);renderAdd()}
   if(a==='erep'){edRep=i;$('#ed-in').click()}
   if(a==='erm'){const [m]=M.splice(i,1);ED.undo={msg:`Removed ${m.map||'a map'}.`,fn:()=>M.splice(i,0,m)};renderAdd()}
@@ -1942,7 +1982,7 @@ $('#af').addEventListener('click',e=>{
 });
 $('#af').addEventListener('input',e=>{
   const t=e.target,d=draft;if(!d)return;
-  if(t.dataset.h){d[t.dataset.h]=t.dataset.h==='bo'?+t.value:t.value;if(t.dataset.h==='bo')renderAdd();else if(t.dataset.h==='A'||t.dataset.h==='B'){const nm=$$('#af .msch b');if(nm.length)nm[t.dataset.h==='A'?0:1].textContent=t.value||(t.dataset.h==='A'?'Team 1':'Team 2')}}
+  if(t.dataset.h){d[t.dataset.h]=t.dataset.h==='bo'?+t.value:t.value;if(t.dataset.h==='A'||t.dataset.h==='B')d[t.dataset.h+'n']=!!t.value.trim();if(t.dataset.h==='bo')renderAdd();else if(t.dataset.h==='A'||t.dataset.h==='B'){const nm=$$('#af .msch b');if(nm.length)nm[t.dataset.h==='A'?0:1].textContent=t.value||(t.dataset.h==='A'?'Team 1':'Team 2')}}
   else if(t.dataset.mk){const i=+t.dataset.i,m=d.maps[i],k=t.dataset.mk;if(!m)return;
     if(k==='map')m.map=t.value;
     if(k==='link')m.link=t.value.trim();
@@ -1955,7 +1995,7 @@ $('#af').addEventListener('input',e=>{
 $('#af').addEventListener('submit',e=>{
   e.preventDefault();const d=draft;if(!d)return;
   const canon=x=>{x=String(x).trim();return teams().find(t=>same(t,x))||x};
-  const A=canon(d.A),B=canon(d.B),ms=d.maps;
+  const cur=D.series.find(x=>x.id===editing),A=d.An?canon(d.A):(String(d.A||'').trim()||cur?.A||''),B=d.Bn?canon(d.B):(String(d.B||'').trim()||cur?.B||''),ms=d.maps;
   let er='';const nameless=ms.findIndex(m=>!m.map);
   if(!A||!B)er='Enter both teams.';else if(same(A,B))er='Pick two different teams.';
   else if(!d.date)er='Enter the date.';else if(!ms.length)er='A match needs at least one map. Use Delete match to remove the whole match.';
@@ -2540,6 +2580,7 @@ function renderSide(){
 function fitNames(){for(const b of $$('.fitn')){b.style.fontSize='';const max=parseFloat(getComputedStyle(b).fontSize);let f=max;while(b.scrollWidth>b.clientWidth+1&&f>12){f-=0.5;b.style.fontSize=f+'px'}}}
 addEventListener('resize',()=>{clearTimeout(fitNames.t);fitNames.t=setTimeout(fitNames,120)});
 function render(){
+  autoTeams();
   renderSide();renderAcct();
   {const n=Object.entries(U.gf||{}).filter(([k,v])=>Array.isArray(v)?v.length:v).length,c=$('#mfc');if(c){c.hidden=!n;c.textContent=n}}
   $('#teams').innerHTML=teams().map(t=>`<option value="${esc(t)}">`).join('');
