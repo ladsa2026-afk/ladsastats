@@ -1434,5 +1434,10 @@ th.ts-up::after{content:" \2191";color:var(--ac)}th.ts-dn::after{content:" \2193
 .mhd.mhs>div:first-child{text-align:left}
 .mhd.mhs>div:last-child{text-align:right}
 .mhd.mhs>div:first-child b,.mhd.mhs>div:last-child b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.3}
+/* loading a match or player while the stats come in */
+.ldbox{display:flex;align-items:center;justify-content:center;gap:10px;padding:34px 12px;color:#9a9290}
+.ldbox p{margin:0;font-size:13px}
+.ldsp{width:16px;height:16px;border:2px solid #3a3434;border-top-color:var(--ac);border-radius:50%!important;animation:ldsp .7s linear infinite}
+@keyframes ldsp{to{transform:rotate(360deg)}}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

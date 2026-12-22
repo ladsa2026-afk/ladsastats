@@ -5,7 +5,9 @@ const PUBEL=document.getElementById('pub-data'),PUB=!!PUBEL||!!window.LS_PUB;let
 if(PUB)document.documentElement.classList.add('pub');
 /* ===== LadsaStats online: accounts, favourites, claims, admin, saving to Supabase ===== */
 const CLOUD=window.LS_CLOUD||null;
-let SB=null,ME=null,PROF=new Map(),MYCLAIMS=[],ALLCLAIMS=[],CLOUDOK=false;
+let SB=null,ME=null,PROF=new Map(),MYCLAIMS=[],ALLCLAIMS=[],CLOUDOK=false,CLOUDWAIT=!!window.LS_CLOUD;
+/* shown while the stats are still coming in, so a link never says “doesn’t exist” too early */
+const waitBox=(what,back,label)=>CLOUDWAIT?`<div class="box ldbox"><span class="ldsp" aria-hidden="true"></span><p>Loading ${what}…</p></div>`:!CLOUDOK&&window.LS_CLOUD?`<div class="box"><p class="empty">Couldn’t load this ${what} right now. <a href="javascript:location.reload()">Try again</a> or go <a href="${back}">back to ${label}</a>.</p></div>`:'';
 const isAdmin=()=>!!(ME&&ME.role==='admin');
 /* read-only: a published copy, or the online site when not logged in as admin */
 const CLOUDACTS=new Set(['admimg','admimgx','login','signup','dlgx','acmenu','logout','fav','myimg','myimgx','claim','claimx','clok','clno','admpw','admdel','admbk','admup']);
@@ -60,9 +62,11 @@ async function loadMe(){
   applyRole();
 }
 async function cloudInit(){
-  if(!CLOUD||!window.supabase)return;
+  if(!CLOUD||!window.supabase){if(CLOUDWAIT){CLOUDWAIT=false;route()}return}
+  setTimeout(()=>{if(CLOUDWAIT){CLOUDWAIT=false;route()}},25000);
   SB=supabase.createClient(CLOUD.url,CLOUD.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'ladsastats-auth'}});
   try{await loadMe();await cloudLoad();}catch(e){toast('Couldn’t reach the stats server, showing the last saved copy')}
+  CLOUDWAIT=false;
   if(isAdmin())cloudStat('ok');
   route();cloudLive();
 }
@@ -877,7 +881,7 @@ function ecoView(s,m){
 
 function renderMatch(id){
   const s=D.series.find(x=>x.id===id),el=$('#v-match');
-  if(!s){el.innerHTML='<div class="box"><p class="empty">That match doesn’t exist any more. <a href="#results">Back to results</a></p></div>';return}
+  if(!s){el.innerHTML=waitBox('match','#results','results')||'<div class="box"><p class="empty">That match doesn’t exist any more. <a href="#results">Back to results</a></p></div>';return}
   let mi=U.mapTab?.[id];if(mi==null||(mi!=='all'&&!s.maps[mi]))mi=s.maps.length>1?'all':0;
   const [x,y]=seriesScore(s),one=s.bo===1&&s.maps.length===1,top=one?mapScore(s.maps[0]):[x,y],l=safeUrl(s.link);
   const side=U.side,sk=side==='all'?'all':side,det=U.det;
@@ -1166,7 +1170,7 @@ function renderPlayer(sid){
   const el=$('#v-player'),p=PL.players[sid];
   U.pv=U.pv||{tab:'overview'};const f=U.pv,eco=U.eco;
   const any=D.series.some(s=>s.maps.some(m=>m.demo?.players.some(x=>x.sid===sid)));
-  if(!p&&!any){el.innerHTML='<div class="box"><p class="empty">Unknown player. <a href="#players">Back to players</a></p></div>';return}
+  if(!p&&!any){el.innerHTML=waitBox('player','#players','players')||'<div class="box"><p class="empty">Unknown player. <a href="#players">Back to players</a></p></div>';return}
   const {G,o}=playerSummary(sid),nm=pName(sid,G[0]?.x.name||[...D.series].flatMap(s=>s.maps).find(m=>m.demo?.players.some(x=>x.sid===sid))?.demo.players.find(x=>x.sid===sid).name);
   const team=G[0]?(G[0].x.g==='a'?G[0].s.A:G[0].s.B):'';
   const tabs=[['overview','Overview'],['matches','Matches'],['career','Career'],['weapons','Weapons'],['utility','Utility'],['clutches','Clutches'],['multikills','Multi-kills'],['opponents','Opponents']];
