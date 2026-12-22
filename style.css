@@ -1520,4 +1520,11 @@ table.tmtt tr.pk td{background:#3a2526;color:#fff}
 table.tmtt tr.pk td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 @media(max-width:700px){.tmres{grid-template-columns:1fr}}
 
+/* team maker: how / balance by */
+.tmbox .tmo{display:flex;flex-wrap:wrap;gap:16px;padding:10px 12px;border-bottom:1px solid var(--ln)}
+.tmbox .tmog{display:flex;flex-direction:column;gap:5px}
+.tmbox .tmog>small{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:#9a9290;font-weight:700}
+.tmbox .tg{display:flex;flex-wrap:wrap;gap:4px}
+.tmbox .tg button{min-height:30px;padding:0 11px;font-size:12.5px}
+
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
