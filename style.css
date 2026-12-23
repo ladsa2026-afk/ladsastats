@@ -1534,7 +1534,7 @@ h2.acth{display:flex;align-items:center;gap:10px}
 h2.acth .ahr{display:flex;align-items:center;gap:6px;margin-left:auto;padding:0;font-weight:400;text-transform:none;letter-spacing:0}
 h2.acth .ahr select{width:auto;min-width:0;flex:none;min-height:28px;font-size:12px}
 h2.acth .ahr .sm{min-height:28px}
-/* round history: no hover square */
-.rc:hover{outline:none!important}
+/* round history: hover square only on rounds with an icon */
+.rc:not(.won):hover{outline:none!important}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
