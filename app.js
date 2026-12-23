@@ -847,7 +847,7 @@ function roundGrid(s,m){
   const R=m.demo.rounds,half=m.demo.half||R.length,gapAt=i=>i&&(i===half||(i>2*half-1&&(i-2*half)%3===0));
   const rd=m.demo.rd||[];let ca=0,cb=0;const SC=R.map((x,i)=>{const sc=rd[i]?.sc;if(Array.isArray(sc)&&sc.length===2){ca=sc[0];cb=sc[1]}else if(x[0]==='a')ca++;else if(x[0]==='b')cb++;return [ca,cb]});
   const tipOf=i=>{const x=R[i],ws=x[0]==='a'?x[2]:opp(x[2]);return `${SC[i][0]}:${SC[i][1]}\nRound ${i+1}: ${WHY[x[1]]||'Round won'}, ${ws} win`};
-  const row=g=>R.map((x,i)=>{const side=g==='a'?x[2]:opp(x[2]),tip=esc(tipOf(i));const c=x[0]===g?`<span class="rc ${side} won" data-tip="${tip}"><span class="${side} ri">${ICO[x[1]]||ICO.other}</span></span>`:`<span class="rc" data-tip="${tip}"></span>`;return (gapAt(i)?'<span class="rc gap"></span>':'')+c}).join('');
+  const row=g=>R.map((x,i)=>{const side=g==='a'?x[2]:opp(x[2]),tip=esc(tipOf(i));const c=x[0]===g?`<span class="rc ${side} won" data-tip="${tip}"><span class="${side} ri">${ICO[x[1]]||ICO.other}</span></span>`:'<span class="rc empty"></span>';return (gapAt(i)?'<span class="rc gap"></span>':'')+c}).join('');
   const nums=R.map((x,i)=>(gapAt(i)?'<span></span>':'')+`<span class="rn">${i===0||(i+1)%5===0?i+1:''}</span>`).join('');
   const cols=R.length+R.filter((x,i)=>gapAt(i)).length;
   return `<div class="scroll"><div class="rgrid" style="grid-template-columns:minmax(70px,140px) repeat(${cols},minmax(20px,1fr));min-width:${110+cols*24}px">
