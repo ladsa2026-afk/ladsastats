@@ -463,7 +463,9 @@ function cleanRD(a,np){
 function cleanDemo(d){
   if(!d||!Array.isArray(d.players)||!Array.isArray(d.rounds))return null;
   const players=d.players.filter(p=>p&&/^\d{5,20}$/.test(String(p.sid))).map(p=>({sid:String(p.sid),name:String(p.name||''),g:p.g==='b'?'b':'a',all:cleanSO(p.all),T:cleanSO(p.T),CT:cleanSO(p.CT),wk:cleanWK(p.wk)}));
-  const out={rounds:d.rounds.filter(Array.isArray).map(x=>[x[0]==='b'?'b':'a',['bomb','defuse','elim','time','other'].includes(x[1])?x[1]:'other',x[2]==='CT'?'CT':'T']),
+  const out={rounds:d.rounds.filter(Array.isArray).map(x=>{const g=x[0]==='b'?'b':'a',sd=x[2]==='CT'?'CT':'T',ws=g==='a'?sd:(sd==='CT'?'T':'CT');let w=['bomb','defuse','elim','time','other'].includes(x[1])?x[1]:'other';
+    /* older imports could not read “bomb exploded” / “time ran out”: a T round won without kills is the bomb, a CT one is the clock */
+    if(w==='other')w=ws==='T'?'bomb':'time';return [g,w,sd]}),
     half:Number(d.half)||null,file:String(d.file||''),players};
   if(players.length===d.players.length){const rd=cleanRD(d.rd,players.length);if(rd&&rd.length===out.rounds.length)out.rd=rd}
   normRating(out);computeSwing(out);
