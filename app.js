@@ -458,6 +458,7 @@ function cleanRD(a,np){
   if(!Array.isArray(a))return null;const ok=i=>{i=I(i);return i>=0&&i<np?i:-1};
   return a.map(x=>({d:Nn(x?.d),eq:[Nn(x?.eq?.[0]),Nn(x?.eq?.[1])],sc:[Nn(x?.sc?.[0]),Nn(x?.sc?.[1])],
     ki:(Array.isArray(x?.ki)?x.ki:[]).filter(Array.isArray).map(k=>[ok(k[0]),ok(k[1]),Sx(k[2]),Nn(k[3])|0,Nn(k[4]),ok(k[5]),Sx(k[6])]),
+    ...(Array.isArray(x?.dm)?{dm:x.dm.filter(Array.isArray).map(z=>[ok(z[0]),ok(z[1]),Math.max(0,Math.min(500,Nn(z[2])|0)),Nn(z[3])])}:{}),
     pl:Array.isArray(x?.pl)?[ok(x.pl[0]),Sx(x.pl[1]),Nn(x.pl[2])]:null,df:Array.isArray(x?.df)?[ok(x.df[0]),Nn(x.df[1])]:null}));
 }
 function cleanDemo(d){
@@ -483,32 +484,57 @@ function winP(a,b,eqA,eqB,n,planted,aIsT){
   if(planted)odds*=aIsT?2.2:1/2.2;
   return odds/(1+odds);
 }
+function winPE(aE,bE,eqA,eqB,n,planted,aIsT){
+  if(bE<=0)return 1;if(aE<=0)return 0;
+  let odds=Math.pow(aE/bE,3.3);
+  if(eqA!=null&&eqB!=null)odds*=Math.exp(Math.max(-4,Math.min(4,(eqA-eqB)/(Math.max(1,n)*3000))));
+  if(planted)odds*=aIsT?2.2:1/2.2;
+  return odds/(1+odds);
+}
+/* one round, event by event: hits, kills, plant, defuse. A player is worth 0.5 for being alive and up to 0.5 more for health,
+   so damage moves the win chance too. cr = who gets how much swing from each event */
+function rdEvents(d,r){
+  const P=d.players,x=d.rd[r],na=P.filter(p=>p.g==='a').length,nb=P.filter(p=>p.g==='b').length,n=Math.max(na,nb);
+  const sideA=d.rounds[r]?.[2]||'T',aIsT=sideA==='T',hp=P.map(()=>100),alive=P.map(()=>true);
+  const eff=g=>{let t=0;P.forEach((p,i)=>{if(p.g===g&&alive[i])t+=0.5+0.5*Math.max(0,hp[i])/100});return t};
+  const cnt=g=>P.reduce((t,p,i)=>t+(p.g===g&&alive[i]?1:0),0);
+  let planted=false;const wp=()=>winPE(eff('a'),eff('b'),x.eq[0],x.eq[1],n,planted,aIsT);
+  let pA=wp();const out=[{t:0,pA,a:na,b:nb,kind:'start',cr:[]}];
+  const ev=[...(x.pl?[{t:x.pl[2],o:0,pl:x.pl}]:[]),...(x.dm||[]).map(z=>({t:z[3],o:1,dm:z})),...x.ki.map(k=>({t:k[4],o:2,k})),...(x.df?[{t:x.df[1],o:3,df:x.df}]:[])].sort((u,v)=>u.t-v.t||u.o-v.o);
+  for(const e of ev){
+    const cr=[];
+    if(e.dm){const [ai,vi,dmg]=e.dm,v=P[vi];if(!v||!alive[vi]||!(dmg>0))continue;hp[vi]-=dmg;
+      const nP=wp(),dA=nP-pA;pA=nP;const dv=v.g==='a'?dA:-dA;cr.push([vi,dv]);const A=P[ai];if(A&&A.g!==v.g)cr.push([ai,-dv]);
+      out.push({t:e.t,pA,a:cnt('a'),b:cnt('b'),kind:'dmg',dm:e.dm,cr})}
+    else if(e.k){const [ki,vi,w,fl,,ai]=e.k,v=P[vi];if(!v||!alive[vi])continue;alive[vi]=false;
+      const nP=wp(),dA=nP-pA;pA=nP;const dv=v.g==='a'?dA:-dA;cr.push([vi,dv]);
+      const K=P[ki];if(K&&K.g!==v.g&&!(fl&256)){const as=P[ai];if(as&&as.g===K.g){cr.push([ki,-dv*0.75]);cr.push([ai,-dv*0.25])}else cr.push([ki,-dv])}
+      out.push({t:e.t,pA,a:cnt('a'),b:cnt('b'),kind:'kill',k:e.k,cr})}
+    else if(e.pl){planted=true;const nP=wp(),dA=nP-pA;pA=nP;const p=P[e.pl[0]];if(p)cr.push([e.pl[0],p.g==='a'?dA:-dA]);out.push({t:e.t,pA,a:cnt('a'),b:cnt('b'),kind:'plant',pl:e.pl,cr})}
+    else if(e.df){const p=P[e.df[0]];if(p){const nP=p.g==='a'?1:0,dA=nP-pA;pA=nP;cr.push([e.df[0],p.g==='a'?dA:-dA]);out.push({t:e.t,pA,a:cnt('a'),b:cnt('b'),kind:'defuse',df:e.df,cr})}}
+  }
+  const w=d.rounds[r][0],last=out[out.length-1];
+  out.push({t:Math.max(x.d||0,last.t+1),pA:w==='a'?1:0,a:last.a,b:last.b,kind:'end',why:d.rounds[r][1],cr:[]});
+  return out;
+}
 function computeSwing(m){
   const P=m.players;for(const p of P)for(const o of [p.all,p.T,p.CT]){o.sw=0;o.nsw=0;o.swr=0;o.ek=0;o.ed=0}
   if(!m.rd)return;
   const na=P.filter(p=>p.g==='a').length,nb=P.filter(p=>p.g==='b').length,n=Math.max(na,nb);
   const RS=[];Object.defineProperty(m,'_rsw',{value:RS,writable:true,configurable:true,enumerable:false});
   m.rd.forEach((x,r)=>{
-    const sideA=m.rounds[r]?.[2]||'T',aIsT=sideA==='T',sideOf=p=>p.g==='a'?sideA:opp(sideA);
+    const sideA=m.rounds[r]?.[2]||'T',sideOf=p=>p.g==='a'?sideA:opp(sideA);
     const rs=RS[r]=new Array(P.length).fill(0);
     const add=(i,v)=>{const p=P[i];if(!p)return;p.all.sw+=v;p[sideOf(p)].sw+=v;rs[i]+=v};
+    const addE=(i,key,val)=>{const p=P[i];if(!p)return;p.all[key]+=val;p[sideOf(p)][key]+=val};
     for(const p of P){p.all.swr++;p[sideOf(p)].swr++}
-    let a=na,b=nb,planted=false,pA=winP(a,b,x.eq[0],x.eq[1],n,false,aIsT);
-    const ev=[...x.ki.map(k=>({t:k[4],k})),...(x.pl?[{t:x.pl[2],pl:x.pl}]:[]),...(x.df?[{t:x.df[1],df:x.df}]:[])].sort((u,v)=>u.t-v.t||(u.pl?-1:1));
-    for(const e of ev){
-      if(e.k){
-        const [ki,vi,,fl,,ai]=e.k,v=P[vi];if(!v)continue;
+    for(const e of rdEvents(m,r)){
+      for(const [i,v] of e.cr)add(i,v);
+      if(e.kind==='kill'){const [ki,vi,,fl]=e.k,v=P[vi],kk=P[ki];
         /* eco-adjusted: weight by equipment per player of the two teams this round */
-        const kk=P[ki],per=g=>(g==='a'?x.eq[0]/Math.max(1,na):x.eq[1]/Math.max(1,nb));
+        const per=g=>(g==='a'?x.eq[0]/Math.max(1,na):x.eq[1]/Math.max(1,nb));
         let ef=1;if(kk&&kk.g!==v.g&&per(kk.g)>0&&per(v.g)>0)ef=Math.min(2,Math.max(0.3,Math.sqrt(per(v.g)/per(kk.g))));
-        const addE=(i,key,val)=>{const p=P[i];if(!p)return;p.all[key]+=val;p[sideOf(p)][key]+=val};
-        addE(vi,'ed',ef);if(kk&&kk.g!==v.g&&!(fl&256))addE(ki,'ek',ef);
-        if(v.g==='a')a--;else b--;
-        const nP=winP(a,b,x.eq[0],x.eq[1],n,planted,aIsT),dA=nP-pA;pA=nP;
-        const dv=v.g==='a'?dA:-dA;add(vi,dv);
-        const k=P[ki];if(k&&k.g!==v.g&&!(fl&256)){const dk=-dv,as=P[ai];if(as&&as.g===k.g){add(ki,dk*0.75);add(ai,dk*0.25)}else add(ki,dk)}
-      }else if(e.pl){planted=true;const nP=winP(a,b,x.eq[0],x.eq[1],n,true,aIsT),dA=nP-pA;pA=nP;const p=P[e.pl[0]];if(p)add(e.pl[0],p.g==='a'?dA:-dA)}
-      else if(e.df){const p=P[e.df[0]];if(p){const nP=p.g==='a'?1:0,dA=nP-pA;pA=nP;add(e.df[0],p.g==='a'?dA:-dA)}}
+        addE(vi,'ed',ef);if(kk&&kk.g!==v.g&&!(fl&256))addE(ki,'ek',ef)}
     }
   });
   for(const p of P)for(const o of [p.all,p.T,p.CT])o.nsw=o.sw*(n/5);
@@ -916,25 +942,7 @@ const BUYICO={
 };
 const bico=b=>`<svg viewBox="0 0 17 13" class="bico">${BUYICO[b]}</svg>`;
 /* one round, event by event: win chance after each event and who it was credited to (same model as computeSwing) */
-function roundTimeline(m,r){
-  const d=m.demo,P=d.players,x=d.rd[r],na=P.filter(p=>p.g==='a').length,nb=P.filter(p=>p.g==='b').length,n=Math.max(na,nb);
-  const sideA=d.rounds[r][2],aIsT=sideA==='T';
-  let a=na,b=nb,planted=false,pA=winP(a,b,x.eq[0],x.eq[1],n,false,aIsT);
-  const out=[{t:0,pA,a,b,kind:'start'}];
-  const ev=[...x.ki.map(k=>({t:k[4],k})),...(x.pl?[{t:x.pl[2],pl:x.pl}]:[]),...(x.df?[{t:x.df[1],df:x.df}]:[])].sort((u,v)=>u.t-v.t||(u.pl?-1:1));
-  for(const e of ev){
-    const cr=[];
-    if(e.k){const [ki,vi,w,fl,,ai]=e.k,v=P[vi];if(!v)continue;if(v.g==='a')a--;else b--;
-      const nP=winP(a,b,x.eq[0],x.eq[1],n,planted,aIsT),dA=nP-pA;pA=nP;const dv=v.g==='a'?dA:-dA;cr.push([vi,dv]);
-      const K=P[ki];if(K&&K.g!==v.g&&!(fl&256)){const as=P[ai];if(as&&as.g===K.g){cr.push([ki,-dv*0.75]);cr.push([ai,-dv*0.25])}else cr.push([ki,-dv])}
-      out.push({t:e.t,pA,a,b,kind:'kill',k:e.k,cr})}
-    else if(e.pl){planted=true;const nP=winP(a,b,x.eq[0],x.eq[1],n,true,aIsT),dA=nP-pA;pA=nP;const p=P[e.pl[0]];if(p)cr.push([e.pl[0],p.g==='a'?dA:-dA]);out.push({t:e.t,pA,a,b,kind:'plant',pl:e.pl,cr})}
-    else if(e.df){const p=P[e.df[0]];if(p){const nP=p.g==='a'?1:0,dA=nP-pA;pA=nP;cr.push([e.df[0],p.g==='a'?dA:-dA]);out.push({t:e.t,pA,a,b,kind:'defuse',df:e.df,cr})}}
-  }
-  const w=d.rounds[r][0],last=out[out.length-1];
-  out.push({t:Math.max(x.d||0,last.t+1),pA:w==='a'?1:0,a,b,kind:'end',why:d.rounds[r][1]});
-  return out;
-}
+function roundTimeline(m,r){return rdEvents(m.demo,r)}
 const FLN=[[128,'first kill'],[1,'headshot'],[2,'wallbang'],[4,'through smoke'],[8,'no-scope'],[16,'while blind'],[64,'trade']];
 function roundDetail(s,m,r,sel,mi){
   const d=m.demo,P=d.players,x=d.rd[r],R=d.rd,me=P[sel],myG=me.g,TL=roundTimeline(m,r),half=d.half||R.length;
@@ -984,30 +992,64 @@ function perfView(s,m){
   /* round swing */
   let swing='';
   if(R&&rs){
-    const sw=i=>swingPct(P[i].all)??0;
+    const mi=s.maps.indexOf(m),sw=i=>swingPct(P[i].all)??0;
     let sel=P.findIndex(p=>p.sid===U.swp);if(sel<0)sel=[...P.keys()].sort((a,b)=>sw(b)-sw(a))[0];
-    const card=i=>{const v=sw(i);return `<button type="button" class="swc${i===sel?' on':''}" data-act="swp" data-v="${esc(P[i].sid)}">${av(P[i].sid,30,P[i].name)}<span><b>${esc(pName(P[i].sid,P[i].name))}</b><em class="${v>0?'W':v<0?'L':''}">${(v>0?'+':'')+v.toFixed(2)}%</em></span></button>`};
-    const vals=R.map((x,r)=>(rs[r]?.[sel]||0)*100),mx=Math.max(20,...vals.map(Math.abs)),lim=Math.ceil(mx/20)*20;
-    const W=720,H=250,pl=10,pr=44,top=14,bot=40,cw=(W-pl-pr)/R.length,Y=v=>top+(H-top-bot)*(0.5-v/(2*lim)),half=d.half||R.length;
-    let g='';
-    for(let v=-lim;v<=lim;v+=lim/2)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===0?'#5a5353':'#2c2828'}"/><text x="${W-pr+6}" y="${Y(v)+3.5}" class="fx">${v>0?'+':''}${Math.round(v)}%</text>`;
-    if(half<R.length)g+=`<line x1="${pl+half*cw}" x2="${pl+half*cw}" y1="${top}" y2="${H-bot+22}" stroke="#4a4444" stroke-dasharray="3 3"/>`;
-    const me=P[sel],myG=me.g;
-    R.forEach((x,r)=>{const v=vals[r],cx=pl+r*cw+cw/2,bw=Math.max(3,Math.min(10,cw*0.45)),y0=Y(0),y1=Y(v),col=v>0.5?'#4fd06a':v<-0.5?'#ff5d5d':'#e8b04a';
-      const k=x.ki.filter(z=>z[0]===sel&&P[z[1]]?.g!==myG&&!(z[3]&256)).length,died=x.ki.some(z=>z[1]===sel),as=x.ki.filter(z=>z[5]===sel).length;
-      const [w,why,sa]=d.rounds[r],mySide=myG==='a'?sa:opp(sa),won=w===myG;
-      const tip=`Round ${r+1}: ${(v>0?'+':'')+v.toFixed(1)}%\n${won?'Won':'Lost'} (${WHY[why]})\n${k} kill${k===1?'':'s'}${as?`, ${as} assist${as>1?'s':''}`:''}, ${died?'died':'survived'}\n${mySide==='T'?'Terrorist':'Counter-Terrorist'} side, ${buyType(x.eq[myG==='a'?0:1],myG==='a'?iA.length:iB.length,r===0||r===half)}`;
-      g+=`<rect x="${cx-bw/2}" y="${Math.min(y0,y1)}" width="${bw}" height="${Math.max(1.5,Math.abs(y1-y0))}" fill="${col}"/>`;
-      const wcol=w==='a'?TCA:TCB;g+=ICO[why].replace('<svg ',`<svg x="${cx-6}" y="${H-bot+8}" width="12" height="12" style="color:${wcol}" `);
-      g+=`<rect x="${pl+r*cw}" y="${top}" width="${cw}" height="${H-top-bot+22}" fill="transparent" data-tip="${esc(tip+'\nClick for the full round')}" data-act="swr" data-v="${s.maps.indexOf(m)}:${r}" class="swh"/>`;
-      if(r===0||(r+1)%5===0)g+=`<text x="${cx}" y="${H-4}" text-anchor="middle" class="fx">${r+1}</text>`});
-    const mine=myG==='a'?s.A:s.B,them=myG==='a'?s.B:s.A;
-    const [rmi,rr]=String(U.swr||'').split(':'),openR=U.swr&&U.swrId===s.id&&+rmi===s.maps.indexOf(m)&&R[+rr]?+rr:null;
-    swing=`<div class="box"><h2><span>Round swing </span></h2>
-      <div class="swrow">${iA.map(card).join('')}</div>
-      ${openR!=null?`<div class="swdet">${roundDetail(s,m,openR,sel,s.maps.indexOf(m))}</div>`:''}<div class="swmain"${openR!=null?' hidden':''}><div class="swp">${av(me.sid,92,me.name)}<b>${esc(pName(me.sid,me.name))}</b><small>${esc(mine)} vs ${esc(them)}</small><strong class="${sw(sel)>0?'W':sw(sel)<0?'L':''}">${(sw(sel)>0?'+':'')+sw(sel).toFixed(2)}%</strong><small>per round</small></div><svg viewBox="0 0 ${W} ${H}" class="swsv">${g}</svg></div>
-      <div class="swrow">${iB.map(card).join('')}</div>
-      <p class="swl"><span><i style="background:${TCA}"></i>${esc(s.A)} won the round</span><span><i style="background:${TCB}"></i>${esc(s.B)} won the round</span><span>${HV()} a round for details</span></p></div>`;
+    const [rmi,rr]=String(U.swr||'').split(':'),openR=U.swr&&U.swrId===s.id&&+rmi===mi&&R[+rr]?+rr:null;
+    const me=P[sel],myG=me.g,mine=myG==='a'?s.A:s.B,them=myG==='a'?s.B:s.A,myCol=myG==='a'?TCA:TCB,half=d.half||R.length;
+    const val=i=>openR!=null?(rs[openR]?.[i]||0)*100:sw(i),fmt=v=>(v>0?'+':'')+v.toFixed(2)+'%',cls=v=>v>0.005?'W':v<-0.005?'L':'';
+    const card=i=>`<button type="button" class="rsc${i===sel?' on':''}" data-act="swp" data-v="${esc(P[i].sid)}">${av(P[i].sid,38,P[i].name)}<span><b>${esc(pName(P[i].sid,P[i].name))}</b><em class="${cls(val(i))}">${fmt(val(i))}</em></span></button>`;
+    const W=720,H=262,pl=8,pr=48,top=16,bot=10;
+    let g='',body='';
+    if(openR==null){
+      const vals=R.map((x,r)=>(rs[r]?.[sel]||0)*100),mx=Math.max(20,...vals.map(Math.abs)),lim=Math.ceil(mx/20)*20,cw=(W-pl-pr)/R.length,Y=v=>top+(H-top-bot)*(0.5-v/(2*lim));
+      for(let v=-lim;v<=lim;v+=lim/2)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" class="${v===0?'rsz':'rsg'}"/><text x="${W-pr+8}" y="${Y(v)+3.5}" class="fx">${v>0?'+':''}${Math.round(v)} %</text>`;
+      if(half<R.length)g+=`<line x1="${pl+half*cw}" x2="${pl+half*cw}" y1="${top}" y2="${H-bot}" class="rsh"/>`;
+      R.forEach((x,r)=>{const v=vals[r],cx=pl+r*cw+cw/2,bw=Math.max(4,Math.min(14,cw*0.5)),y0=Y(0),y1=Y(v),[w,why]=d.rounds[r],won=w===myG;
+        const k=x.ki.filter(z=>z[0]===sel&&P[z[1]]?.g!==myG&&!(z[3]&256)).length,died=x.ki.some(z=>z[1]===sel),dmg=(x.dm||[]).filter(z=>z[0]===sel&&P[z[1]]?.g!==myG).reduce((t,z)=>t+z[2],0);
+        const tip=`Round ${r+1}: ${fmt(v)}\n${won?'Won':'Lost'} (${WHY[why]})\n${k} kill${k===1?'':'s'}${x.dm?`, ${dmg} damage`:''}, ${died?'died':'survived'}\nClick for the round`;
+        g+=`<rect x="${cx-bw/2}" y="${Math.min(y0,y1)}" width="${bw}" height="${Math.max(1.5,Math.abs(y1-y0))}" class="${v>0.5?'rsbW':v<-0.5?'rsbL':'rsb0'}"/>`;
+        g+=`<rect x="${pl+r*cw}" y="${top}" width="${cw}" height="${H-top-bot}" fill="transparent" data-tip="${esc(tip)}" data-act="swr" data-v="${mi}:${r}" class="swh"/>`});
+    }else{
+      const r=openR,TL=rdEvents(d,r),T=TL[TL.length-1].t||1,X=t=>pl+(W-pl-pr)*t/T,Y=v=>top+(H-top-bot)*(1-v);
+      const pm=e=>myG==='a'?e.pA:1-e.pA,al=e=>myG==='a'?[e.a,e.b]:[e.b,e.a],nm=i=>P[i]?pName(P[i].sid,P[i].name):'World';
+      const pct=v=>(v*100).toFixed(1)+'%',sg=v=>(v>0?'+':'')+(v*100).toFixed(2)+'%';
+      for(let v=0;v<=1.0001;v+=0.1)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" class="${Math.abs(v-0.5)<0.01?'rsz':'rsg'}"/><text x="${W-pr+8}" y="${Y(v)+3.5}" class="fx">${Math.round(v*100)} %</text>`;
+      const pts=[];TL.forEach((e,i)=>{if(i){const pv=pm(TL[i-1]),t0=Math.max(TL[i-1].t,e.t-0.7);if(t0>TL[i-1].t)pts.push([X(t0),Y(pv)])}pts.push([X(e.t),Y(pm(e))])});
+      g+=`<defs><linearGradient id="rsgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${myCol}" stop-opacity=".45"/><stop offset="1" stop-color="${myCol}" stop-opacity=".04"/></linearGradient></defs>`;
+      g+=`<path d="M${pts.map(p=>p.map(q=>q.toFixed(1)).join(',')).join('L')}L${X(T)},${Y(0)}L${X(0)},${Y(0)}Z" fill="url(#rsgr)"/><polyline fill="none" stroke="${myCol}" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>p.map(q=>q.toFixed(1)).join(',')).join(' ')}"/>`;
+      const ICK='<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5c-3.3 0-5.5 2.3-5.5 5.2 0 1.8.9 3 2 3.7V13h1.6v-1.5h.9V13h2v-1.5h.9V13h1.6v-2.6c1.1-.7 2-1.9 2-3.7 0-2.9-2.2-5.2-5.5-5.2zM5.7 8.6a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6zm4.6 0a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6z"/></svg>';
+      const rows=[];let pend=[];
+      TL.forEach((e,i)=>{
+        if(e.kind==='dmg'){pend.push(e);return}
+        if(e.kind==='start')return;
+        if(e.kind==='end'&&e.why==='elim'&&!pend.length)return;
+        let title,ico,col,actor=-1,extra='';
+        if(e.kind==='kill'){const [ki,vi,w,fl,,ai]=e.k,K=P[ki];title=`${nm(ki)} killed ${nm(vi)}${fl&256?' (team kill)':''}`;ico=ICK;col=K?(K.g==='a'?TCA:TCB):'#9a9290';actor=ki>=0?ki:vi;extra=`${wn(w)}${FLN.filter(([b2])=>fl&b2).map(([,t])=>', '+t).join('')}${ai>=0&&P[ai]?`, assist ${nm(ai)}`:''}`}
+        else if(e.kind==='plant'){title=`${nm(e.pl[0])} planted the bomb${e.pl[1]?' at '+PLACE(e.pl[1]):''}`;ico=ICO.bomb;col=P[e.pl[0]]?.g==='a'?TCA:TCB;actor=e.pl[0]}
+        else if(e.kind==='defuse'){title=`${nm(e.df[0])} defused the bomb`;ico=ICO.defuse;col=P[e.df[0]]?.g==='a'?TCA:TCB;actor=e.df[0]}
+        else{title=`${d.rounds[r][0]==='a'?s.A:s.B} won the round`;extra=WHY[e.why];ico=ICO[e.why]||ICO.other;col=d.rounds[r][0]==='a'?TCA:TCB}
+        /* hits since the last marker count towards this one */
+        const all=new Map();for(const z of [...pend,e])for(const [pi,v] of z.cr)all.set(pi,(all.get(pi)||0)+v);
+        const hits=pend.length;pend=[];
+        const cr=[...all].filter(c=>Math.abs(c[1])>=0.00005).sort((p,q)=>Math.abs(q[1])-Math.abs(p[1]));
+        const [ma,mb]=al(e),mineCr=actor>=0?(all.get(actor)||0):0;
+        const tiph=`<div class="rt-h"><span>${esc(mine)}</span><b>${pct(pm(e))}</b><i>${ma} vs ${mb}</i><b>${pct(1-pm(e))}</b><span>${esc(them)}</span></div><div class="rt-e">${actor>=0&&P[actor]?av(P[actor].sid,30,P[actor].name):`<span class="rt-ic" style="color:${col}">${ico}</span>`}<div><b>${esc(title)}</b>${extra?`<small>${esc(extra)}</small>`:''}${actor>=0&&P[actor]?`<span>${esc(nm(actor))} <em class="${mineCr>0?'W':mineCr<0?'L':''}">${sg(mineCr)}</em></span>`:''}<small class="mu">Click for all players involved</small></div></div>`;
+        const cx=X(e.t),cy=Y(pm(e)),on=U.swe===`${r}:${i}`;
+        g+=`<g class="rmk${on?' on':''}" data-tip="${esc(title)}" data-tiph="${esc(tiph)}" data-act="swe" data-v="${r}:${i}"><circle cx="${cx}" cy="${cy}" r="11" fill="#141313" stroke="${col}" stroke-width="2"/>${ico.replace('<svg ',`<svg x="${cx-6.5}" y="${cy-6.5}" width="13" height="13" style="color:${col}" `)}</g>`;
+        if(on)body=`<div class="rsinv"><h3>${esc(title)} <span class="mu">${mmss(Math.round(e.t))}${hits?`, with ${hits} hit${hits===1?'':'s'} before it`:''}</span></h3>${cr.map(([pi,v])=>`<span class="rsiv">${av(P[pi].sid,22,P[pi].name)}<b>${esc(nm(pi))}</b><em class="${v>0?'W':'L'}">${sg(v)}</em></span>`).join('')||'<span class="mu">Nobody</span>'}</div>`;
+        rows.push(`<tr class="${cr.some(c=>c[0]===sel)?'mine':''}"><td class="mu">${mmss(Math.round(e.t))}</td><td><i class="dot" style="background:${col}"></i>${esc(title)}${extra&&e.kind==='kill'?` <small class="mu">${esc(extra)}</small>`:''}</td><td class="n">${ma} v ${mb}</td><td class="n"><b>${pct(pm(e))}</b></td><td>${cr.slice(0,4).map(([pi,v])=>`<span class="rsg2 ${v>0?'W':'L'}">${esc(nm(pi))} ${sg(v)}</span>`).join(' ')}</td></tr>`);
+      });
+      body+=`<details class="rsev"><summary>All events</summary><div class="scroll"><table class="rdt"><thead><tr><th>Time</th><th>Event</th><th class="n">Alive</th><th class="n">${esc(mine)} win %</th><th>Swing</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details>`;
+    }
+    const strip=R.map((x,r)=>{const [w,why]=d.rounds[r];return `${r===half&&half<R.length?'<span class="rsgap"></span>':''}<button type="button" class="rsi${openR===r?' on':''}" style="color:${w==='a'?TCA:TCB}" data-act="swr" data-v="${openR===r?'':mi+':'+r}" data-tip="${esc(`Round ${r+1}: ${w==='a'?s.A:s.B} (${WHY[why]})`)}">${ICO[why]||ICO.other}</button>`}).join('');
+    const hv=openR!=null?(rs[openR]?.[sel]||0)*100:sw(sel);
+    swing=`<div class="box"><h2><span>Round swing</span></h2><div class="rsw swdet">
+      <div class="rsrow">${iA.map(card).join('')}</div>
+      <div class="rsmid"><div class="rshero" style="--tc:${myCol}">${av(me.sid,150,me.name)}<div><b>${esc(pName(me.sid,me.name))}</b><strong class="${cls(hv)}">${fmt(hv)}</strong><small>${openR!=null?'this round':'per round'}</small></div></div>
+        <div class="rsmain"><div class="rshd"><span class="rsrn">${openR!=null?`Round ${openR+1}`:'All rounds'}</span><span class="rstm"><b>${esc(s.A)}</b> <small>vs</small> <b>${esc(s.B)}</b><em>${esc(niceMap(m.map))}</em>${openR!=null?`<button type="button" class="lnk" data-act="swr" data-v="">Back to overview</button>`:''}</span></div>
+          <svg viewBox="0 0 ${W} ${H}" class="swsv rssv">${g}</svg><div class="rsstrip">${strip}</div></div></div>
+      ${body}
+      <div class="rsrow">${iB.map(card).join('')}</div></div></div>`;
   }
   /* kill matrix */
   let km='';
@@ -1203,10 +1245,11 @@ function dnHover(svg,i){
 }
 const TIP=document.createElement('div');TIP.id='tip';TIP.hidden=true;document.body.appendChild(TIP);
 let TIPON=null;
+const tipFill=t=>{const h=t.dataset.tiph;TIP.classList.toggle('rich',!!h);if(h){TIP.innerHTML=h;return}const [a,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(a)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`};
 document.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const t=e.target.closest?.('[data-tip]');
   if(TIPON&&TIPON!==t){TIPON.closest('svg')?.querySelectorAll('.fpt.on').forEach(z=>z.classList.remove('on'))}
   if(!t||DRAG){TIP.hidden=true;TIPON=null;return}
-  if(TIPON!==t){const [h,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(h)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`;TIP.classList.toggle('tc',t.hasAttribute('data-tipc'));TIPON=t;
+  if(TIPON!==t){tipFill(t);TIP.classList.toggle('tc',t.hasAttribute('data-tipc'));TIPON=t;
     if(t.dataset.fi!=null)t.closest('svg').querySelectorAll('.fpt')[+t.dataset.fi]?.classList.add('on')}
   TIP.hidden=false;const W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=e.clientX-W2/2,y=e.clientY+18;
   if(x<6)x=6;if(x+W2>innerWidth-6)x=innerWidth-W2-6;if(y+H2>innerHeight-6)y=e.clientY-H2-14;
@@ -1217,7 +1260,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&'opq' in t.
 /* touch screens have no hover: tap something with a tip to show it, tap elsewhere to hide */
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const t=e.target.closest?.('[data-tip]');
   if(!t){TIP.hidden=true;TIPON=null;return}
-  const [h,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(h)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`;TIP.classList.toggle('tc',t.hasAttribute('data-tipc'));TIPON=t;TIP.hidden=false;
+  tipFill(t);TIP.classList.toggle('tc',t.hasAttribute('data-tipc'));TIPON=t;TIP.hidden=false;
   const W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=e.clientX-W2/2,y=e.clientY-H2-18;if(x<6)x=6;if(x+W2>innerWidth-6)x=innerWidth-W2-6;if(y<6)y=e.clientY+22;TIP.style.left=x+'px';TIP.style.top=y+'px'},true);
 let DRAG=null;
 document.addEventListener('pointerover',e=>{if(DRAG)return;const c=e.target.closest?.('.dsv circle[data-i]');if(c)return dnHover(c.closest('svg'),c.dataset.i);const l=e.target.closest?.('.dlg>div');if(l)return dnHover(l.closest('.dn').querySelector('.dsv'),l.dataset.i)});
@@ -2082,7 +2125,8 @@ document.addEventListener('click',e=>{
   if(a==='wkx'){U.gf.from='';U.gf.to='';U.lbWk=null;saveUI();render()}
   if(a==='mpage'){U.mpage=b.dataset.v;saveUI();render()}
   if(a==='swp'){U.swp=b.dataset.v;saveUI();render()}
-  if(a==='swr'){U.swr=b.dataset.v;U.swrId=view()[1];TIP.hidden=true;saveUI();render();if(U.swr){const el=document.querySelector('.swdet');if(el&&el.getBoundingClientRect().top<60)el.scrollIntoView({block:'start'})}}
+  if(a==='swe'){U.swe=U.swe===b.dataset.v?'':b.dataset.v;TIP.hidden=true;saveUI();render()}
+  if(a==='swr'){U.swr=b.dataset.v;U.swrId=view()[1];U.swe='';TIP.hidden=true;saveUI();render();if(U.swr){const el=document.querySelector('.swdet');if(el&&el.getBoundingClientRect().top<60)el.scrollIntoView({block:'start'})}}
   if(a==='kmx'){U.kmx=b.dataset.v;saveUI();render()}
   if(a==='cmp'){U.cmp=U.cmp===b.dataset.id?'':b.dataset.id;saveUI();render()}
   if(a==='afclr'){U.af={side:'all',own:'',opp:'',rres:'',mres:''};saveUI();render()}
