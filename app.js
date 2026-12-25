@@ -458,6 +458,7 @@ function cleanRD(a,np){
   if(!Array.isArray(a))return null;const ok=i=>{i=I(i);return i>=0&&i<np?i:-1};
   return a.map(x=>({d:Nn(x?.d),eq:[Nn(x?.eq?.[0]),Nn(x?.eq?.[1])],sc:[Nn(x?.sc?.[0]),Nn(x?.sc?.[1])],
     ki:(Array.isArray(x?.ki)?x.ki:[]).filter(Array.isArray).map(k=>[ok(k[0]),ok(k[1]),Sx(k[2]),Nn(k[3])|0,Nn(k[4]),ok(k[5]),Sx(k[6])]),
+    ...(Array.isArray(x?.pe)&&x.pe.length===np?{pe:x.pe.map(v=>Math.max(0,Math.min(20000,Nn(v)|0)))}:{}),
     ...(Array.isArray(x?.dm)?{dm:x.dm.filter(Array.isArray).map(z=>[ok(z[0]),ok(z[1]),Math.max(0,Math.min(500,Nn(z[2])|0)),Nn(z[3])])}:{}),
     pl:Array.isArray(x?.pl)?[ok(x.pl[0]),Sx(x.pl[1]),Nn(x.pl[2])]:null,df:Array.isArray(x?.df)?[ok(x.df[0]),Nn(x.df[1])]:null}));
 }
@@ -498,7 +499,9 @@ function rdEvents(d,r){
   const sideA=d.rounds[r]?.[2]||'T',aIsT=sideA==='T',hp=P.map(()=>100),alive=P.map(()=>true);
   const eff=g=>{let t=0;P.forEach((p,i)=>{if(p.g===g&&alive[i])t+=0.5+0.5*Math.max(0,hp[i])/100});return t};
   const cnt=g=>P.reduce((t,p,i)=>t+(p.g===g&&alive[i]?1:0),0);
-  let planted=false;const wp=()=>winPE(eff('a'),eff('b'),x.eq[0],x.eq[1],n,planted,aIsT);
+  /* buy: the average gear of the players still alive (killing the AWPer hurts more than killing the eco player) */
+  const eqOf=g=>{const ng=g==='a'?na:nb,tot=x.eq[g==='a'?0:1];if(!x.pe)return tot/Math.max(1,ng)*n;let t=0,c=0;P.forEach((p,i)=>{if(p.g===g&&alive[i]){t+=x.pe[i];c++}});return c?t/c*n:0};
+  let planted=false;const wp=()=>winPE(eff('a'),eff('b'),eqOf('a'),eqOf('b'),n,planted,aIsT);
   let pA=wp();const out=[{t:0,pA,a:na,b:nb,kind:'start',cr:[]}];
   const ev=[...(x.pl?[{t:x.pl[2],o:0,pl:x.pl}]:[]),...(x.dm||[]).map(z=>({t:z[3],o:1,dm:z})),...x.ki.map(k=>({t:k[4],o:2,k})),...(x.df?[{t:x.df[1],o:3,df:x.df}]:[])].sort((u,v)=>u.t-v.t||u.o-v.o);
   for(const e of ev){
@@ -1010,34 +1013,39 @@ function perfView(s,m){
         g+=`<rect x="${cx-bw/2}" y="${Math.min(y0,y1)}" width="${bw}" height="${Math.max(1.5,Math.abs(y1-y0))}" class="${v>0.5?'rsbW':v<-0.5?'rsbL':'rsb0'}"/>`;
         g+=`<rect x="${pl+r*cw}" y="${top}" width="${cw}" height="${H-top-bot}" fill="transparent" data-tip="${esc(tip)}" data-act="swr" data-v="${mi}:${r}" class="swh"/>`});
     }else{
-      const r=openR,TL=rdEvents(d,r),T=TL[TL.length-1].t||1,X=t=>pl+(W-pl-pr)*t/T,Y=v=>top+(H-top-bot)*(1-v);
+      const r=openR,TL=rdEvents(d,r),x=R[r];
       const pm=e=>myG==='a'?e.pA:1-e.pA,al=e=>myG==='a'?[e.a,e.b]:[e.b,e.a],nm=i=>P[i]?pName(P[i].sid,P[i].name):'World';
-      const pct=v=>(v*100).toFixed(1)+'%',sg=v=>(v>0?'+':'')+(v*100).toFixed(2)+'%';
-      for(let v=0;v<=1.0001;v+=0.1)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" class="${Math.abs(v-0.5)<0.01?'rsz':'rsg'}"/><text x="${W-pr+8}" y="${Y(v)+3.5}" class="fx">${Math.round(v*100)} %</text>`;
-      const pts=[];TL.forEach((e,i)=>{if(i){const pv=pm(TL[i-1]),t0=Math.max(TL[i-1].t,e.t-0.7);if(t0>TL[i-1].t)pts.push([X(t0),Y(pv)])}pts.push([X(e.t),Y(pm(e))])});
-      g+=`<defs><linearGradient id="rsgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${myCol}" stop-opacity=".45"/><stop offset="1" stop-color="${myCol}" stop-opacity=".04"/></linearGradient></defs>`;
-      g+=`<path d="M${pts.map(p=>p.map(q=>q.toFixed(1)).join(',')).join('L')}L${X(T)},${Y(0)}L${X(0)},${Y(0)}Z" fill="url(#rsgr)"/><polyline fill="none" stroke="${myCol}" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>p.map(q=>q.toFixed(1)).join(',')).join(' ')}"/>`;
+      const pct=v=>(v*100).toFixed(1)+'%',sg=v=>(v>0?'+':'')+(v*100).toFixed(2)+'%',thCol=myG==='a'?TCB:TCA;
       const ICK='<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5c-3.3 0-5.5 2.3-5.5 5.2 0 1.8.9 3 2 3.7V13h1.6v-1.5h.9V13h2v-1.5h.9V13h1.6v-2.6c1.1-.7 2-1.9 2-3.7 0-2.9-2.2-5.2-5.5-5.2zM5.7 8.6a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6zm4.6 0a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6z"/></svg>';
-      const rows=[];let pend=[];
+      const IBUY='<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8.8 1.5v1.3c1.4.2 2.4 1 2.6 2.3l-1.6.3c-.2-.7-.7-1.1-1.6-1.1-.9 0-1.5.4-1.5 1 0 .6.4.8 1.9 1.2 1.9.5 3 1.1 3 2.7 0 1.4-1 2.3-2.8 2.5v1.3H7.4v-1.3c-1.6-.2-2.7-1.1-2.9-2.6l1.7-.3c.2.9.9 1.4 1.9 1.4 1 0 1.6-.4 1.6-1.1 0-.6-.4-.9-1.9-1.3-1.8-.5-2.9-1.1-2.9-2.6 0-1.3 1-2.2 2.5-2.4V1.5z"/></svg>';
+      /* markers: round start (the buy), then every kill, plant and defuse; hits are added to the marker that follows them */
+      const MK=[];let pend=[];
       TL.forEach((e,i)=>{
         if(e.kind==='dmg'){pend.push(e);return}
-        if(e.kind==='start')return;
         if(e.kind==='end'&&e.why==='elim'&&!pend.length)return;
-        let title,ico,col,actor=-1,extra='';
-        if(e.kind==='kill'){const [ki,vi,w,fl,,ai]=e.k,K=P[ki];title=`${nm(ki)} killed ${nm(vi)}${fl&256?' (team kill)':''}`;ico=ICK;col=K?(K.g==='a'?TCA:TCB):'#9a9290';actor=ki>=0?ki:vi;extra=`${wn(w)}${FLN.filter(([b2])=>fl&b2).map(([,t])=>', '+t).join('')}${ai>=0&&P[ai]?`, assist ${nm(ai)}`:''}`}
-        else if(e.kind==='plant'){title=`${nm(e.pl[0])} planted the bomb${e.pl[1]?' at '+PLACE(e.pl[1]):''}`;ico=ICO.bomb;col=P[e.pl[0]]?.g==='a'?TCA:TCB;actor=e.pl[0]}
-        else if(e.kind==='defuse'){title=`${nm(e.df[0])} defused the bomb`;ico=ICO.defuse;col=P[e.df[0]]?.g==='a'?TCA:TCB;actor=e.df[0]}
-        else{title=`${d.rounds[r][0]==='a'?s.A:s.B} won the round`;extra=WHY[e.why];ico=ICO[e.why]||ICO.other;col=d.rounds[r][0]==='a'?TCA:TCB}
-        /* hits since the last marker count towards this one */
         const all=new Map();for(const z of [...pend,e])for(const [pi,v] of z.cr)all.set(pi,(all.get(pi)||0)+v);
-        const hits=pend.length;pend=[];
-        const cr=[...all].filter(c=>Math.abs(c[1])>=0.00005).sort((p,q)=>Math.abs(q[1])-Math.abs(p[1]));
-        const [ma,mb]=al(e),mineCr=actor>=0?(all.get(actor)||0):0;
-        const tiph=`<div class="rt-h"><span>${esc(mine)}</span><b>${pct(pm(e))}</b><i>${ma} vs ${mb}</i><b>${pct(1-pm(e))}</b><span>${esc(them)}</span></div><div class="rt-e">${actor>=0&&P[actor]?av(P[actor].sid,30,P[actor].name):`<span class="rt-ic" style="color:${col}">${ico}</span>`}<div><b>${esc(title)}</b>${extra?`<small>${esc(extra)}</small>`:''}${actor>=0&&P[actor]?`<span>${esc(nm(actor))} <em class="${mineCr>0?'W':mineCr<0?'L':''}">${sg(mineCr)}</em></span>`:''}<small class="mu">Click for all players involved</small></div></div>`;
-        const cx=X(e.t),cy=Y(pm(e)),on=U.swe===`${r}:${i}`;
-        g+=`<g class="rmk${on?' on':''}" data-tip="${esc(title)}" data-tiph="${esc(tiph)}" data-act="swe" data-v="${r}:${i}"><circle cx="${cx}" cy="${cy}" r="11" fill="#141313" stroke="${col}" stroke-width="2"/>${ico.replace('<svg ',`<svg x="${cx-6.5}" y="${cy-6.5}" width="13" height="13" style="color:${col}" `)}</g>`;
-        if(on)body=`<div class="rsinv"><h3>${esc(title)} <span class="mu">${mmss(Math.round(e.t))}${hits?`, with ${hits} hit${hits===1?'':'s'} before it`:''}</span></h3>${cr.map(([pi,v])=>`<span class="rsiv">${av(P[pi].sid,22,P[pi].name)}<b>${esc(nm(pi))}</b><em class="${v>0?'W':'L'}">${sg(v)}</em></span>`).join('')||'<span class="mu">Nobody</span>'}</div>`;
-        rows.push(`<tr class="${cr.some(c=>c[0]===sel)?'mine':''}"><td class="mu">${mmss(Math.round(e.t))}</td><td><i class="dot" style="background:${col}"></i>${esc(title)}${extra&&e.kind==='kill'?` <small class="mu">${esc(extra)}</small>`:''}</td><td class="n">${ma} v ${mb}</td><td class="n"><b>${pct(pm(e))}</b></td><td>${cr.slice(0,4).map(([pi,v])=>`<span class="rsg2 ${v>0?'W':'L'}">${esc(nm(pi))} ${sg(v)}</span>`).join(' ')}</td></tr>`);
+        MK.push({e,i,hits:pend.length,cr:[...all].filter(c=>Math.abs(c[1])>=0.00005).sort((p,q)=>Math.abs(q[1])-Math.abs(p[1])),all});pend=[];
+      });
+      const N=MK.length,X=k=>pl+20+(W-pl-pr-40)*(N>1?k/(N-1):0.5),Y=v=>top+(H-top-bot)*(1-v);
+      for(let v=0;v<=1.0001;v+=0.1)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" class="${Math.abs(v-0.5)<0.01?'rsz':'rsg'}"/><text x="${W-pr+8}" y="${Y(v)+3.5}" class="fx">${Math.round(v*100)} %</text>`;
+      /* each stretch is shaded in the colour of whoever is ahead there */
+      for(let k=0;k<N-1;k++){const a=pm(MK[k].e),b=pm(MK[k+1].e),c=(a+b)/2>=0.5?myCol:thCol;
+        g+=`<path d="M${X(k)},${Y(a)}L${X(k+1)},${Y(b)}L${X(k+1)},${Y(0)}L${X(k)},${Y(0)}Z" fill="${c}" fill-opacity=".16"/>`}
+      g+=`<polyline fill="none" stroke="${myCol}" stroke-width="2.2" stroke-linejoin="round" points="${MK.map((z,k)=>X(k).toFixed(1)+','+Y(pm(z.e)).toFixed(1)).join(' ')}"/>`;
+      const rows=[];
+      MK.forEach((z,k)=>{const e=z.e;
+        let title,ico,col,actor=-1,extra='',team='';
+        if(e.kind==='start'){const em=x.eq[myG==='a'?0:1],et=x.eq[myG==='a'?1:0];title='Round start';extra=`${mine} $${em.toLocaleString('en')} vs ${them} $${et.toLocaleString('en')}`;ico=IBUY;col='#e8b04a'}
+        else if(e.kind==='kill'){const [ki,vi,w,fl,,ai]=e.k,K=P[ki];title=`${nm(ki)} killed ${nm(vi)}${fl&256?' (team kill)':''}`;ico=ICK;col=K?(K.g==='a'?TCA:TCB):'#9a9290';actor=ki>=0?ki:vi;team=K?K.g:'';extra=`${wn(w)}${FLN.filter(([b2])=>fl&b2).map(([,t])=>', '+t).join('')}${ai>=0&&P[ai]?`, assist ${nm(ai)}`:''}`}
+        else if(e.kind==='plant'){title=`${nm(e.pl[0])} planted the bomb${e.pl[1]?' at '+PLACE(e.pl[1]):''}`;ico=ICO.bomb;col=P[e.pl[0]]?.g==='a'?TCA:TCB;actor=e.pl[0];team=P[e.pl[0]]?.g||''}
+        else if(e.kind==='defuse'){title=`${nm(e.df[0])} defused the bomb`;ico=ICO.defuse;col=P[e.df[0]]?.g==='a'?TCA:TCB;actor=e.df[0];team=P[e.df[0]]?.g||''}
+        else{title=`${d.rounds[r][0]==='a'?s.A:s.B} won the round`;extra=WHY[e.why];ico=ICO[e.why]||ICO.other;col=d.rounds[r][0]==='a'?TCA:TCB;team=d.rounds[r][0]}
+        const [ma,mb]=al(e),act=actor>=0?(z.all.get(actor)||0):0;
+        const tiph=`<div class="rt-h"><span>${esc(mine)}</span><b>${pct(pm(e))}</b><i>${ma} vs ${mb}</i><b>${pct(1-pm(e))}</b><span>${esc(them)}</span></div><div class="rt-e">${actor>=0&&P[actor]?av(P[actor].sid,30,P[actor].name):`<span class="rt-ic" style="color:${col}">${ico}</span>`}<div><b>${esc(title)}</b>${extra?`<small>${esc(extra)}</small>`:''}${actor>=0&&P[actor]?`<span>${esc(nm(actor))} <em class="${act>0?'W':act<0?'L':''}">${sg(act)}</em></span>`:''}${z.hits?`<small class="mu">${z.hits} hit${z.hits===1?'':'s'} before this included</small>`:''}${e.kind!=='start'?'<small class="mu">Click for all players involved</small>':''}</div></div>`;
+        const cx=X(k),cy=Y(pm(e)),on=U.swe===`${r}:${z.i}`;
+        g+=`<g class="rmk${on?' on':''}" data-tip="${esc(title)}" data-tiph="${esc(tiph)}"${e.kind!=='start'?` data-act="swe" data-v="${r}:${z.i}"`:''}><rect x="${cx-11}" y="${cy-11}" width="22" height="22" rx="3" fill="#141313" stroke="${col}" stroke-width="1.6"/>${ico.replace('<svg ',`<svg x="${cx-7}" y="${cy-7}" width="14" height="14" style="color:${col}" `)}${team?`<circle cx="${cx}" cy="${cy+16}" r="3.2" fill="${team==='a'?TCA:TCB}"/>`:''}</g>`;
+        if(on)body=`<div class="rsinv"><h3>${esc(title)} <span class="mu">${mmss(Math.round(e.t))}${z.hits?`, with ${z.hits} hit${z.hits===1?'':'s'} before it`:''}</span></h3>${z.cr.map(([pi,v])=>`<span class="rsiv">${av(P[pi].sid,22,P[pi].name)}<b>${esc(nm(pi))}</b><em class="${v>0?'W':'L'}">${sg(v)}</em></span>`).join('')||'<span class="mu">Nobody</span>'}</div>`;
+        if(e.kind!=='start')rows.push(`<tr class="${z.cr.some(c=>c[0]===sel)?'mine':''}"><td class="mu">${mmss(Math.round(e.t))}</td><td><i class="dot" style="background:${col}"></i>${esc(title)}${extra&&e.kind==='kill'?` <small class="mu">${esc(extra)}</small>`:''}</td><td class="n">${ma} v ${mb}</td><td class="n"><b>${pct(pm(e))}</b></td><td>${z.cr.slice(0,4).map(([pi,v])=>`<span class="rsg2 ${v>0?'W':'L'}">${esc(nm(pi))} ${sg(v)}</span>`).join(' ')}</td></tr>`);
       });
       body+=`<details class="rsev"><summary>All events</summary><div class="scroll"><table class="rdt"><thead><tr><th>Time</th><th>Event</th><th class="n">Alive</th><th class="n">${esc(mine)} win %</th><th>Swing</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details>`;
     }
