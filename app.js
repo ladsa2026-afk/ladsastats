@@ -708,7 +708,7 @@ try{const r=localStorage.getItem(LSP);if(r)PL=normP(JSON.parse(r))}catch(e){}
 if(PUB){try{const o=window.LS_PUB||JSON.parse(PUBEL.textContent);D=normD(o.D);PL=normP(o.PL);PUBAT=o.at||0}catch(e){D=blankD();PL=blankP()}}
 let U={sel:[],swr:'',swrId:'',lbWk:null,mpage:'overview',swp:'',kmx:'all',lbMin:'1',lbSide:'all',opq:'',drot:0,h:{type:'',bo:'',map:''},r:{type:'',bo:'',mr:''},t:{type:'',bo:''},p:{type:'',min:'1',side:'all',det:false,sort:'rating',dir:-1},side:'all',det:false,gf:{event:'',time:'',bo:'',type:'',map:''},gfo:'map',af:{side:'all',own:'',opp:'',rres:'',mres:''},cmp:'',eco:false,lastType:'',pv:{tab:'overview',type:'',time:'',map:'',mr:''}};
 try{const u=JSON.parse(localStorage.getItem(UI)||'{}');for(const k in u)if(k in U)U[k]=u[k]}catch(e){}
-U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],...(U.gf||{})};delete U.gf.size;U.gf.type='';U.af={side:'all',own:'',opp:'',rres:'',mres:'',...(U.af||{})};U.pv=U.pv||{tab:'overview'};if(!['overview','matches','career','weapons','utility','clutches','multikills','opponents'].includes(U.pv.tab))U.pv.tab='overview';
+U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[],...(U.gf||{})};delete U.gf.size;U.gf.type='';U.af={side:'all',own:'',opp:'',rres:'',mres:'',...(U.af||{})};U.pv=U.pv||{tab:'overview'};if(!['overview','matches','career','weapons','utility','clutches','multikills','opponents'].includes(U.pv.tab))U.pv.tab='overview';
 const saveUI=()=>{try{localStorage.setItem(UI,JSON.stringify(U))}catch(e){}};
 
 /* ================= save files ================= */
@@ -876,7 +876,9 @@ function oppOK(s,team){const f=U.gf,inc=f.opIn||[],exc=f.opEx||[];if(!inc.length
 /* keep fn for player stats: the player's opponent must pass */
 const pOpp=(s,m,p)=>oppOK(s,p.g==='a'?s.A:s.B);
 /* series that pass the sidebar filters; with a map filter only that map is kept */
-function gl(noOpp){const f=U.gf;return D.series.filter(s=>sOK(s,f)&&(noOpp||oppOK(s))).map(s=>{const ms=s.maps.filter(m=>(Array.isArray(f.map)?!f.map.length||f.map.includes(m.map):!f.map||m.map===f.map)&&szOK(m,s,f));return ms.length===s.maps.length?s:{...s,maps:ms}}).filter(s=>s.maps.length)}
+function gl(noOpp){const f=U.gf;return D.series.filter(s=>sOK(s,f)&&(noOpp||oppOK(s))).map(s=>{const ms=s.maps.filter(m=>(Array.isArray(f.map)?!f.map.length||f.map.includes(m.map):!f.map||m.map===f.map)&&szOK(m,s,f)&&plOK(m,f));return ms.length===s.maps.length?s:{...s,maps:ms}}).filter(s=>s.maps.length)}
+/* players filter: only maps with (any of) these players, and none of the left-out ones */
+function plOK(m,f){const inc=f.plIn||[],exc=f.plEx||[];if(!inc.length&&!exc.length)return true;const ps=(m.demo?.players||[]).map(p=>p.sid);if(!ps.length)return !inc.length;return (!inc.length||inc.some(x=>ps.includes(x)))&&!exc.some(x=>ps.includes(x))}
 const gfOn=()=>Object.values(U.gf).some(v=>Array.isArray(v)?v.length:Boolean(v));
 const filt=(l,f)=>l.filter(s=>(!f.type||s.type===f.type)&&(!f.bo||s.bo==f.bo)&&(!f.map||s.maps.some(m=>m.map===f.map))&&(!f.mr||s.maps.some(m=>m.mr==f.mr)));
 const MRS=()=>[...new Set(D.series.flatMap(s=>s.maps.map(m=>m.mr)).filter(Boolean))].sort((a,b)=>a-b).map(v=>[v,'MR'+v]);
@@ -1333,6 +1335,8 @@ function dnHover(svg,i){
 }
 const TIP=document.createElement('div');TIP.id='tip';TIP.hidden=true;document.body.appendChild(TIP);
 let TIPON=null;
+/* text cut off with … gets the browser's own hover text with the whole thing */
+document.addEventListener('mouseover',e=>{let el=e.target;for(let k=0;k<3&&el&&el.nodeType===1;k++,el=el.parentElement){if(el.title||el.hasAttribute('data-tip'))return;if(el.scrollWidth>el.clientWidth+1&&getComputedStyle(el).textOverflow==='ellipsis'){el.title=el.textContent.trim();return}}},true);
 const tipAnchor=t=>{const r=t.getBoundingClientRect(),W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=r.left+r.width/2-W2/2,y=r.bottom+8;if(x<6)x=6;if(x+W2>innerWidth-6)x=innerWidth-W2-6;if(y+H2>innerHeight-6)y=r.top-H2-8;TIP.style.left=x+'px';TIP.style.top=Math.max(6,y)+'px'};
 const tipFill=t=>{const h=t.dataset.tiph;TIP.classList.toggle('rich',!!h);if(h){TIP.innerHTML=h;return}const [a,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(a)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`};
 document.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const t=e.target.closest?.('[data-tip]');
@@ -1345,7 +1349,7 @@ document.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='m
   TIP.style.left=x+'px';TIP.style.top=y+'px'});
 document.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')TIP.hidden=true},true);
 addEventListener('scroll',()=>{TIP.hidden=true;TIPON=null},true);
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='apq'){const q=t.value.trim().toLowerCase();document.querySelectorAll('.apl tbody tr[data-q]').forEach(r=>r.hidden=!!q&&!r.dataset.q.includes(q));return}if(t.dataset&&'opq' in t.dataset){U.opq=t.value;const l=document.getElementById('opl');if(l)l.innerHTML=oppList()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&'plq' in t.dataset){U.plq=t.value;const l=document.getElementById('pll');if(l)l.innerHTML=plList();return}if(t.id==='apq'){const q=t.value.trim().toLowerCase();document.querySelectorAll('.apl tbody tr[data-q]').forEach(r=>r.hidden=!!q&&!r.dataset.q.includes(q));return}if(t.dataset&&'opq' in t.dataset){U.opq=t.value;const l=document.getElementById('opl');if(l)l.innerHTML=oppList()}});
 /* touch screens have no hover: tap something with a tip to show it, tap elsewhere to hide */
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const t=e.target.closest?.('[data-tip]');
   if(!t){TIP.hidden=true;TIPON=null;return}
@@ -2239,13 +2243,15 @@ document.addEventListener('click',e=>{
   if(a==='gszdef'){U.gf.sizes=null;saveUI();render();return}
   if(a==='gf'){U.gf[b.dataset.k]=b.dataset.v;if(b.dataset.k==='time'){U.gf.from='';U.gf.to=''}saveUI();render()}
   if(a==='opin'||a==='opex'){const t=b.dataset.t,f=U.gf,k=a==='opin'?'opIn':'opEx',o=a==='opin'?'opEx':'opIn';f[o]=(f[o]||[]).filter(x=>!same(x,t));f[k]=inL(f[k],t)?f[k].filter(x=>!same(x,t)):[...(f[k]||[]),t];saveUI();render()}
+  if(a==='plin'||a==='plex'){const t=b.dataset.t,f=U.gf,k=a==='plin'?'plIn':'plEx',o=a==='plin'?'plEx':'plIn';f[o]=(f[o]||[]).filter(x=>x!==t);f[k]=(f[k]||[]).includes(t)?f[k].filter(x=>x!==t):[...(f[k]||[]),t];saveUI();render();return}
+  if(a==='plx'){const t=b.dataset.t;U.gf.plIn=(U.gf.plIn||[]).filter(x=>x!==t);U.gf.plEx=(U.gf.plEx||[]).filter(x=>x!==t);saveUI();render();return}
   if(a==='opx'){const t=b.dataset.t;U.gf.opIn=(U.gf.opIn||[]).filter(x=>!same(x,t));U.gf.opEx=(U.gf.opEx||[]).filter(x=>!same(x,t));saveUI();render()}
   if(a==='clmore'){U.clMore=!U.clMore;saveUI();render();return}
   if(a==='openmap'){e.preventDefault();U.mapTab={...(U.mapTab||{}),[b.dataset.id]:+b.dataset.i};saveUI();location.hash='#match/'+b.dataset.id;return}
   if(a==='mpick'){U.mapsPick=U.mapsPick===b.dataset.v?'':b.dataset.v;U.mapsN=40;saveUI();render();return}
   if(a==='mapsmore'){U.mapsN=(U.mapsN||40)+60;render();return}
   if(a==='actref'){loadActivity();return}
-  if(a==='gfclr'){U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[]};U.gfCustom=false;U.opq='';saveUI();render()}
+  if(a==='gfclr'){U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[]};U.gfCustom=false;U.opq='';U.plq='';saveUI();render()}
   if(a==='pside'){U.p.side=b.dataset.v;saveUI();renderPlayers()}
   if(a==='h2hpair'){U.sel=[b.dataset.a,b.dataset.b];U.h={type:'',bo:'',map:''};saveUI()}
   if(a==='team'){const t=b.dataset.team,c={};for(const s of D.series){const o=same(s.A,t)?s.B:same(s.B,t)?s.A:null;if(o)c[o]=(c[o]||0)+1}U.sel=[t,Object.entries(c).sort((x,y)=>y[1]-x[1])[0]?.[0]];U.h={type:'',bo:'',map:''};saveUI()}
@@ -2691,7 +2697,10 @@ function renderFilters(){
   /* opponents */
   const inc=f.opIn||[],exc=f.opEx||[],open=U.gfo==='opp',cnt=inc.length+exc.length;
   const chips=[...inc.map(t=>`<span class="chip in" title="Only matches against ${esc(t)}">+ ${esc(t)}<button type="button" data-act="opx" data-t="${esc(t)}" aria-label="Remove">×</button></span>`),...exc.map(t=>`<span class="chip ex" title="Matches against ${esc(t)} are left out">− ${esc(t)}<button type="button" data-act="opx" data-t="${esc(t)}" aria-label="Remove">×</button></span>`)].join('');
-  const opp=`<div class="frow"><button type="button" class="fopb${cnt?' set':''}" data-act="gfo" data-v="opp"><span>${cnt?[inc.length?'Only '+inc.length:'',exc.length?'Not '+exc.length:''].filter(Boolean).join(', ')+' team'+(cnt>1?'s':''):'All opponents'}</span>${chev(open)}</button>${chips&&!open?`<div class="chips">${chips}</div>`:''}${open?`<div class="fo fop">${chips?`<div class="chips">${chips}</div>`:''}<input type="search" data-opq placeholder="Search team" value="${esc(U.opq||'')}"><div id="opl">${oppList()}</div></div>`:''}</div>`;
+  const opp=`<div class="frow"><button type="button" class="fopb${cnt?' set':''}" data-act="gfo" data-v="opp"><span>${cnt?[inc.length?'Only '+inc.length:'',exc.length?'Not '+exc.length:''].filter(Boolean).join(', ')+' team'+(cnt>1?'s':''):'All teams'}</span>${chev(open)}</button>${chips&&!open?`<div class="chips">${chips}</div>`:''}${open?`<div class="fo fop">${chips?`<div class="chips">${chips}</div>`:''}<input type="search" data-opq placeholder="Search team" value="${esc(U.opq||'')}"><div id="opl">${oppList()}</div></div>`:''}</div>`;
+  const pin=f.plIn||[],pex=f.plEx||[],popen=U.gfo==='pl',pcnt=pin.length+pex.length,pnm=sid=>pName(sid,lastSeenName(sid));
+  const pchips=[...pin.map(x=>`<span class="chip in" title="Only maps with ${esc(pnm(x))}">+ ${esc(pnm(x))}<button type="button" data-act="plx" data-t="${esc(x)}" aria-label="Remove">×</button></span>`),...pex.map(x=>`<span class="chip ex" title="Maps with ${esc(pnm(x))} are left out">− ${esc(pnm(x))}<button type="button" data-act="plx" data-t="${esc(x)}" aria-label="Remove">×</button></span>`)].join('');
+  const plw=`<div class="frow"><button type="button" class="fopb${pcnt?' set':''}" data-act="gfo" data-v="pl"><span>${pcnt?[pin.length?'Only '+pin.length:'',pex.length?'Not '+pex.length:''].filter(Boolean).join(', ')+' player'+(pcnt>1?'s':''):'All players'}</span>${chev(popen)}</button>${pchips&&!popen?`<div class="chips">${pchips}</div>`:''}${popen?`<div class="fo fop">${pchips?`<div class="chips">${pchips}</div>`:''}<input type="search" data-plq placeholder="Search player" value="${esc(U.plq||'')}"><div id="pll">${plList()}</div></div>`:''}</div>`;
   const n=gl().reduce((t,s)=>t+s.maps.length,0),on=gfOn();
   $('#gfil').innerHTML=`<div class="fhd"><h3>Filters</h3>${on?'<button type="button" class="fclr2" data-act="gfclr">Clear all</button>':''}</div><div class="fbody">
     <div class="frow"><span class="fl">Game size <span class="flk">${Array.isArray(f.sizes)?'<button type="button" data-act="gszdef" title="Everything except 1v1">Reset</button>':''}${(Array.isArray(f.sizes)?f.sizes:szDef()).length<sizesAll().length?'<button type="button" data-act="gszall">All</button>':''}${(Array.isArray(f.sizes)?f.sizes:szDef()).length?'<button type="button" data-act="gsznone">None</button>':''}</span></span><div class="fchips">${sizesAll().map(([l,n])=>{const on=Array.isArray(f.sizes)?f.sizes.includes(l):l!=='1v1';return `<button type="button" data-act="gsz" data-v="${esc(l)}" class="${on?'on':''}" aria-pressed="${on}" title="${n} map${n===1?'':'s'}">${esc(l)}</button>`}).join('')||'<span class="fhint">No games yet</span>'}</div></div>
@@ -2699,11 +2708,16 @@ function renderFilters(){
     <div class="frow"><span class="fl">Format ${pick('bo').length?'<span class="flk"><button type="button" data-act="gf" data-k="bo" data-v="">All</button></span>':''}</span><div class="fchips">${BOS.map(([v,t])=>chipB('bo',String(v),t)).join('')}</div></div>
     <div class="frow"><span class="fl">Maps ${pick('map').length?'<span class="flk"><button type="button" data-act="gf" data-k="map" data-v="">All</button></span>':''}</span><div class="fchips">${[...new Set(mapsAll().map(niceMap))].filter(Boolean).sort((a,b)=>a.localeCompare(b)).map(m=>chipB('map',m,m)).join('')||'<span class="fhint">No maps yet</span>'}</div></div>
     <div class="frow"><span class="fl">Event</span>${sel('event','All events',opts('event',[['tournament','Tournaments'],['friendly','Friendlies']]))}</div>
-        <div class="frow"><span class="fl">Opponents</span>${opp}</div></div>
+        <div class="frow"><span class="fl">Teams</span>${opp}</div>
+        <div class="frow"><span class="fl">Players</span>${plw}</div></div>
     <div class="fcount"><span>${n} map${n===1?'':'s'} match these filters</span></div>`;
 }
 let LSN=null,LSNAT='';
 function lastSeenName(sid){const k=D.series.length;if(!LSN||LSNAT!==k){LSN=new Map();for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])LSN.set(p.sid,p.name);LSNAT=k}return LSN.get(sid)||sid}
+function plList(){
+  lastSeenName('');const q=(U.plq||'').trim().toLowerCase(),f=U.gf,L=[...LSN.keys()].map(sid=>[sid,pName(sid,LSN.get(sid))]).filter(([sid,n])=>!q||n.toLowerCase().includes(q)||realOf(sid).toLowerCase().includes(q)).sort((a,b)=>a[1].localeCompare(b[1],'en',{sensitivity:'base'}));
+  return L.slice(0,40).map(([sid,n])=>{const i=(f.plIn||[]).includes(sid),x=(f.plEx||[]).includes(sid);return `<div class="opr"><span>${esc(n)}</span><button type="button" class="${i?'on in':''}" data-act="plin" data-t="${esc(sid)}" title="Only maps with ${esc(n)}">+</button><button type="button" class="${x?'on ex':''}" data-act="plex" data-t="${esc(sid)}" title="Leave out maps with ${esc(n)}">−</button></div>`}).join('')||'<p class="fhint">No player matches.</p>';
+}
 function oppList(){
   const q=(U.opq||'').trim().toLowerCase(),f=U.gf,T=teams().filter(t=>!q||t.toLowerCase().includes(q));
   return T.slice(0,30).map(t=>{const i=inL(f.opIn,t),x=inL(f.opEx,t);return `<div class="opr"><span>${esc(t)}</span><button type="button" class="${i?'on in':''}" data-act="opin" data-t="${esc(t)}" title="Only matches against ${esc(t)}">+</button><button type="button" class="${x?'on ex':''}" data-act="opex" data-t="${esc(t)}" title="Leave out matches against ${esc(t)}">−</button></div>`}).join('')||'<p class="fhint">No team matches.</p>';
