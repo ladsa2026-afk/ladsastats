@@ -1606,8 +1606,8 @@ a.pmen{text-decoration:none!important}
 #tip .pcd{width:340px}
 #tip .pcd-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px 7px}
 #tip .pcd-h .pcd-n{font-size:13px;color:#d6d0cd;font-weight:400}
-#tip .pcd-h .pcd-n b{color:#fff;font-weight:700;font-size:13px}
-a.pmen b.ign{font-weight:700}
+#tip .pcd-h .pcd-n b{color:#fff;font-weight:400;font-size:13px}
+a.pmen b.ign{font-weight:400}
 #tip .pcd-h span{color:#9a9290;font-size:11px;white-space:nowrap}
 #tip .pcd-b{display:flex;gap:12px;padding:0 12px 12px}
 #tip .pcd-p{flex:none;width:128px;height:128px;background:#262323;display:flex;align-items:center;justify-content:center;overflow:hidden}
