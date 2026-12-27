@@ -1590,5 +1590,11 @@ h2.acth .ahr .sm{min-height:28px}
 #tip .rt-e small{font-size:11px}
 #tip .rt-ic svg{width:22px;height:22px}
 @media(max-width:700px){.rsmid{grid-template-columns:1fr}.rshero{flex-direction:row;justify-content:flex-start;padding:10px 12px}.rshero>.av{--s:64px!important}.rshero>div{align-items:flex-start;text-align:left}.rsstrip{padding:6px 4px}.rsrow{grid-template-columns:1fr 1fr}}
+/* forfeit maps in the editor */
+.ffrow .ffw select{width:100%;min-height:30px}
+.ffk{display:inline-block;padding:1px 6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:#3a2a1c;color:#e8b04a}
+.eadd [data-act=eaddff]{margin-left:6px}
+.mcard .ffk{font-size:10px;vertical-align:2px}
+.ffc.W{color:#4fd06a}.ffc.L{color:#ff6b6b}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

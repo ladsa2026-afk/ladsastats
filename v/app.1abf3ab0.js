@@ -458,12 +458,16 @@ function cleanRD(a,np){
   if(!Array.isArray(a))return null;const ok=i=>{i=I(i);return i>=0&&i<np?i:-1};
   return a.map(x=>({d:Nn(x?.d),eq:[Nn(x?.eq?.[0]),Nn(x?.eq?.[1])],sc:[Nn(x?.sc?.[0]),Nn(x?.sc?.[1])],
     ki:(Array.isArray(x?.ki)?x.ki:[]).filter(Array.isArray).map(k=>[ok(k[0]),ok(k[1]),Sx(k[2]),Nn(k[3])|0,Nn(k[4]),ok(k[5]),Sx(k[6])]),
+    ...(Array.isArray(x?.pe)&&x.pe.length===np?{pe:x.pe.map(v=>Math.max(0,Math.min(20000,Nn(v)|0)))}:{}),
+    ...(Array.isArray(x?.dm)?{dm:x.dm.filter(Array.isArray).map(z=>[ok(z[0]),ok(z[1]),Math.max(0,Math.min(500,Nn(z[2])|0)),Nn(z[3])])}:{}),
     pl:Array.isArray(x?.pl)?[ok(x.pl[0]),Sx(x.pl[1]),Nn(x.pl[2])]:null,df:Array.isArray(x?.df)?[ok(x.df[0]),Nn(x.df[1])]:null}));
 }
 function cleanDemo(d){
   if(!d||!Array.isArray(d.players)||!Array.isArray(d.rounds))return null;
   const players=d.players.filter(p=>p&&/^\d{5,20}$/.test(String(p.sid))).map(p=>({sid:String(p.sid),name:String(p.name||''),g:p.g==='b'?'b':'a',all:cleanSO(p.all),T:cleanSO(p.T),CT:cleanSO(p.CT),wk:cleanWK(p.wk)}));
-  const out={rounds:d.rounds.filter(Array.isArray).map(x=>[x[0]==='b'?'b':'a',['bomb','defuse','elim','time','other'].includes(x[1])?x[1]:'other',x[2]==='CT'?'CT':'T']),
+  const out={rounds:d.rounds.filter(Array.isArray).map(x=>{const g=x[0]==='b'?'b':'a',sd=x[2]==='CT'?'CT':'T',ws=g==='a'?sd:(sd==='CT'?'T':'CT');let w=['bomb','defuse','elim','time','other'].includes(x[1])?x[1]:'other';
+    /* older imports could not read “bomb exploded” / “time ran out”: a T round won without kills is the bomb, a CT one is the clock */
+    if(w==='other')w=ws==='T'?'bomb':'time';return [g,w,sd]}),
     half:Number(d.half)||null,file:String(d.file||''),players};
   if(players.length===d.players.length){const rd=cleanRD(d.rd,players.length);if(rd&&rd.length===out.rounds.length)out.rd=rd}
   normRating(out);computeSwing(out);
@@ -481,32 +485,59 @@ function winP(a,b,eqA,eqB,n,planted,aIsT){
   if(planted)odds*=aIsT?2.2:1/2.2;
   return odds/(1+odds);
 }
+function winPE(aE,bE,eqA,eqB,n,planted,aIsT){
+  if(bE<=0)return 1;if(aE<=0)return 0;
+  let odds=Math.pow(aE/bE,3.3);
+  if(eqA!=null&&eqB!=null)odds*=Math.exp(Math.max(-4,Math.min(4,(eqA-eqB)/(Math.max(1,n)*3000))));
+  if(planted)odds*=aIsT?2.2:1/2.2;
+  return odds/(1+odds);
+}
+/* one round, event by event: hits, kills, plant, defuse. A player is worth 0.5 for being alive and up to 0.5 more for health,
+   so damage moves the win chance too. cr = who gets how much swing from each event */
+function rdEvents(d,r){
+  const P=d.players,x=d.rd[r],na=P.filter(p=>p.g==='a').length,nb=P.filter(p=>p.g==='b').length,n=Math.max(na,nb);
+  const sideA=d.rounds[r]?.[2]||'T',aIsT=sideA==='T',hp=P.map(()=>100),alive=P.map(()=>true);
+  const eff=g=>{let t=0;P.forEach((p,i)=>{if(p.g===g&&alive[i])t+=0.5+0.5*Math.max(0,hp[i])/100});return t};
+  const cnt=g=>P.reduce((t,p,i)=>t+(p.g===g&&alive[i]?1:0),0);
+  /* buy: the average gear of the players still alive (killing the AWPer hurts more than killing the eco player) */
+  const eqOf=g=>{const ng=g==='a'?na:nb,tot=x.eq[g==='a'?0:1];if(!x.pe)return tot/Math.max(1,ng)*n;let t=0,c=0;P.forEach((p,i)=>{if(p.g===g&&alive[i]){t+=x.pe[i];c++}});return c?t/c*n:0};
+  let planted=false;const wp=()=>winPE(eff('a'),eff('b'),eqOf('a'),eqOf('b'),n,planted,aIsT);
+  let pA=wp();const out=[{t:0,pA,a:na,b:nb,kind:'start',cr:[]}];
+  const ev=[...(x.pl?[{t:x.pl[2],o:0,pl:x.pl}]:[]),...(x.dm||[]).map(z=>({t:z[3],o:1,dm:z})),...x.ki.map(k=>({t:k[4],o:2,k})),...(x.df?[{t:x.df[1],o:3,df:x.df}]:[])].sort((u,v)=>u.t-v.t||u.o-v.o);
+  for(const e of ev){
+    const cr=[];
+    if(e.dm){const [ai,vi,dmg]=e.dm,v=P[vi];if(!v||!alive[vi]||!(dmg>0))continue;hp[vi]-=dmg;
+      const nP=wp(),dA=nP-pA;pA=nP;const dv=v.g==='a'?dA:-dA;cr.push([vi,dv]);const A=P[ai];if(A&&A.g!==v.g)cr.push([ai,-dv]);
+      out.push({t:e.t,pA,a:cnt('a'),b:cnt('b'),kind:'dmg',dm:e.dm,cr})}
+    else if(e.k){const [ki,vi,w,fl,,ai]=e.k,v=P[vi];if(!v||!alive[vi])continue;alive[vi]=false;
+      const nP=wp(),dA=nP-pA;pA=nP;const dv=v.g==='a'?dA:-dA;cr.push([vi,dv]);
+      const K=P[ki];if(K&&K.g!==v.g&&!(fl&256)){const as=P[ai];if(as&&as.g===K.g){cr.push([ki,-dv*0.75]);cr.push([ai,-dv*0.25])}else cr.push([ki,-dv])}
+      out.push({t:e.t,pA,a:cnt('a'),b:cnt('b'),kind:'kill',k:e.k,cr})}
+    else if(e.pl){planted=true;const nP=wp(),dA=nP-pA;pA=nP;const p=P[e.pl[0]];if(p)cr.push([e.pl[0],p.g==='a'?dA:-dA]);out.push({t:e.t,pA,a:cnt('a'),b:cnt('b'),kind:'plant',pl:e.pl,cr})}
+    else if(e.df){const p=P[e.df[0]];if(p){const nP=p.g==='a'?1:0,dA=nP-pA;pA=nP;cr.push([e.df[0],p.g==='a'?dA:-dA]);out.push({t:e.t,pA,a:cnt('a'),b:cnt('b'),kind:'defuse',df:e.df,cr})}}
+  }
+  const w=d.rounds[r][0],last=out[out.length-1];
+  out.push({t:Math.max(x.d||0,last.t+1),pA:w==='a'?1:0,a:last.a,b:last.b,kind:'end',why:d.rounds[r][1],cr:[]});
+  return out;
+}
 function computeSwing(m){
   const P=m.players;for(const p of P)for(const o of [p.all,p.T,p.CT]){o.sw=0;o.nsw=0;o.swr=0;o.ek=0;o.ed=0}
   if(!m.rd)return;
   const na=P.filter(p=>p.g==='a').length,nb=P.filter(p=>p.g==='b').length,n=Math.max(na,nb);
   const RS=[];Object.defineProperty(m,'_rsw',{value:RS,writable:true,configurable:true,enumerable:false});
   m.rd.forEach((x,r)=>{
-    const sideA=m.rounds[r]?.[2]||'T',aIsT=sideA==='T',sideOf=p=>p.g==='a'?sideA:opp(sideA);
+    const sideA=m.rounds[r]?.[2]||'T',sideOf=p=>p.g==='a'?sideA:opp(sideA);
     const rs=RS[r]=new Array(P.length).fill(0);
     const add=(i,v)=>{const p=P[i];if(!p)return;p.all.sw+=v;p[sideOf(p)].sw+=v;rs[i]+=v};
+    const addE=(i,key,val)=>{const p=P[i];if(!p)return;p.all[key]+=val;p[sideOf(p)][key]+=val};
     for(const p of P){p.all.swr++;p[sideOf(p)].swr++}
-    let a=na,b=nb,planted=false,pA=winP(a,b,x.eq[0],x.eq[1],n,false,aIsT);
-    const ev=[...x.ki.map(k=>({t:k[4],k})),...(x.pl?[{t:x.pl[2],pl:x.pl}]:[]),...(x.df?[{t:x.df[1],df:x.df}]:[])].sort((u,v)=>u.t-v.t||(u.pl?-1:1));
-    for(const e of ev){
-      if(e.k){
-        const [ki,vi,,fl,,ai]=e.k,v=P[vi];if(!v)continue;
+    for(const e of rdEvents(m,r)){
+      for(const [i,v] of e.cr)add(i,v);
+      if(e.kind==='kill'){const [ki,vi,,fl]=e.k,v=P[vi],kk=P[ki];
         /* eco-adjusted: weight by equipment per player of the two teams this round */
-        const kk=P[ki],per=g=>(g==='a'?x.eq[0]/Math.max(1,na):x.eq[1]/Math.max(1,nb));
+        const per=g=>(g==='a'?x.eq[0]/Math.max(1,na):x.eq[1]/Math.max(1,nb));
         let ef=1;if(kk&&kk.g!==v.g&&per(kk.g)>0&&per(v.g)>0)ef=Math.min(2,Math.max(0.3,Math.sqrt(per(v.g)/per(kk.g))));
-        const addE=(i,key,val)=>{const p=P[i];if(!p)return;p.all[key]+=val;p[sideOf(p)][key]+=val};
-        addE(vi,'ed',ef);if(kk&&kk.g!==v.g&&!(fl&256))addE(ki,'ek',ef);
-        if(v.g==='a')a--;else b--;
-        const nP=winP(a,b,x.eq[0],x.eq[1],n,planted,aIsT),dA=nP-pA;pA=nP;
-        const dv=v.g==='a'?dA:-dA;add(vi,dv);
-        const k=P[ki];if(k&&k.g!==v.g&&!(fl&256)){const dk=-dv,as=P[ai];if(as&&as.g===k.g){add(ki,dk*0.75);add(ai,dk*0.25)}else add(ki,dk)}
-      }else if(e.pl){planted=true;const nP=winP(a,b,x.eq[0],x.eq[1],n,true,aIsT),dA=nP-pA;pA=nP;const p=P[e.pl[0]];if(p)add(e.pl[0],p.g==='a'?dA:-dA)}
-      else if(e.df){const p=P[e.df[0]];if(p){const nP=p.g==='a'?1:0,dA=nP-pA;pA=nP;add(e.df[0],p.g==='a'?dA:-dA)}}
+        addE(vi,'ed',ef);if(kk&&kk.g!==v.g&&!(fl&256))addE(ki,'ek',ef)}
     }
   });
   for(const p of P)for(const o of [p.all,p.T,p.CT])o.nsw=o.sw*(n/5);
@@ -526,11 +557,11 @@ function normRating(m){
 function cleanMap(r){
   const s={a:{T:{},CT:{}},b:{T:{},CT:{}}};
   for(const w of ['a','b'])for(const sd of ['T','CT']){const src=r.stats?.[w]?.[sd]||{};for(const k in src){const v=nv(src[k]);if(v!=='')s[w][sd][String(k)]=v}}
-  const mrv=parseInt(r.mr,10);const m={map:String(r.map||'').trim(),mr:mrv>0&&mrv<=30?mrv:0,len:Math.max(0,parseInt(r.len,10)||0),st:r.st==='CT'?'CT':'T',a1:n(r.a1),b1:n(r.b1),a2:n(r.a2),b2:n(r.b2),ao:n(r.ao),bo:n(r.bo),p1:['a','b'].includes(r.p1)?r.p1:'',p2:['a','b'].includes(r.p2)?r.p2:'',stats:s};
+  const mrv=parseInt(r.mr,10);const m={map:String(r.map||'').trim(),mr:mrv>0&&mrv<=30?mrv:0,len:Math.max(0,parseInt(r.len,10)||0),st:r.st==='CT'?'CT':'T',a1:n(r.a1),b1:n(r.b1),a2:n(r.a2),b2:n(r.b2),ao:n(r.ao),bo:n(r.bo),p1:['a','b'].includes(r.p1)?r.p1:'',p2:['a','b'].includes(r.p2)?r.p2:'',stats:s};if(r.ff==='a'||r.ff==='b')m.ff=r.ff;
   {const u=safeUrl(String(r.link||'').trim());if(u)m.link=u}
   const d=cleanDemo(r.demo);if(d)m.demo=d;return m;
 }
-const cleanSeries=r=>({id:String(r.id||uid()),cid:String(r.cid||'').slice(0,40),event:['tournament','friendly'].includes(r.event)?r.event:'',time:/^\d\d:\d\d$/.test(r.time||'')?r.time:'',date:/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:today(),type:String(r.type||''),bo:[1,3,5].includes(+r.bo)?+r.bo:1,A:String(r.A||'').trim(),B:String(r.B||'').trim(),An:!!r.An,Bn:!!r.Bn,link:String(r.link||''),notes:String(r.notes||''),maps:(Array.isArray(r.maps)?r.maps:[]).map(cleanMap).filter(m=>m.map)});
+const cleanSeries=r=>({id:String(r.id||uid()),cid:String(r.cid||'').slice(0,40),event:['tournament','friendly'].includes(r.event)?r.event:'',time:/^\d\d:\d\d$/.test(r.time||'')?r.time:'',date:/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:today(),type:String(r.type||''),bo:[1,3,5].includes(+r.bo)?+r.bo:1,A:String(r.A||'').trim(),B:String(r.B||'').trim(),An:!!r.An,Bn:!!r.Bn,link:String(r.link||''),notes:String(r.notes||''),maps:(Array.isArray(r.maps)?r.maps:[]).map(cleanMap).filter(m=>m.map||m.ff)});
 /* ---- team names come from the players: "Henry & Lars & Tobias".
    A lineup that played before keeps its old order; if 2+ of them were a team before,
    that team's name comes first and the new players are added with " & ". Names set by hand (An/Bn) stay on that one match. ---- */
@@ -681,7 +712,9 @@ document.addEventListener('dragleave',e=>{const t=e.target.closest?.('[data-drop
 document.addEventListener('drop',e=>{const t=e.target.closest?.('[data-drop-img]');if(!t)return;if(RO()){e.preventDefault();return}e.preventDefault();e.stopPropagation();t.classList.remove('dragon');const f=e.dataTransfer.files[0];if(f)saveImage(t.dataset.dropImg,f)},true);
 
 /* ================= stats ================= */
-const mapScore=m=>[m.a1+m.a2+m.ao,m.b1+m.b2+m.bo];
+/* a forfeit map counts as a won map with no rounds */
+const mapScore=m=>m.ff?(m.ff==='a'?[1,0]:[0,1]):[m.a1+m.a2+m.ao,m.b1+m.b2+m.bo];
+const ffLab=m=>m.ff?'Forfeit':'';
 function seriesScore(s){let x=0,y=0;for(const m of s.maps){const [p,q]=mapScore(m);if(p>q)x++;else if(q>p)y++}return [x,y]}
 function mapLine(m,who){
   const s1=who==='a'?m.st:opp(m.st),s2=opp(s1),o={T:{w:0,p:0,pw:0,pp:0},CT:{w:0,p:0,pw:0,pp:0}};
@@ -698,7 +731,7 @@ function agg(list,name,mapF){
     if(!mapF){const [x,y]=seriesScore(s),me=who==='a'?x:y,th=who==='a'?y:x;r.s.n++;me>th?r.s.w++:me<th?r.s.l++:r.s.d++}
     if(s.date>r.last)r.last=s.date;
     for(const m of maps){
-      const [x,y]=mapScore(m),me=who==='a'?x:y,th=who==='a'?y:x;
+      if(m.ff)continue;const [x,y]=mapScore(m),me=who==='a'?x:y,th=who==='a'?y:x;
       r.m.n++;me>th?r.m.w++:me<th?r.m.l++:r.m.d++;r.rd+=me-th;
       const o=mapLine(m,who);
       for(const sd of ['T','CT']){for(const k of ['w','p','pw','pp'])r[sd][k]+=o[sd][k];
@@ -847,7 +880,7 @@ function roundGrid(s,m){
   const R=m.demo.rounds,half=m.demo.half||R.length,gapAt=i=>i&&(i===half||(i>2*half-1&&(i-2*half)%3===0));
   const rd=m.demo.rd||[];let ca=0,cb=0;const SC=R.map((x,i)=>{const sc=rd[i]?.sc;if(Array.isArray(sc)&&sc.length===2){ca=sc[0];cb=sc[1]}else if(x[0]==='a')ca++;else if(x[0]==='b')cb++;return [ca,cb]});
   const tipOf=i=>{const x=R[i],ws=x[0]==='a'?x[2]:opp(x[2]);return `${SC[i][0]}:${SC[i][1]}\nRound ${i+1}: ${WHY[x[1]]||'Round won'}, ${ws} win`};
-  const row=g=>R.map((x,i)=>{const side=g==='a'?x[2]:opp(x[2]),tip=esc(tipOf(i));const c=x[0]===g?`<span class="rc ${side} won" data-tip="${tip}"><span class="${side} ri">${ICO[x[1]]||ICO.other}</span></span>`:'<span class="rc empty"></span>';return (gapAt(i)?'<span class="rc gap"></span>':'')+c}).join('');
+  const row=g=>R.map((x,i)=>{const side=g==='a'?x[2]:opp(x[2]),tip=esc(tipOf(i));const c=x[0]===g?`<span class="rc ${side} won" data-tip="${tip}"><span class="${side} ri">${ICO[x[1]]||ICO.other}</span></span>`:'<span class="rc"></span>';return (gapAt(i)?'<span class="rc gap"></span>':'')+c}).join('');
   const nums=R.map((x,i)=>(gapAt(i)?'<span></span>':'')+`<span class="rn">${i===0||(i+1)%5===0?i+1:''}</span>`).join('');
   const cols=R.length+R.filter((x,i)=>gapAt(i)).length;
   return `<div class="scroll"><div class="rgrid" style="grid-template-columns:minmax(70px,140px) repeat(${cols},minmax(20px,1fr));min-width:${110+cols*24}px">
@@ -868,7 +901,7 @@ function countUp(el){
 }
 function renderHomeStats(){
   let rounds=0,secs=0,kills=0;
-  for(const s of D.series)for(const m of s.maps){const [p,q]=mapScore(m);rounds+=p+q;
+  for(const s of D.series)for(const m of s.maps){if(m.ff)continue;const [p,q]=mapScore(m);rounds+=p+q;
     if(m.demo){secs+=m.len||(m.demo.rd?m.demo.rd.reduce((t,r)=>t+(r.d||0)+20,0):0);for(const x of m.demo.players)kills+=x.all?.k||0}}
   const hrs=secs/3600,time=hrs<100?[Math.round(secs/60),0,'Minutes played','Time on the server across every demo']:[Math.round(hrs),0,'Hours played','Time on the server across every demo'];
   const list=[[rounds,0,'Rounds played','Every round from every map'],time,[kills,0,'Kills recorded','Every frag in the kill feeds']];
@@ -902,7 +935,7 @@ const HV=()=>matchMedia('(hover: none)').matches?'Tap':'Hover';
 const TCA='#e5484d',TCB='#8f9bb0';
 function mapCards(s,mi){
   const [x,y]=seriesScore(s),wc=(a,b)=>a>b?'W':a<b?'L':'';
-  return `<div class="mcards">${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mcard${mi===i?' on':''}${m.demo?'':' nod'}" data-act="tab" data-v="${i}"${m.demo?'':' title="No demo for this map"'}><b><span class="${wc(p,q)}">${p}</span> - <span class="${wc(q,p)}">${q}</span></b><small>${esc(m.map)}</small></button>`}).join('')}</div>`;
+  return `<div class="mcards">${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mcard${mi===i?' on':''}${m.demo?'':' nod'}" data-act="tab" data-v="${i}"${m.demo?'':' title="No demo for this map"'}><b>${m.ff?`<span class="ffc ${p>q?'W':'L'}">${p>q?'W':'L'}</span> <span class="ffk">FF</span> <span class="ffc ${q>p?'W':'L'}">${q>p?'W':'L'}</span>`:`<span class="${wc(p,q)}">${p}</span> - <span class="${wc(q,p)}">${q}</span>`}</b><small>${esc(m.map||'Forfeit')}${m.ff&&m.map?' (forfeit)':''}</small></button>`}).join('')}</div>`;
 }
 const BUYS=['Pistol','Eco','Semi-eco','Semi-buy','Full buy'];
 const BUYICO={
@@ -914,25 +947,7 @@ const BUYICO={
 };
 const bico=b=>`<svg viewBox="0 0 17 13" class="bico">${BUYICO[b]}</svg>`;
 /* one round, event by event: win chance after each event and who it was credited to (same model as computeSwing) */
-function roundTimeline(m,r){
-  const d=m.demo,P=d.players,x=d.rd[r],na=P.filter(p=>p.g==='a').length,nb=P.filter(p=>p.g==='b').length,n=Math.max(na,nb);
-  const sideA=d.rounds[r][2],aIsT=sideA==='T';
-  let a=na,b=nb,planted=false,pA=winP(a,b,x.eq[0],x.eq[1],n,false,aIsT);
-  const out=[{t:0,pA,a,b,kind:'start'}];
-  const ev=[...x.ki.map(k=>({t:k[4],k})),...(x.pl?[{t:x.pl[2],pl:x.pl}]:[]),...(x.df?[{t:x.df[1],df:x.df}]:[])].sort((u,v)=>u.t-v.t||(u.pl?-1:1));
-  for(const e of ev){
-    const cr=[];
-    if(e.k){const [ki,vi,w,fl,,ai]=e.k,v=P[vi];if(!v)continue;if(v.g==='a')a--;else b--;
-      const nP=winP(a,b,x.eq[0],x.eq[1],n,planted,aIsT),dA=nP-pA;pA=nP;const dv=v.g==='a'?dA:-dA;cr.push([vi,dv]);
-      const K=P[ki];if(K&&K.g!==v.g&&!(fl&256)){const as=P[ai];if(as&&as.g===K.g){cr.push([ki,-dv*0.75]);cr.push([ai,-dv*0.25])}else cr.push([ki,-dv])}
-      out.push({t:e.t,pA,a,b,kind:'kill',k:e.k,cr})}
-    else if(e.pl){planted=true;const nP=winP(a,b,x.eq[0],x.eq[1],n,true,aIsT),dA=nP-pA;pA=nP;const p=P[e.pl[0]];if(p)cr.push([e.pl[0],p.g==='a'?dA:-dA]);out.push({t:e.t,pA,a,b,kind:'plant',pl:e.pl,cr})}
-    else if(e.df){const p=P[e.df[0]];if(p){const nP=p.g==='a'?1:0,dA=nP-pA;pA=nP;cr.push([e.df[0],p.g==='a'?dA:-dA]);out.push({t:e.t,pA,a,b,kind:'defuse',df:e.df,cr})}}
-  }
-  const w=d.rounds[r][0],last=out[out.length-1];
-  out.push({t:Math.max(x.d||0,last.t+1),pA:w==='a'?1:0,a,b,kind:'end',why:d.rounds[r][1]});
-  return out;
-}
+function roundTimeline(m,r){return rdEvents(m.demo,r)}
 const FLN=[[128,'first kill'],[1,'headshot'],[2,'wallbang'],[4,'through smoke'],[8,'no-scope'],[16,'while blind'],[64,'trade']];
 function roundDetail(s,m,r,sel,mi){
   const d=m.demo,P=d.players,x=d.rd[r],R=d.rd,me=P[sel],myG=me.g,TL=roundTimeline(m,r),half=d.half||R.length;
@@ -982,30 +997,69 @@ function perfView(s,m){
   /* round swing */
   let swing='';
   if(R&&rs){
-    const sw=i=>swingPct(P[i].all)??0;
+    const mi=s.maps.indexOf(m),sw=i=>swingPct(P[i].all)??0;
     let sel=P.findIndex(p=>p.sid===U.swp);if(sel<0)sel=[...P.keys()].sort((a,b)=>sw(b)-sw(a))[0];
-    const card=i=>{const v=sw(i);return `<button type="button" class="swc${i===sel?' on':''}" data-act="swp" data-v="${esc(P[i].sid)}">${av(P[i].sid,30,P[i].name)}<span><b>${esc(pName(P[i].sid,P[i].name))}</b><em class="${v>0?'W':v<0?'L':''}">${(v>0?'+':'')+v.toFixed(2)}%</em></span></button>`};
-    const vals=R.map((x,r)=>(rs[r]?.[sel]||0)*100),mx=Math.max(20,...vals.map(Math.abs)),lim=Math.ceil(mx/20)*20;
-    const W=720,H=250,pl=10,pr=44,top=14,bot=40,cw=(W-pl-pr)/R.length,Y=v=>top+(H-top-bot)*(0.5-v/(2*lim)),half=d.half||R.length;
-    let g='';
-    for(let v=-lim;v<=lim;v+=lim/2)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===0?'#5a5353':'#2c2828'}"/><text x="${W-pr+6}" y="${Y(v)+3.5}" class="fx">${v>0?'+':''}${Math.round(v)}%</text>`;
-    if(half<R.length)g+=`<line x1="${pl+half*cw}" x2="${pl+half*cw}" y1="${top}" y2="${H-bot+22}" stroke="#4a4444" stroke-dasharray="3 3"/>`;
-    const me=P[sel],myG=me.g;
-    R.forEach((x,r)=>{const v=vals[r],cx=pl+r*cw+cw/2,bw=Math.max(3,Math.min(10,cw*0.45)),y0=Y(0),y1=Y(v),col=v>0.5?'#4fd06a':v<-0.5?'#ff5d5d':'#e8b04a';
-      const k=x.ki.filter(z=>z[0]===sel&&P[z[1]]?.g!==myG&&!(z[3]&256)).length,died=x.ki.some(z=>z[1]===sel),as=x.ki.filter(z=>z[5]===sel).length;
-      const [w,why,sa]=d.rounds[r],mySide=myG==='a'?sa:opp(sa),won=w===myG;
-      const tip=`Round ${r+1}: ${(v>0?'+':'')+v.toFixed(1)}%\n${won?'Won':'Lost'} (${WHY[why]})\n${k} kill${k===1?'':'s'}${as?`, ${as} assist${as>1?'s':''}`:''}, ${died?'died':'survived'}\n${mySide==='T'?'Terrorist':'Counter-Terrorist'} side, ${buyType(x.eq[myG==='a'?0:1],myG==='a'?iA.length:iB.length,r===0||r===half)}`;
-      g+=`<rect x="${cx-bw/2}" y="${Math.min(y0,y1)}" width="${bw}" height="${Math.max(1.5,Math.abs(y1-y0))}" fill="${col}"/>`;
-      const wcol=w==='a'?TCA:TCB;g+=ICO[why].replace('<svg ',`<svg x="${cx-6}" y="${H-bot+8}" width="12" height="12" style="color:${wcol}" `);
-      g+=`<rect x="${pl+r*cw}" y="${top}" width="${cw}" height="${H-top-bot+22}" fill="transparent" data-tip="${esc(tip+'\nClick for the full round')}" data-act="swr" data-v="${s.maps.indexOf(m)}:${r}" class="swh"/>`;
-      if(r===0||(r+1)%5===0)g+=`<text x="${cx}" y="${H-4}" text-anchor="middle" class="fx">${r+1}</text>`});
-    const mine=myG==='a'?s.A:s.B,them=myG==='a'?s.B:s.A;
-    const [rmi,rr]=String(U.swr||'').split(':'),openR=U.swr&&U.swrId===s.id&&+rmi===s.maps.indexOf(m)&&R[+rr]?+rr:null;
-    swing=`<div class="box"><h2><span>Round swing </span></h2>
-      <div class="swrow">${iA.map(card).join('')}</div>
-      ${openR!=null?`<div class="swdet">${roundDetail(s,m,openR,sel,s.maps.indexOf(m))}</div>`:''}<div class="swmain"${openR!=null?' hidden':''}><div class="swp">${av(me.sid,92,me.name)}<b>${esc(pName(me.sid,me.name))}</b><small>${esc(mine)} vs ${esc(them)}</small><strong class="${sw(sel)>0?'W':sw(sel)<0?'L':''}">${(sw(sel)>0?'+':'')+sw(sel).toFixed(2)}%</strong><small>per round</small></div><svg viewBox="0 0 ${W} ${H}" class="swsv">${g}</svg></div>
-      <div class="swrow">${iB.map(card).join('')}</div>
-      <p class="swl"><span><i style="background:${TCA}"></i>${esc(s.A)} won the round</span><span><i style="background:${TCB}"></i>${esc(s.B)} won the round</span><span>${HV()} a round for details</span></p></div>`;
+    const [rmi,rr]=String(U.swr||'').split(':'),openR=U.swr&&U.swrId===s.id&&+rmi===mi&&R[+rr]?+rr:null;
+    const me=P[sel],myG=me.g,mine=myG==='a'?s.A:s.B,them=myG==='a'?s.B:s.A,myCol=myG==='a'?TCA:TCB,half=d.half||R.length;
+    const val=i=>openR!=null?(rs[openR]?.[i]||0)*100:sw(i),fmt=v=>(v>0?'+':'')+v.toFixed(2)+'%',cls=v=>v>0.005?'W':v<-0.005?'L':'';
+    const card=i=>`<button type="button" class="rsc${i===sel?' on':''}" data-act="swp" data-v="${esc(P[i].sid)}">${av(P[i].sid,38,P[i].name)}<span><b>${esc(pName(P[i].sid,P[i].name))}</b><em class="${cls(val(i))}">${fmt(val(i))}</em></span></button>`;
+    const W=720,H=262,pl=8,pr=48,top=16,bot=10;
+    let g='',body='';
+    if(openR==null){
+      const vals=R.map((x,r)=>(rs[r]?.[sel]||0)*100),mx=Math.max(20,...vals.map(Math.abs)),lim=Math.ceil(mx/20)*20,cw=(W-pl-pr)/R.length,Y=v=>top+(H-top-bot)*(0.5-v/(2*lim));
+      for(let v=-lim;v<=lim;v+=lim/2)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" class="${v===0?'rsz':'rsg'}"/><text x="${W-pr+8}" y="${Y(v)+3.5}" class="fx">${v>0?'+':''}${Math.round(v)} %</text>`;
+      if(half<R.length)g+=`<line x1="${pl+half*cw}" x2="${pl+half*cw}" y1="${top}" y2="${H-bot}" class="rsh"/>`;
+      R.forEach((x,r)=>{const v=vals[r],cx=pl+r*cw+cw/2,bw=Math.max(4,Math.min(14,cw*0.5)),y0=Y(0),y1=Y(v),[w,why]=d.rounds[r],won=w===myG;
+        const k=x.ki.filter(z=>z[0]===sel&&P[z[1]]?.g!==myG&&!(z[3]&256)).length,died=x.ki.some(z=>z[1]===sel),dmg=(x.dm||[]).filter(z=>z[0]===sel&&P[z[1]]?.g!==myG).reduce((t,z)=>t+z[2],0);
+        const tip=`Round ${r+1}: ${fmt(v)}\n${won?'Won':'Lost'} (${WHY[why]})\n${k} kill${k===1?'':'s'}${x.dm?`, ${dmg} damage`:''}, ${died?'died':'survived'}\nClick for the round`;
+        g+=`<rect x="${cx-bw/2}" y="${Math.min(y0,y1)}" width="${bw}" height="${Math.max(1.5,Math.abs(y1-y0))}" class="${v>0.5?'rsbW':v<-0.5?'rsbL':'rsb0'}"/>`;
+        g+=`<rect x="${pl+r*cw}" y="${top}" width="${cw}" height="${H-top-bot}" fill="transparent" data-tip="${esc(tip)}" data-act="swr" data-v="${mi}:${r}" class="swh"/>`});
+    }else{
+      const r=openR,TL=rdEvents(d,r),x=R[r];
+      const pm=e=>myG==='a'?e.pA:1-e.pA,al=e=>myG==='a'?[e.a,e.b]:[e.b,e.a],nm=i=>P[i]?pName(P[i].sid,P[i].name):'World';
+      const pct=v=>(v*100).toFixed(1)+'%',sg=v=>(v>0?'+':'')+(v*100).toFixed(2)+'%',thCol=myG==='a'?TCB:TCA;
+      const ICK='<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5c-3.3 0-5.5 2.3-5.5 5.2 0 1.8.9 3 2 3.7V13h1.6v-1.5h.9V13h2v-1.5h.9V13h1.6v-2.6c1.1-.7 2-1.9 2-3.7 0-2.9-2.2-5.2-5.5-5.2zM5.7 8.6a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6zm4.6 0a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6z"/></svg>';
+      const IBUY='<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8.8 1.5v1.3c1.4.2 2.4 1 2.6 2.3l-1.6.3c-.2-.7-.7-1.1-1.6-1.1-.9 0-1.5.4-1.5 1 0 .6.4.8 1.9 1.2 1.9.5 3 1.1 3 2.7 0 1.4-1 2.3-2.8 2.5v1.3H7.4v-1.3c-1.6-.2-2.7-1.1-2.9-2.6l1.7-.3c.2.9.9 1.4 1.9 1.4 1 0 1.6-.4 1.6-1.1 0-.6-.4-.9-1.9-1.3-1.8-.5-2.9-1.1-2.9-2.6 0-1.3 1-2.2 2.5-2.4V1.5z"/></svg>';
+      /* markers: round start (the buy), then every kill, plant and defuse; hits are added to the marker that follows them */
+      const MK=[];let pend=[];
+      TL.forEach((e,i)=>{
+        if(e.kind==='dmg'){pend.push(e);return}
+        if(e.kind==='end'&&e.why==='elim'&&!pend.length)return;
+        const all=new Map();for(const z of [...pend,e])for(const [pi,v] of z.cr)all.set(pi,(all.get(pi)||0)+v);
+        MK.push({e,i,hits:pend.length,cr:[...all].filter(c=>Math.abs(c[1])>=0.00005).sort((p,q)=>Math.abs(q[1])-Math.abs(p[1])),all});pend=[];
+      });
+      const N=MK.length,X=k=>pl+20+(W-pl-pr-40)*(N>1?k/(N-1):0.5),Y=v=>top+(H-top-bot)*(1-v);
+      for(let v=0;v<=1.0001;v+=0.1)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" class="${Math.abs(v-0.5)<0.01?'rsz':'rsg'}"/><text x="${W-pr+8}" y="${Y(v)+3.5}" class="fx">${Math.round(v*100)} %</text>`;
+      /* each stretch is shaded in the colour of whoever is ahead there */
+      for(let k=0;k<N-1;k++){const a=pm(MK[k].e),b=pm(MK[k+1].e),c=(a+b)/2>=0.5?myCol:thCol;
+        g+=`<path d="M${X(k)},${Y(a)}L${X(k+1)},${Y(b)}L${X(k+1)},${Y(0)}L${X(k)},${Y(0)}Z" fill="${c}" fill-opacity=".16"/>`}
+      g+=`<polyline fill="none" stroke="${myCol}" stroke-width="2.2" stroke-linejoin="round" points="${MK.map((z,k)=>X(k).toFixed(1)+','+Y(pm(z.e)).toFixed(1)).join(' ')}"/>`;
+      const rows=[];
+      MK.forEach((z,k)=>{const e=z.e;
+        let title,ico,col,actor=-1,extra='',team='';
+        if(e.kind==='start'){const em=x.eq[myG==='a'?0:1],et=x.eq[myG==='a'?1:0];title='Round start';extra=`${mine} $${em.toLocaleString('en')} vs ${them} $${et.toLocaleString('en')}`;ico=IBUY;col='#e8b04a'}
+        else if(e.kind==='kill'){const [ki,vi,w,fl,,ai]=e.k,K=P[ki];title=`${nm(ki)} killed ${nm(vi)}${fl&256?' (team kill)':''}`;ico=ICK;col=K?(K.g==='a'?TCA:TCB):'#9a9290';actor=ki>=0?ki:vi;team=K?K.g:'';extra=`${wn(w)}${FLN.filter(([b2])=>fl&b2).map(([,t])=>', '+t).join('')}${ai>=0&&P[ai]?`, assist ${nm(ai)}`:''}`}
+        else if(e.kind==='plant'){title=`${nm(e.pl[0])} planted the bomb${e.pl[1]?' at '+PLACE(e.pl[1]):''}`;ico=ICO.bomb;col=P[e.pl[0]]?.g==='a'?TCA:TCB;actor=e.pl[0];team=P[e.pl[0]]?.g||''}
+        else if(e.kind==='defuse'){title=`${nm(e.df[0])} defused the bomb`;ico=ICO.defuse;col=P[e.df[0]]?.g==='a'?TCA:TCB;actor=e.df[0];team=P[e.df[0]]?.g||''}
+        else{title=`${d.rounds[r][0]==='a'?s.A:s.B} won the round`;extra=WHY[e.why];ico=ICO[e.why]||ICO.other;col=d.rounds[r][0]==='a'?TCA:TCB;team=d.rounds[r][0]}
+        const [ma,mb]=al(e),act=actor>=0?(z.all.get(actor)||0):0;
+        const tiph=`<div class="rt-h"><span>${esc(mine)}</span><b>${pct(pm(e))}</b><i>${ma} vs ${mb}</i><b>${pct(1-pm(e))}</b><span>${esc(them)}</span></div><div class="rt-e">${actor>=0&&P[actor]?av(P[actor].sid,30,P[actor].name):`<span class="rt-ic" style="color:${col}">${ico}</span>`}<div><b>${esc(title)}</b>${extra?`<small>${esc(extra)}</small>`:''}${actor>=0&&P[actor]?`<span>${esc(nm(actor))} <em class="${act>0?'W':act<0?'L':''}">${sg(act)}</em></span>`:''}${z.hits?`<small class="mu">${z.hits} hit${z.hits===1?'':'s'} before this included</small>`:''}${e.kind!=='start'?'<small class="mu">Click for all players involved</small>':''}</div></div>`;
+        const cx=X(k),cy=Y(pm(e)),on=U.swe===`${r}:${z.i}`;
+        g+=`<g class="rmk${on?' on':''}" data-tip="${esc(title)}" data-tiph="${esc(tiph)}"${e.kind!=='start'?` data-act="swe" data-v="${r}:${z.i}"`:''}><rect x="${cx-11}" y="${cy-11}" width="22" height="22" rx="3" fill="#141313" stroke="${col}" stroke-width="1.6"/>${ico.replace('<svg ',`<svg x="${cx-7}" y="${cy-7}" width="14" height="14" style="color:${col}" `)}${team?`<circle cx="${cx}" cy="${cy+16}" r="3.2" fill="${team==='a'?TCA:TCB}"/>`:''}</g>`;
+        if(on)body=`<div class="rsinv"><h3>${esc(title)} <span class="mu">${mmss(Math.round(e.t))}${z.hits?`, with ${z.hits} hit${z.hits===1?'':'s'} before it`:''}</span></h3>${z.cr.map(([pi,v])=>`<span class="rsiv">${av(P[pi].sid,22,P[pi].name)}<b>${esc(nm(pi))}</b><em class="${v>0?'W':'L'}">${sg(v)}</em></span>`).join('')||'<span class="mu">Nobody</span>'}</div>`;
+        if(e.kind!=='start')rows.push(`<tr class="${z.cr.some(c=>c[0]===sel)?'mine':''}"><td class="mu">${mmss(Math.round(e.t))}</td><td><i class="dot" style="background:${col}"></i>${esc(title)}${extra&&e.kind==='kill'?` <small class="mu">${esc(extra)}</small>`:''}</td><td class="n">${ma} v ${mb}</td><td class="n"><b>${pct(pm(e))}</b></td><td>${z.cr.slice(0,4).map(([pi,v])=>`<span class="rsg2 ${v>0?'W':'L'}">${esc(nm(pi))} ${sg(v)}</span>`).join(' ')}</td></tr>`);
+      });
+      body+=`<details class="rsev"><summary>All events</summary><div class="scroll"><table class="rdt"><thead><tr><th>Time</th><th>Event</th><th class="n">Alive</th><th class="n">${esc(mine)} win %</th><th>Swing</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details>`;
+    }
+    const strip=R.map((x,r)=>{const [w,why]=d.rounds[r];return `${r===half&&half<R.length?'<span class="rsgap"></span>':''}<button type="button" class="rsi${openR===r?' on':''}" style="color:${w==='a'?TCA:TCB}" data-act="swr" data-v="${openR===r?'':mi+':'+r}" data-tip="${esc(`Round ${r+1}: ${w==='a'?s.A:s.B} (${WHY[why]})`)}">${ICO[why]||ICO.other}</button>`}).join('');
+    const hv=openR!=null?(rs[openR]?.[sel]||0)*100:sw(sel);
+    swing=`<div class="box"><h2><span>Round swing</span></h2><div class="rsw swdet">
+      <div class="rsrow">${iA.map(card).join('')}</div>
+      <div class="rsmid"><div class="rshero" style="--tc:${myCol}">${av(me.sid,150,me.name)}<div><b>${esc(pName(me.sid,me.name))}</b><strong class="${cls(hv)}">${fmt(hv)}</strong><small>${openR!=null?'this round':'per round'}</small></div></div>
+        <div class="rsmain"><div class="rshd"><span class="rsrn">${openR!=null?`Round ${openR+1}`:'All rounds'}</span><span class="rstm"><b>${esc(s.A)}</b> <small>vs</small> <b>${esc(s.B)}</b><em>${esc(niceMap(m.map))}</em>${openR!=null?`<button type="button" class="lnk" data-act="swr" data-v="">Back to overview</button>`:''}</span></div>
+          <svg viewBox="0 0 ${W} ${H}" class="swsv rssv">${g}</svg><div class="rsstrip">${strip}</div></div></div>
+      ${body}
+      <div class="rsrow">${iB.map(card).join('')}</div></div></div>`;
   }
   /* kill matrix */
   let km='';
@@ -1083,7 +1137,7 @@ function renderMatch(id){
   const lk=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>{const v=safeUrl(u.replace(/&amp;/g,'&'));return v?`<a href="${esc(v)}" target="_blank" rel="noopener">${u}</a>`:u});
   const lines=String(s.notes||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
   const xl=[...(l?[['Series',l]]:[]),...s.maps.map((m,k)=>m.link?[`Map ${k+1}: ${m.map}`,m.link]:null).filter(Boolean)];
-  const info=lines.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map)}</b><span class="mms"><b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b></span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${lines.map(x=>`<p>${lk(x)}</p>`).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
+  const info=lines.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map||'Forfeit')}</b><span class="mms">${m.ff?`<b class="${wc(p,q)}">${p>q?'W':'FF'}</b><i>–</i><b class="${wc(q,p)}">${q>p?'W':'FF'}</b>`:`<b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b>`}</span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${lines.map(x=>`<p>${lk(x)}</p>`).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
   /* players of the shown maps */
   const shown=(mi==='all'?s.maps:[s.maps[mi]]).filter(m=>m&&m.demo);
   const team=g=>{const M=new Map();for(const m of shown)for(const p of m.demo.players){if(p.g!==g)continue;const z=M.get(p.sid)||{sid:p.sid,name:p.name,lastName:p.name,o:zero(),wk:{},mp:new Set()};z.mp.add(s.maps.indexOf(m));sumO(z.o,p[sk]);for(const w in p.wk||{}){const q=z.wk[w]||(z.wk[w]={k:0});q.k+=p.wk[w].k}M.set(p.sid,z)}
@@ -1149,7 +1203,7 @@ function renderMatch(id){
   const si=D.series.indexOf(s),before=z=>z===s||z.date<s.date||(z.date===s.date&&(z.time&&s.time?z.time<s.time||(z.time===s.time&&D.series.indexOf(z)<si):D.series.indexOf(z)<si));
   const pair=D.series.filter(z=>((same(z.A,s.A)&&same(z.B,s.B))||(same(z.A,s.B)&&same(z.B,s.A)))&&before(z)).sort(byDate);
   let wa=0,wb=0,ot=0;const hr=[];
-  for(const z of pair)for(const m of z.maps){const [p,q]=mapScore(m),ma=same(z.A,s.A)?p:q,mb=same(z.A,s.A)?q:p;if(ma>mb)wa++;else if(mb>ma)wb++;if(m.ao||m.bo)ot++;hr.push({z,m,ma,mb})}
+  for(const z of pair)for(const m of z.maps){if(m.ff)continue;const [p,q]=mapScore(m),ma=same(z.A,s.A)?p:q,mb=same(z.A,s.A)?q:p;if(ma>mb)wa++;else if(mb>ma)wb++;if(m.ao||m.bo)ot++;hr.push({z,m,ma,mb})}
   body+=`<div class="box"><h2><span>Head to head</span></h2><div class="h2s"><div>${esc(s.A)}</div><div><b>${wa}</b><small>Wins</small></div><div><b>${ot}</b><small>Overtimes</small></div><div><b>${wb}</b><small>Wins</small></div><div style="justify-content:flex-end">${esc(s.B)}</div></div>
     <div class="scroll"><table class="h2l"><tbody>${hr.map(({z,m,ma,mb},i)=>{const gi=[...new Set(hr.slice(0,i+1).map(h=>h.z.id))].length-1,first=!i||hr[i-1].z.id!==z.id;return `<tr data-href="#match/${esc(z.id)}" style="cursor:pointer" class="${[gi%2?'g2':'g1',z.id===s.id?'cur':''].join(' ')}"><td class="mu">${esc(dmy(z.date))}</td><td class="${ma>mb?'b':''}">${esc(s.A)}</td><td class="${mb>ma?'b':''}">${esc(s.B)}</td><td class="mu">${first?`${z.time?esc(z.time):'BO'+z.bo}${sLab(z)?' '+esc(sLab(z)):''}`:''}</td><td class="mu">${esc(m.map)}</td><td class="n"><span class="${wc(ma,mb)}">${ma}</span> - <span class="${wc(mb,ma)}">${mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
   /* page tabs: Overview / Performance / Economy */
@@ -1201,10 +1255,11 @@ function dnHover(svg,i){
 }
 const TIP=document.createElement('div');TIP.id='tip';TIP.hidden=true;document.body.appendChild(TIP);
 let TIPON=null;
+const tipFill=t=>{const h=t.dataset.tiph;TIP.classList.toggle('rich',!!h);if(h){TIP.innerHTML=h;return}const [a,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(a)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`};
 document.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const t=e.target.closest?.('[data-tip]');
   if(TIPON&&TIPON!==t){TIPON.closest('svg')?.querySelectorAll('.fpt.on').forEach(z=>z.classList.remove('on'))}
   if(!t||DRAG){TIP.hidden=true;TIPON=null;return}
-  if(TIPON!==t){const [h,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(h)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`;TIP.classList.toggle('tc',t.hasAttribute('data-tipc'));TIPON=t;
+  if(TIPON!==t){tipFill(t);TIP.classList.toggle('tc',t.hasAttribute('data-tipc'));TIPON=t;
     if(t.dataset.fi!=null)t.closest('svg').querySelectorAll('.fpt')[+t.dataset.fi]?.classList.add('on')}
   TIP.hidden=false;const W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=e.clientX-W2/2,y=e.clientY+18;
   if(x<6)x=6;if(x+W2>innerWidth-6)x=innerWidth-W2-6;if(y+H2>innerHeight-6)y=e.clientY-H2-14;
@@ -1215,7 +1270,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&'opq' in t.
 /* touch screens have no hover: tap something with a tip to show it, tap elsewhere to hide */
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const t=e.target.closest?.('[data-tip]');
   if(!t){TIP.hidden=true;TIPON=null;return}
-  const [h,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(h)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`;TIP.classList.toggle('tc',t.hasAttribute('data-tipc'));TIPON=t;TIP.hidden=false;
+  tipFill(t);TIP.classList.toggle('tc',t.hasAttribute('data-tipc'));TIPON=t;TIP.hidden=false;
   const W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=e.clientX-W2/2,y=e.clientY-H2-18;if(x<6)x=6;if(x+W2>innerWidth-6)x=innerWidth-W2-6;if(y<6)y=e.clientY+22;TIP.style.left=x+'px';TIP.style.top=y+'px'},true);
 let DRAG=null;
 document.addEventListener('pointerover',e=>{if(DRAG)return;const c=e.target.closest?.('.dsv circle[data-i]');if(c)return dnHover(c.closest('svg'),c.dataset.i);const l=e.target.closest?.('.dlg>div');if(l)return dnHover(l.closest('.dn').querySelector('.dsv'),l.dataset.i)});
@@ -1496,7 +1551,7 @@ function renderH2H(){
   const list=gl(true).filter(s=>(same(s.A,a)&&same(s.B,b))||(same(s.A,b)&&same(s.B,a))).sort(byDate);
   const A=agg(list,a),B=agg(list,b),sel=(k,v)=>`<select data-h2="${k}" aria-label="Team">${T.map(t=>`<option${t===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
   /* per map, from a's point of view */
-  const MP=[];for(const s of list)for(const m of s.maps){const [x,y]=mapScore(m),ia=same(s.A,a);MP.push({s,m,ma:ia?x:y,mb:ia?y:x,wa:ia?'a':'b'})}
+  const MP=[];for(const s of list)for(const m of s.maps){if(m.ff)continue;const [x,y]=mapScore(m),ia=same(s.A,a);MP.push({s,m,ma:ia?x:y,mb:ia?y:x,wa:ia?'a':'b'})}
   const rA=MP.reduce((t,z)=>t+z.ma,0),rB=MP.reduce((t,z)=>t+z.mb,0),ot=MP.filter(z=>z.m.ao||z.m.bo).length;
   let streak=0,who='';for(const z of MP){const w=z.ma>z.mb?'a':z.mb>z.ma?'b':'';if(!who&&w){who=w;streak=1}else if(w&&w===who)streak++;else if(who)break}
   const lg=(t,cls)=>`<a class="h2t ${cls}" href="${tlink(t)}">${tLogo(t,'blg')}</a>`;
@@ -1903,6 +1958,11 @@ function renderAdd(){
   const others=[...D.series].filter(x=>x.id!==s.id).sort((a,b)=>{const m=x=>(same(x.A,d.A)||same(x.B,d.A)||same(x.A,d.B)||same(x.B,d.B))?0:1;return m(a)-m(b)||byDate(a,b)}).slice(0,25);
   const mapOpts=m=>{const l=MAPS.includes(m.map)||!m.map?MAPS:[m.map,...MAPS];return `<option value=""${m.map?'':' selected'}>Pick a map</option>`+l.map(x=>`<option${x===m.map?' selected':''}>${esc(x)}</option>`).join('')};
   const rows=d.maps.map((m,i)=>{const [p,q]=mapScore(m);
+    if(m.ff)return `<div class="mrow ffrow" data-i="${i}"><span class="hdl" title="Drag to change the order">${IC.grip}</span><span class="mno">${i+1}</span>
+      <select class="mmap" data-mk="map" data-i="${i}" aria-label="Map">${mapOpts(m).replace('>Pick a map<','>No map picked<')}</select>
+      <span class="msc ffw"><select data-mk="ff" data-i="${i}" aria-label="Who won by forfeit"><option value="a"${m.ff==='a'?' selected':''}>${esc(d.A||'Team 1')} wins</option><option value="b"${m.ff==='b'?' selected':''}>${esc(d.B||'Team 2')} wins</option></select></span>
+      <span></span><span class="mnote"><span class="ffk">Forfeit</span></span>
+      <span class="macts">${i?ib('eup','up','Move up',`data-i="${i}"`):'<i class="ibx"></i>'}${i<d.maps.length-1?ib('edn','down','Move down',`data-i="${i}"`):'<i class="ibx"></i>'}${ib('erm','x','Remove this map',`data-i="${i}"`)}</span></div>`;
     return `<div class="mrow" data-i="${i}"><span class="hdl" title="Drag to change the order">${IC.grip}</span><span class="mno">${i+1}</span>
       <select class="mmap" data-mk="map" data-i="${i}" aria-label="Map">${mapOpts(m)}</select>
       ${m.demo?scoreHTML(p,q):`<span class="msc in"><input type="number" min="0" max="99" inputmode="numeric" data-mk="sa" data-i="${i}" value="${p}" aria-label="${esc(d.A)} rounds"><i>–</i><input type="number" min="0" max="99" inputmode="numeric" data-mk="sb" data-i="${i}" value="${q}" aria-label="${esc(d.B)} rounds"></span>`}
@@ -1927,7 +1987,7 @@ function renderAdd(){
   <div class="box"><h2>Maps <small>${nM} map${nM===1?'':'s'}</small></h2>
     <div class="mhead"><span></span><span>#</span><span>Map</span><span class="msch"><b>${esc(d.A||'Team 1')}</b><i>–</i><b>${esc(d.B||'Team 2')}</b></span><span>Rounds</span><span></span><span></span></div>
     <div class="mlist" data-dl="ed">${rows}${pend}${nM?'':'<p class="empty">No maps. Add one below, or delete the match.</p>'}</div>
-    <div class="eadd"><label class="drop mini" id="ed-drop" for="ed-in"><b>Add maps from demos</b><span class="mu">Drop demos or Xplay downloads here, or click to choose</span></label><button type="button" data-act="eadd">Add a map without a demo</button></div>
+    <div class="eadd"><label class="drop mini" id="ed-drop" for="ed-in"><b>Add maps from demos</b><span class="mu">Drop demos or Xplay downloads here, or click to choose</span></label><button type="button" data-act="eadd">Add a map without a demo</button><button type="button" data-act="eaddff">Add a forfeit map</button></div>
     ${ED.undo?`<div class="undo">${esc(ED.undo.msg)} <button type="button" class="lnk" data-act="eundo">Undo</button></div>`:''}
     ${d.moves.length?`<div class="undo mu">When you save: ${d.moves.map(x=>`${esc(x.m.map)} moves ${x.to==='new'?'to a new match':`to ${esc((D.series.find(y=>y.id===x.to)||{}).A||'')} vs ${esc((D.series.find(y=>y.id===x.to)||{}).B||'')}`}`).join(', ')}</div>`:''}
   </div>
@@ -1976,6 +2036,7 @@ $('#af').addEventListener('click',e=>{
   if(a==='erep'){edRep=i;$('#ed-in').click()}
   if(a==='erm'){const [m]=M.splice(i,1);ED.undo={msg:`Removed ${m.map||'a map'}.`,fn:()=>M.splice(i,0,m)};renderAdd()}
   if(a==='eundo'&&ED.undo){ED.undo.fn();ED.undo=null;renderAdd()}
+  if(a==='eaddff'){const [x,y]=seriesScore({maps:M});M.push({map:'',mr:0,len:0,st:'T',a1:0,b1:0,a2:0,b2:0,ao:0,bo:0,p1:'',p2:'',ff:x>=y?'a':'b',stats:{a:{T:{},CT:{}},b:{T:{},CT:{}}}});renderAdd();return}
   if(a==='eadd'){M.push({map:'',mr:M[0]?.mr||0,len:0,st:'T',a1:0,b1:0,a2:0,b2:0,ao:0,bo:0,p1:'',p2:'',stats:{a:{T:{},CT:{}},b:{T:{},CT:{}}}});renderAdd();const l=$$('#af .mmap');l[l.length-1]?.focus()}
   if(a==='emore'){ED.more=true;renderAdd()}
   if(a==='epx'){ED.pend.splice(+b.dataset.p,1);renderAdd()}
@@ -1985,6 +2046,7 @@ $('#af').addEventListener('input',e=>{
   if(t.dataset.h){d[t.dataset.h]=t.dataset.h==='bo'?+t.value:t.value;if(t.dataset.h==='A'||t.dataset.h==='B')d[t.dataset.h+'n']=!!t.value.trim();if(t.dataset.h==='bo')renderAdd();else if(t.dataset.h==='A'||t.dataset.h==='B'){const nm=$$('#af .msch b');if(nm.length)nm[t.dataset.h==='A'?0:1].textContent=t.value||(t.dataset.h==='A'?'Team 1':'Team 2')}}
   else if(t.dataset.mk){const i=+t.dataset.i,m=d.maps[i],k=t.dataset.mk;if(!m)return;
     if(k==='map')m.map=t.value;
+    if(k==='ff')m.ff=t.value==='b'?'b':'a';
     if(k==='link')m.link=t.value.trim();
     if(k==='mr')m.mr=+t.value;
     if(k==='sa'||k==='sb'){const v=Math.max(0,parseInt(t.value,10)||0);if(k==='sa'){m.a1=v;m.a2=0;m.ao=0}else{m.b1=v;m.b2=0;m.bo=0}}
@@ -1996,7 +2058,7 @@ $('#af').addEventListener('submit',e=>{
   e.preventDefault();const d=draft;if(!d)return;
   const canon=x=>{x=String(x).trim();return teams().find(t=>same(t,x))||x};
   const cur=D.series.find(x=>x.id===editing),A=d.An?canon(d.A):(String(d.A||'').trim()||cur?.A||''),B=d.Bn?canon(d.B):(String(d.B||'').trim()||cur?.B||''),ms=d.maps;
-  let er='';const nameless=ms.findIndex(m=>!m.map);
+  let er='';const nameless=ms.findIndex(m=>!m.map&&!m.ff);
   if(!A||!B)er='Enter both teams.';else if(same(A,B))er='Pick two different teams.';
   else if(!d.date)er='Enter the date.';else if(!ms.length)er='A match needs at least one map. Use Delete match to remove the whole match.';
   else if(nameless>-1)er=`Pick the map for map ${nameless+1}.`;
@@ -2080,7 +2142,8 @@ document.addEventListener('click',e=>{
   if(a==='wkx'){U.gf.from='';U.gf.to='';U.lbWk=null;saveUI();render()}
   if(a==='mpage'){U.mpage=b.dataset.v;saveUI();render()}
   if(a==='swp'){U.swp=b.dataset.v;saveUI();render()}
-  if(a==='swr'){U.swr=b.dataset.v;U.swrId=view()[1];TIP.hidden=true;saveUI();render();if(U.swr){const el=document.querySelector('.swdet');if(el&&el.getBoundingClientRect().top<60)el.scrollIntoView({block:'start'})}}
+  if(a==='swe'){U.swe=U.swe===b.dataset.v?'':b.dataset.v;TIP.hidden=true;saveUI();render()}
+  if(a==='swr'){U.swr=b.dataset.v;U.swrId=view()[1];U.swe='';TIP.hidden=true;saveUI();render();if(U.swr){const el=document.querySelector('.swdet');if(el&&el.getBoundingClientRect().top<60)el.scrollIntoView({block:'start'})}}
   if(a==='kmx'){U.kmx=b.dataset.v;saveUI();render()}
   if(a==='cmp'){U.cmp=U.cmp===b.dataset.id?'':b.dataset.id;saveUI();render()}
   if(a==='afclr'){U.af={side:'all',own:'',opp:'',rres:'',mres:''};saveUI();render()}
@@ -2091,8 +2154,9 @@ document.addEventListener('click',e=>{
   if(a==='eco'){U.eco=!U.eco;saveUI();render()}
   if(a==='gfo'){U.gfo=U.gfo===b.dataset.v?'':b.dataset.v;saveUI();renderFilters()}
   if(a==='gtog'){const k=b.dataset.k,v=b.dataset.v;let l=Array.isArray(U.gf[k])?[...U.gf[k]]:U.gf[k]?[String(U.gf[k])]:[];l=l.includes(v)?l.filter(x=>x!==v):[...l,v];U.gf[k]=l.length?l:'';saveUI();render();return}
-  if(a==='gsz'){const l=b.dataset.v,cur=Array.isArray(U.gf.sizes)?[...U.gf.sizes]:szDef();const nx=cur.includes(l)?cur.filter(x=>x!==l):[...cur,l];if(!nx.length){toast('Pick at least one game size');return}const d=szDef();U.gf.sizes=nx.length===d.length&&nx.every(x=>d.includes(x))?null:nx;saveUI();render();return}
+  if(a==='gsz'){const l=b.dataset.v,cur=Array.isArray(U.gf.sizes)?[...U.gf.sizes]:szDef();const nx=cur.includes(l)?cur.filter(x=>x!==l):[...cur,l];const d=szDef();U.gf.sizes=nx.length===d.length&&nx.every(x=>d.includes(x))?null:nx;saveUI();render();return}
   if(a==='gszall'){U.gf.sizes=sizesAll().map(x=>x[0]);saveUI();render();return}
+  if(a==='gsznone'){U.gf.sizes=[];saveUI();render();return}
   if(a==='gszdef'){U.gf.sizes=null;saveUI();render();return}
   if(a==='gf'){U.gf[b.dataset.k]=b.dataset.v;if(b.dataset.k==='time'){U.gf.from='';U.gf.to=''}saveUI();render()}
   if(a==='opin'||a==='opex'){const t=b.dataset.t,f=U.gf,k=a==='opin'?'opIn':'opEx',o=a==='opin'?'opEx':'opIn';f[o]=(f[o]||[]).filter(x=>!same(x,t));f[k]=inL(f[k],t)?f[k].filter(x=>!same(x,t)):[...(f[k]||[]),t];saveUI();render()}
@@ -2168,7 +2232,7 @@ function szMore(){
 /* ================= maps page: every map result, plus win streaks ================= */
 function mapRows(list){
   const out=[];
-  for(const s of list){const o=D.series.find(z=>z.id===s.id)||s;for(const m of s.maps){const [p,q]=mapScore(m);out.push({s,m,i:o.maps.indexOf(m),n:o.maps.length,p,q})}}
+  for(const s of list){const o=D.series.find(z=>z.id===s.id)||s;for(const m of s.maps){if(m.ff)continue;const [p,q]=mapScore(m);out.push({s,m,i:o.maps.indexOf(m),n:o.maps.length,p,q})}}
   return out.sort((x,y)=>(x.s.date+(x.s.time||'')).localeCompare(y.s.date+(y.s.time||''))||String(x.s.id).localeCompare(String(y.s.id))||x.i-y.i);
 }
 function streaks(L){
@@ -2551,7 +2615,7 @@ function renderFilters(){
   const opp=`<div class="frow"><button type="button" class="fopb${cnt?' set':''}" data-act="gfo" data-v="opp"><span>${cnt?[inc.length?'Only '+inc.length:'',exc.length?'Not '+exc.length:''].filter(Boolean).join(', ')+' team'+(cnt>1?'s':''):'All opponents'}</span>${chev(open)}</button>${chips&&!open?`<div class="chips">${chips}</div>`:''}${open?`<div class="fo fop">${chips?`<div class="chips">${chips}</div>`:''}<input type="search" data-opq placeholder="Search team" value="${esc(U.opq||'')}"><div id="opl">${oppList()}</div></div>`:''}</div>`;
   const n=gl().reduce((t,s)=>t+s.maps.length,0),on=gfOn();
   $('#gfil').innerHTML=`<div class="fhd"><h3>Filters</h3>${on?'<button type="button" class="fclr2" data-act="gfclr">Clear all</button>':''}</div><div class="fbody">
-    <div class="frow"><span class="fl">Game size <span class="flk">${Array.isArray(f.sizes)?'<button type="button" data-act="gszdef" title="Everything except 1v1">Reset</button>':''}${(Array.isArray(f.sizes)?f.sizes:szDef()).length<sizesAll().length?'<button type="button" data-act="gszall">All</button>':''}</span></span><div class="fchips">${sizesAll().map(([l,n])=>{const on=Array.isArray(f.sizes)?f.sizes.includes(l):l!=='1v1';return `<button type="button" data-act="gsz" data-v="${esc(l)}" class="${on?'on':''}" aria-pressed="${on}" title="${n} map${n===1?'':'s'}">${esc(l)}</button>`}).join('')||'<span class="fhint">No games yet</span>'}</div></div>
+    <div class="frow"><span class="fl">Game size <span class="flk">${Array.isArray(f.sizes)?'<button type="button" data-act="gszdef" title="Everything except 1v1">Reset</button>':''}${(Array.isArray(f.sizes)?f.sizes:szDef()).length<sizesAll().length?'<button type="button" data-act="gszall">All</button>':''}${(Array.isArray(f.sizes)?f.sizes:szDef()).length?'<button type="button" data-act="gsznone">None</button>':''}</span></span><div class="fchips">${sizesAll().map(([l,n])=>{const on=Array.isArray(f.sizes)?f.sizes.includes(l):l!=='1v1';return `<button type="button" data-act="gsz" data-v="${esc(l)}" class="${on?'on':''}" aria-pressed="${on}" title="${n} map${n===1?'':'s'}">${esc(l)}</button>`}).join('')||'<span class="fhint">No games yet</span>'}</div></div>
     <div class="frow"><span class="fl">Time</span>${time}</div>
     <div class="frow"><span class="fl">Format ${pick('bo').length?'<span class="flk"><button type="button" data-act="gf" data-k="bo" data-v="">All</button></span>':''}</span><div class="fchips">${BOS.map(([v,t])=>chipB('bo',String(v),t)).join('')}</div></div>
     <div class="frow"><span class="fl">Maps ${pick('map').length?'<span class="flk"><button type="button" data-act="gf" data-k="map" data-v="">All</button></span>':''}</span><div class="fchips">${[...new Set(mapsAll().map(niceMap))].filter(Boolean).sort((a,b)=>a.localeCompare(b)).map(m=>chipB('map',m,m)).join('')||'<span class="fhint">No maps yet</span>'}</div></div>
