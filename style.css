@@ -1598,8 +1598,10 @@ h2.acth .ahr .sm{min-height:28px}
 .ffc.W{color:#4fd06a}.ffc.L{color:#ff6b6b}
 /* real name and @mentions */
 .pnm .preal{display:block;color:#9a9290;font-size:13px;margin-top:2px}
-a.pmen{color:#e6e0dd;font-weight:400;text-decoration:none;border-bottom:1px dotted #8a8280}
-a.pmen:hover{color:#fff;border-bottom-color:var(--ac)}
+a.pmen{color:#e6e0dd;font-weight:400;text-decoration:none}
+a.pmen b.ign{color:var(--ac)}
+a.pmen:hover,a.pmen:hover b.ign{color:var(--ac)!important;text-decoration:none!important}
+a.pmen{text-decoration:none!important}
 #tip.rich:has(.pcd){background:#1a1919;border:1px solid #3a3535;border-top:2px solid var(--ac);box-shadow:0 8px 24px rgb(0 0 0/.6);max-width:none}
 #tip .pcd{width:340px}
 #tip .pcd-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px 7px}

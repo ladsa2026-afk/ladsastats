@@ -638,11 +638,11 @@ function playerCard(sid,fb){
   return `<div class="pcd"><div class="pcd-h"><span class="pcd-n">${fullNameH(sid,fb)}</span><span>${per}</span></div><div class="pcd-b"><div class="pcd-p">${av(sid,128,fb)}</div><div class="pcd-s">${row('Age:',age??'–')}${team?row('Team:',esc(team)):''}${row('Rating:',r!=null?r.toFixed(2):'–')}${row('Maps played:',x?x.maps:0)}${row('KPR:',o&&o.r?(o.k/o.r).toFixed(2):'–')}${row('DPR:',o&&o.r?(o.d/o.r).toFixed(2):'–')}</div></div></div>`;
 }
 /* text someone typed: links become links, @Name becomes a player link with a hover card */
-function richText(t){
+function richText(t,seen){seen=seen||new Set();
   const IX=mentionIndex();
   return esc(t).replace(/https?:\/\/[^\s<]+/g,u=>{const v=safeUrl(u.replace(/&amp;/g,'&'));return v?`<a href="${esc(v)}" target="_blank" rel="noopener">${u}</a>`:u})
     .replace(/(^|[\s(>])@([\p{L}\p{N}_.\-]{2,32})/gu,(all,pre,name)=>{let nm=name.replace(/[.\-]+$/,''),tail=name.slice(nm.length);const sid=IX.get(nm.toLowerCase());if(!sid)return all;
-      return `${pre}<a class="pmen" href="#player/${esc(sid)}" data-tipa data-tip="${esc(fullName(sid,nm))}" data-tiph="${esc(playerCard(sid,nm))}">${fullNameH(sid,nm)}</a>${tail}`});
+      return `${pre}<a class="pmen" href="#player/${esc(sid)}" data-tipa data-tip="${esc(fullName(sid,nm))}" data-tiph="${esc(playerCard(sid,nm))}">${seen.has(sid)?`<b class="ign">${esc(pName(sid,nm))}</b>`:(seen.add(sid),fullNameH(sid,nm))}</a>${tail}`});
 }
 
 /* team pictures live in settings.timg, keyed by lower-case team name */
@@ -1178,7 +1178,7 @@ function renderMatch(id){
     <div class="bact edit-only"><button type="button" class="sm" data-act="edit" data-id="${esc(s.id)}">Edit maps and details</button><button type="button" class="sm" data-act="del" data-id="${esc(s.id)}">Delete</button></div>
   </div>`;
   /* info box: your own text plus the Xplay link, only when there is something to show */
-  const lk=richText;
+  const MSEEN=new Set(),lk=t=>richText(t,MSEEN);
   const lines=String(s.notes||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
   const xl=[...(l?[['Series',l]]:[]),...s.maps.map((m,k)=>m.link?[`Map ${k+1}: ${m.map}`,m.link]:null).filter(Boolean)];
   const info=lines.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map||'Forfeit')}</b><span class="mms">${m.ff?`<b class="${wc(p,q)}">${p>q?'W':'FF'}</b><i>–</i><b class="${wc(q,p)}">${q>p?'W':'FF'}</b>`:`<b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b>`}</span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${lines.map(x=>`<p>${lk(x)}</p>`).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
