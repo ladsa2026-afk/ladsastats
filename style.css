@@ -1622,5 +1622,12 @@ a.pmen b.ign{font-weight:400}
 h2:has(.apq){display:flex;align-items:center;gap:8px}
 .apl input{width:100%;min-width:110px;min-height:28px;font-size:12.5px;padding:3px 7px}
 .apl td{vertical-align:middle}
+/* @ mention picker */
+.mac{position:fixed;z-index:60;min-width:220px;max-width:320px;background:#1a1919;border:1px solid #3a3535;border-top:2px solid var(--ac);box-shadow:0 8px 22px rgb(0 0 0/.55);padding:3px 0}
+.mac[hidden]{display:none}
+.mac-i{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:13px;color:#d6d0cd;cursor:pointer;white-space:nowrap;overflow:hidden}
+.mac-i span{overflow:hidden;text-overflow:ellipsis}
+.mac-i b.ign{color:var(--ac);font-weight:400}
+.mac-i:hover,.mac-i.on{background:#2a2424;color:#fff}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

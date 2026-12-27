@@ -371,6 +371,40 @@ function tmAct(act,b){
   saveUI();renderTeamMaker();
 }
 
+/* typing @ in a text box with data-mention shows a little list of players to pick from */
+const MAC={el:null,box:null,items:[],i:0,start:0};
+function macCaret(ta,pos){const d=document.createElement('div'),cs=getComputedStyle(ta);
+  for(const k of ['boxSizing','width','fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','whiteSpace','wordWrap','tabSize'])d.style[k]=cs[k];
+  d.style.position='absolute';d.style.visibility='hidden';d.style.whiteSpace='pre-wrap';d.style.wordWrap='break-word';d.style.top='0';d.style.left='-9999px';
+  d.textContent=ta.value.slice(0,pos);const sp=document.createElement('span');sp.textContent='\u200b';d.appendChild(sp);document.body.appendChild(d);
+  const r=ta.getBoundingClientRect(),x=r.left+sp.offsetLeft-ta.scrollLeft,y=r.top+sp.offsetTop-ta.scrollTop+parseFloat(cs.lineHeight||'18');d.remove();return {x,y}}
+function macHide(){if(MAC.box)MAC.box.hidden=true;MAC.items=[]}
+function macShow(ta){
+  const pos=ta.selectionStart,before=ta.value.slice(0,pos),m=before.match(/(^|[\s(])@([\p{L}\p{N}_.\-]{0,32})$/u);
+  if(!m){macHide();return}
+  const q=m[2].toLowerCase();MAC.start=pos-m[2].length-1;MAC.el=ta;
+  lastSeenName('');const L=[...LSN.keys()].map(sid=>({sid,n:pName(sid,LSN.get(sid)),r:realOf(sid)})).filter(z=>!q||z.n.toLowerCase().includes(q)||z.r.toLowerCase().includes(q)||z.n.replace(/\s+/g,'').toLowerCase().includes(q))
+    .sort((a,b)=>(+!a.n.toLowerCase().startsWith(q))-(+!b.n.toLowerCase().startsWith(q))||a.n.localeCompare(b.n,'en',{sensitivity:'base'})).slice(0,8);
+  if(!L.length){macHide();return}
+  MAC.items=L;MAC.i=Math.min(MAC.i,L.length-1);
+  if(!MAC.box){MAC.box=document.createElement('div');MAC.box.className='mac';document.body.appendChild(MAC.box);
+    MAC.box.addEventListener('mousedown',e=>{const b=e.target.closest('[data-mi]');if(!b)return;e.preventDefault();macPick(+b.dataset.mi)})}
+  MAC.box.innerHTML=L.map((z,k)=>`<div class="mac-i${k===MAC.i?' on':''}" data-mi="${k}">${av(z.sid,22,z.n)}<span>${fullNameH(z.sid,z.n)}</span></div>`).join('');
+  MAC.box.hidden=false;const c=macCaret(ta,MAC.start),W=MAC.box.offsetWidth,H=MAC.box.offsetHeight;
+  let x=Math.min(c.x,innerWidth-W-8),y=c.y+4;if(y+H>innerHeight-8)y=c.y-H-24;MAC.box.style.left=Math.max(8,x)+'px';MAC.box.style.top=Math.max(8,y)+'px';
+}
+function macPick(k){const z=MAC.items[k],ta=MAC.el;if(!z||!ta)return;const pos=ta.selectionStart,tag='@'+z.n.replace(/\s+/g,'')+' ';
+  ta.value=ta.value.slice(0,MAC.start)+tag+ta.value.slice(pos);const np=MAC.start+tag.length;ta.setSelectionRange(np,np);ta.focus();macHide();
+  ta.dispatchEvent(new Event('input',{bubbles:true}))}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('textarea[data-mention],input[data-mention]')){MAC.i=0;macShow(t)}});
+document.addEventListener('keydown',e=>{if(!MAC.items.length||MAC.box?.hidden||e.target!==MAC.el)return;
+  if(e.key==='ArrowDown'){e.preventDefault();MAC.i=(MAC.i+1)%MAC.items.length;macShow(MAC.el)}
+  else if(e.key==='ArrowUp'){e.preventDefault();MAC.i=(MAC.i-1+MAC.items.length)%MAC.items.length;macShow(MAC.el)}
+  else if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();macPick(MAC.i)}
+  else if(e.key==='Escape'){e.preventDefault();macHide()}},true);
+document.addEventListener('focusout',e=>{if(e.target===MAC.el)setTimeout(macHide,120)});
+addEventListener('scroll',()=>{if(MAC.items.length&&MAC.el)macShow(MAC.el)},true);
+
 /* ---- every table can be sorted by clicking a column header ---- */
 const TSORT=new Map();
 const tHeadRow=t=>t.tHead&&t.tHead.rows.length?t.tHead.rows[t.tHead.rows.length-1]:null;
@@ -621,7 +655,7 @@ function mentionIndex(){
   if(MENTIX&&MENTAT===D.series.length+':'+Object.keys(PL.players).length)return MENTIX;
   const M=new Map(),add=(k,sid)=>{k=String(k||'').trim().toLowerCase();if(k&&!M.has(k))M.set(k,sid)};
   const seen=new Map();for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])seen.set(p.sid,p.name);
-  for(const [sid,nm] of seen){add(pName(sid,nm),sid);const r=realOf(sid);if(r){add(r,sid);add(r.split(/\s+/)[0],sid);add(r.replace(/\s+/g,''),sid)}}
+  for(const [sid,nm] of seen){add(pName(sid,nm),sid);add(pName(sid,nm).replace(/\s+/g,''),sid);const r=realOf(sid);if(r){add(r,sid);add(r.split(/\s+/)[0],sid);add(r.replace(/\s+/g,''),sid)}}
   for(const [sid,nm] of seen)add(nm,sid);
   MENTIX=M;MENTAT=D.series.length+':'+Object.keys(PL.players).length;return M;
 }
@@ -2025,7 +2059,7 @@ function renderAdd(){
     <div><label class="l" for="a-time">Start time</label><input id="a-time" type="time" data-h="time" value="${esc(d.time||'')}"></div>
     <div><label class="l" for="a-type">Game size</label><select id="a-type" data-h="type"><option value="">From the demos${(()=>{const l=sLab({...d,type:''});return l?' ('+esc(l)+')':''})()}</option>${D.settings.types.map(t=>`<option${t===d.type?' selected':''}>${esc(t)}</option>`).join('')}${d.type&&!D.settings.types.includes(d.type)?`<option selected>${esc(d.type)}</option>`:''}</select></div>
     <div><span class="l">Format</span><div class="seg" role="radiogroup">${BOS.map(([v,t])=>`<label><input type="radio" name="bo" value="${v}" data-h="bo"${d.bo==v?' checked':''}>${t}</label>`).join('')}</div></div>
-    <div class="w2"><label class="l" for="a-notes">Information</label><textarea id="a-notes" data-h="notes" rows="3" placeholder="For example: Played on LAN at Henry’s place. Tias had a broken mouse in map 2.">${esc(d.notes)}</textarea></div>
+    <div class="w2"><label class="l" for="a-notes">Information</label><textarea id="a-notes" data-h="notes" data-mention rows="3" placeholder="For example: Played on LAN at Henry’s place. Tias had a broken mouse in map 2.">${esc(d.notes)}</textarea></div>
     <div class="w2"><label class="l" for="a-link">Xplay link for the whole series</label><input id="a-link" type="url" data-h="link" value="${esc(d.link)}" placeholder="https://xplay.com/…" autocomplete="off"></div>
     ${ED.more?`<div><label class="l" for="a-ev">Event type</label><select id="a-ev" data-h="event">${[['','From match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,t])=>`<option value="${v}"${(d.event||'')===v?' selected':''}>${t}</option>`).join('')}</select></div>`:`<div class="w2"><button type="button" class="lnk" data-act="emore">Event type</button></div>`}
   </div></div>
@@ -2668,6 +2702,8 @@ function renderFilters(){
         <div class="frow"><span class="fl">Opponents</span>${opp}</div></div>
     <div class="fcount"><span>${n} map${n===1?'':'s'} match these filters</span></div>`;
 }
+let LSN=null,LSNAT='';
+function lastSeenName(sid){const k=D.series.length;if(!LSN||LSNAT!==k){LSN=new Map();for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])LSN.set(p.sid,p.name);LSNAT=k}return LSN.get(sid)||sid}
 function oppList(){
   const q=(U.opq||'').trim().toLowerCase(),f=U.gf,T=teams().filter(t=>!q||t.toLowerCase().includes(q));
   return T.slice(0,30).map(t=>{const i=inL(f.opIn,t),x=inL(f.opEx,t);return `<div class="opr"><span>${esc(t)}</span><button type="button" class="${i?'on in':''}" data-act="opin" data-t="${esc(t)}" title="Only matches against ${esc(t)}">+</button><button type="button" class="${x?'on ex':''}" data-act="opex" data-t="${esc(t)}" title="Leave out matches against ${esc(t)}">−</button></div>`}).join('')||'<p class="fhint">No team matches.</p>';
