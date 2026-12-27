@@ -601,6 +601,38 @@ window.lsAT=(series,pl)=>{const s0=D.series,p0=PL.players;D.series=series;PL.pla
 /* name a lineup the same way (used while importing, before it is saved) */
 const autoNameFor=sids=>{const c=AUTOCTX||autoTeamsPrep();return sids.length?(sids.length===1?'Team ':'')+autoOrder(sids,c).map(c.nm).join(' & '):''};
 
+/* ---- real names and @mentions ---- */
+const realOf=sid=>String(PL.players[sid]?.real||'').trim();
+/* Mathias "Mafred24" Fredy */
+function fullName(sid,fb){const nick=pName(sid,fb),r=realOf(sid);if(!r)return nick;const w=r.split(/\s+/);if(w.length===1)return `${w[0]} "${nick}"`;return `${w[0]} "${nick}" ${w.slice(1).join(' ')}`}
+let MENTIX=null,MENTAT=0;
+function mentionIndex(){
+  if(MENTIX&&MENTAT===D.series.length+':'+Object.keys(PL.players).length)return MENTIX;
+  const M=new Map(),add=(k,sid)=>{k=String(k||'').trim().toLowerCase();if(k&&!M.has(k))M.set(k,sid)};
+  const seen=new Map();for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])seen.set(p.sid,p.name);
+  for(const [sid,nm] of seen){add(pName(sid,nm),sid);const r=realOf(sid);if(r){add(r,sid);add(r.split(/\s+/)[0],sid);add(r.replace(/\s+/g,''),sid)}}
+  for(const [sid,nm] of seen)add(nm,sid);
+  MENTIX=M;MENTAT=D.series.length+':'+Object.keys(PL.players).length;return M;
+}
+/* the little player card shown when hovering a mention */
+function playerCard(sid,fb){
+  const from=ymd(new Date(Date.now()-864e5*91)),pick=(L,all)=>L.map(s=>({...s,maps:s.maps.filter(m=>m.demo&&(all||szOK(m,s,{sizes:null}))&&m.demo.players.some(p=>p.sid===sid))})).filter(s=>s.maps.length);
+  /* team games first; 1v1s only if that is all they have played */
+  const recent=D.series.filter(s=>(s.date||'')>=from);let L=pick(recent),per='Past 3 months';
+  if(!L.length){L=pick(D.series);per='All time'}if(!L.length){L=pick(recent,1);per='Past 3 months'}if(!L.length){L=pick(D.series,1);per='All time'}
+  const x=pAgg(L,'all').find(z=>z.sid===sid),o=x?.o,r=o?rating(o):null;
+  const last=L.length?[...L].sort(byDate).pop():null,team=last?(last.maps.some(m=>m.demo.players.some(p=>p.sid===sid&&p.g==='a'))?last.A:last.B):'';
+  const row=(k,v)=>`<tr><td>${k}</td><td>${v}</td></tr>`;
+  return `<div class="pcd"><div class="pcd-h"><b>${esc(fullName(sid,fb))}</b><span>${per}</span></div><div class="pcd-b">${av(sid,110,fb)}<table>${realOf(sid)?row('Name',esc(realOf(sid))):''}${team?row('Team',esc(team)):''}${row('Rating',r!=null?`<b class="${r>=1.1?'W':r<=0.9?'L':''}">${r.toFixed(2)}</b>`:'–')}${row('Maps played',x?x.maps:0)}${row('KPR',o&&o.r?(o.k/o.r).toFixed(2):'–')}${row('DPR',o&&o.r?(o.d/o.r).toFixed(2):'–')}${row('ADR',o&&o.r?(o.dmg/o.r).toFixed(1):'–')}</table></div></div>`;
+}
+/* text someone typed: links become links, @Name becomes a player link with a hover card */
+function richText(t){
+  const IX=mentionIndex();
+  return esc(t).replace(/https?:\/\/[^\s<]+/g,u=>{const v=safeUrl(u.replace(/&amp;/g,'&'));return v?`<a href="${esc(v)}" target="_blank" rel="noopener">${u}</a>`:u})
+    .replace(/(^|[\s(>])@([\p{L}\p{N}_.\-]{2,32})/gu,(all,pre,name)=>{let nm=name.replace(/[.\-]+$/,''),tail=name.slice(nm.length);const sid=IX.get(nm.toLowerCase());if(!sid)return all;
+      return `${pre}<a class="pmen" href="#player/${esc(sid)}" data-tip="${esc(fullName(sid,nm))}" data-tiph="${esc(playerCard(sid,nm))}">${esc(fullName(sid,nm))}</a>${tail}`});
+}
+
 /* team pictures live in settings.timg, keyed by lower-case team name */
 const timg=t=>(D.settings.timg||{})[String(t||'').trim().toLowerCase()]||'';
 const tLogo=(t,cls,txt)=>{const i=timg(t),x=txt??((String(t||'').trim()[0]||'?').toUpperCase());return i?`<span class="${cls} hasimg" style="--h:${hue(t)}"><img src="${esc(i)}" alt=""></span>`:`<span class="${cls}" style="--h:${hue(t)}">${esc(x)}</span>`};
@@ -620,7 +652,7 @@ function normD(o){
 function normP(o){
   const d=blankP();if(!o||typeof o!=='object'||typeof o.players!=='object')return d;
   for(const sid in o.players){if(!/^\d{5,20}$/.test(sid))continue;const p=o.players[sid]||{};
-    d.players[sid]={name:String(p.name||''),dn:String(p.dn||''),img:/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(p.img||'')?p.img:'',note:String(p.note||''),seen:String(p.seen||'')}}
+    d.players[sid]={name:String(p.name||''),dn:String(p.dn||''),img:/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(p.img||'')?p.img:'',note:String(p.note||''),seen:String(p.seen||''),real:String(p.real||'').slice(0,60)}}
   d.updated=+o.updated||0;return d;
 }
 const LSD='h2h-tracker-v3',LSP='h2h-players-v1',UI='h2h-tracker-ui3';
@@ -1134,7 +1166,7 @@ function renderMatch(id){
     <div class="bact edit-only"><button type="button" class="sm" data-act="edit" data-id="${esc(s.id)}">Edit maps and details</button><button type="button" class="sm" data-act="del" data-id="${esc(s.id)}">Delete</button></div>
   </div>`;
   /* info box: your own text plus the Xplay link, only when there is something to show */
-  const lk=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>{const v=safeUrl(u.replace(/&amp;/g,'&'));return v?`<a href="${esc(v)}" target="_blank" rel="noopener">${u}</a>`:u});
+  const lk=richText;
   const lines=String(s.notes||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
   const xl=[...(l?[['Series',l]]:[]),...s.maps.map((m,k)=>m.link?[`Map ${k+1}: ${m.map}`,m.link]:null).filter(Boolean)];
   const info=lines.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map||'Forfeit')}</b><span class="mms">${m.ff?`<b class="${wc(p,q)}">${p>q?'W':'FF'}</b><i>–</i><b class="${wc(q,p)}">${q>p?'W':'FF'}</b>`:`<b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b>`}</span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${lines.map(x=>`<p>${lk(x)}</p>`).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
@@ -1416,7 +1448,7 @@ function renderPlayer(sid){
   /* header */
   const side=k=>{const o2=G.reduce((t,g)=>{const z=roundMode()?roundStats(g.m,g.x,k):g.x[k];return z?sumO(t,z):t},zero());return rating(o2,eco)};
   const R=rating(o,eco),sw=swingPct(o);
-  const head=`<div class="ph2"><div class="pphoto">${favBtn('players',sid).replace('class="fav','class="fav pfav')}<div class="pimgw" data-act="pimg" data-id="${esc(sid)}" data-drop-img="${esc(sid)}" title="Click or drop an image to change the picture">${av(sid,150,nm)}<button type="button" class="pup" data-act="pimg" data-id="${esc(sid)}"><svg viewBox="0 0 20 20"><path d="M7 4l1.5-2h3L13 4h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2zm3 3.2a3.8 3.8 0 100 7.6 3.8 3.8 0 000-7.6z" fill="currentColor"/></svg>${p?.img?'Change picture':'Upload picture'}</button>${p?.img?`<button type="button" class="pdel" data-act="pimgx" data-id="${esc(sid)}" title="Remove picture" aria-label="Remove picture">×</button>`:''}</div><div class="pnm"><b class="fitn" title="${esc(nm)}">${esc(nm)}</b></div>${CLOUD&&claimedBy(sid)?`<span class="clb" title="This player has claimed this profile">${uav(claimedBy(sid),18)}<span><small>Account</small>@${esc(claimedBy(sid).username)}</span></span>`:''}<small></small></div>
+  const head=`<div class="ph2"><div class="pphoto">${favBtn('players',sid).replace('class="fav','class="fav pfav')}<div class="pimgw" data-act="pimg" data-id="${esc(sid)}" data-drop-img="${esc(sid)}" title="Click or drop an image to change the picture">${av(sid,150,nm)}<button type="button" class="pup" data-act="pimg" data-id="${esc(sid)}"><svg viewBox="0 0 20 20"><path d="M7 4l1.5-2h3L13 4h3a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2zm3 3.2a3.8 3.8 0 100 7.6 3.8 3.8 0 000-7.6z" fill="currentColor"/></svg>${p?.img?'Change picture':'Upload picture'}</button>${p?.img?`<button type="button" class="pdel" data-act="pimgx" data-id="${esc(sid)}" title="Remove picture" aria-label="Remove picture">×</button>`:''}</div><div class="pnm"><b class="fitn" title="${esc(nm)}">${esc(nm)}</b>${realOf(sid)?`<span class="preal">${esc(realOf(sid))}</span>`:''}</div>${CLOUD&&claimedBy(sid)?`<span class="clb" title="This player has claimed this profile">${uav(claimedBy(sid),18)}<span><small>Account</small>@${esc(claimedBy(sid).username)}</span></span>`:''}<small></small></div>
     <div class="pstats"><div class="ptop"><span class="mu">${G.length} map${G.length===1?'':'s'}</span></div>${gauge(R,side('T'),side('CT'))}
     <div class="mts">${meter('Round swing',sw,v=>(v>0?'+':'')+v.toFixed(2)+'%',-5,5,1,-1)}${meter('DPR',o.r?(eco&&ecoOK(o)?o.ed:o.d)/o.r:null,v=>v.toFixed(2),0.4,0.9,0.62,0.72,1)}${meter('KAST',o.r?o.kast/o.r*100:null,v=>v.toFixed(1)+'%',50,90,75,65)}
       ${meter('Multi-kill',o.r?(o.nmk??0)/o.r/1.277:null,v=>v.toFixed(2),0.5,1.5,1.1,0.9)}${meter('ADR',o.r&&!o.nodmg?o.dmg/o.r:null,v=>v.toFixed(1),40,110,85,65)}${meter('KPR',o.r?(eco&&ecoOK(o)?o.ek:o.k)/o.r:null,v=>v.toFixed(2),0.4,1.0,0.75,0.6)}</div></div></div>`;
@@ -1436,7 +1468,7 @@ function renderPlayer(sid){
     /* teammates */
     const mates=new Map();for(const g of G)for(const x of g.m.demo.players)if(x.g===g.x.g&&x.sid!==sid){const z=mates.get(x.sid)||{sid:x.sid,name:x.name,o:zero()};sumO(z.o,x.all);mates.set(x.sid,z)}
     const mateBox=mates.size?`<div class="box"><h2>Teammates</h2><div class="mates">${[...mates.values()].sort((a,b)=>(rating(b.o)??0)-(rating(a.o)??0)).map(z=>`<a class="mate" href="#player/${esc(z.sid)}">${av(z.sid,64,z.name)}<span>${esc(pName(z.sid,z.name))}</span><small class="rt ${(rating(z.o)??0)>=1.1?'hi':(rating(z.o)??1)<=0.9?'lo':''}">${(rating(z.o)??0).toFixed(2)}</small></a>`).join('')}</div></div>`:'';
-    const ed=`<div class="box edit-only"><div class="ed" style="padding:10px"><input id="pn" value="${esc(p?.name||'')}" placeholder="Custom name (blank uses the in-game name)"><button type="button" data-act="pname" data-id="${esc(sid)}">Save name</button><button type="button" data-act="pimg" data-id="${esc(sid)}">${p?.img?'Change picture':'Add picture'}</button>${p?.img?`<button type="button" data-act="pimgx" data-id="${esc(sid)}">Remove picture</button>`:''}<span class="mu" style="font-size:12px;flex-basis:100%">SteamID ${esc(sid)} &nbsp; <a href="https://steamcommunity.com/profiles/${esc(sid)}" target="_blank" rel="noopener">Steam profile</a></span></div></div>`;
+    const ed=`<div class="box edit-only"><div class="ed" style="padding:10px"><input id="pn" value="${esc(p?.name||'')}" placeholder="Custom name (blank uses the in-game name)" aria-label="Name"><input id="prn" value="${esc(p?.real||'')}" placeholder="Real name" aria-label="Real name" maxlength="60"><button type="button" data-act="pname" data-id="${esc(sid)}">Save</button><button type="button" data-act="pimg" data-id="${esc(sid)}">${p?.img?'Change picture':'Add picture'}</button>${p?.img?`<button type="button" data-act="pimgx" data-id="${esc(sid)}">Remove picture</button>`:''}<span class="mu" style="font-size:12px;flex-basis:100%">SteamID ${esc(sid)} &nbsp; <a href="https://steamcommunity.com/profiles/${esc(sid)}" target="_blank" rel="noopener">Steam profile</a></span></div></div>`;
     body=`<div class="cats">${cats}</div>${simBox}${mateBox}<div class="box"><h2>Form</h2><div class="frw">${formChart(G)}</div></div>${ed}`;
   }else if(f.tab==='matches'){
     let last='',sn=0;const won=G.filter(mapWon).length,r1=G.filter(g=>(rating(g.o,eco)??0)>=1).length;let best=0,cur=0;for(const g of G.slice().reverse()){if((rating(g.o,eco)??0)>=1){cur++;best=Math.max(best,cur)}else cur=0}
@@ -2171,7 +2203,7 @@ document.addEventListener('click',e=>{
   if(a==='h2hpair'){U.sel=[b.dataset.a,b.dataset.b];U.h={type:'',bo:'',map:''};saveUI()}
   if(a==='team'){const t=b.dataset.team,c={};for(const s of D.series){const o=same(s.A,t)?s.B:same(s.B,t)?s.A:null;if(o)c[o]=(c[o]||0)+1}U.sel=[t,Object.entries(c).sort((x,y)=>y[1]-x[1])[0]?.[0]];U.h={type:'',bo:'',map:''};saveUI()}
   if(a==='cancel'){editing=null;draft=null;history.length>1?history.back():go('results')}
-  if(a==='pname'){const sid=b.dataset.id,v=$('#pn').value.trim();(PL.players[sid]||(PL.players[sid]={name:'',dn:'',img:'',note:'',seen:''})).name=v;commitP();render();toast(v?'Name saved':'Using the in-game name')}
+  if(a==='pname'){const sid=b.dataset.id,v=$('#pn').value.trim(),rn=($('#prn')?.value||'').trim().slice(0,60);const o=PL.players[sid]||(PL.players[sid]={name:'',dn:'',img:'',note:'',seen:''});o.name=v;o.real=rn;MENTIX=null;commitP();render();toast('Saved')}
   if(a==='pimg')pickImage(b.dataset.id);
   if(a==='pimgx'){const p=PL.players[b.dataset.id];if(p){const old=p.img;p.img='';commitP();render();toast('Picture removed',()=>{p.img=old;commitP();render()})}}
   if(a==='choose')SS(b.dataset.s).choose();
