@@ -622,15 +622,16 @@ function playerCard(sid,fb){
   if(!L.length){L=pick(D.series);per='All time'}if(!L.length){L=pick(recent,1);per='Past 3 months'}if(!L.length){L=pick(D.series,1);per='All time'}
   const x=pAgg(L,'all').find(z=>z.sid===sid),o=x?.o,r=o?rating(o):null;
   const last=L.length?[...L].sort(byDate).pop():null,team=last?(last.maps.some(m=>m.demo.players.some(p=>p.sid===sid&&p.g==='a'))?last.A:last.B):'';
-  const row=(k,v)=>`<tr><td>${k}</td><td>${v}</td></tr>`;
-  return `<div class="pcd"><div class="pcd-h"><b>${esc(fullName(sid,fb))}</b><span>${per}</span></div><div class="pcd-b">${av(sid,110,fb)}<table>${realOf(sid)?row('Name',esc(realOf(sid))):''}${team?row('Team',esc(team)):''}${row('Rating',r!=null?`<b class="${r>=1.1?'W':r<=0.9?'L':''}">${r.toFixed(2)}</b>`:'–')}${row('Maps played',x?x.maps:0)}${row('KPR',o&&o.r?(o.k/o.r).toFixed(2):'–')}${row('DPR',o&&o.r?(o.d/o.r).toFixed(2):'–')}${row('ADR',o&&o.r?(o.dmg/o.r).toFixed(1):'–')}</table></div></div>`;
+  const bd=PL.players[sid]?.born,age=bd?(()=>{const b=new Date(bd+'T12:00'),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a>0&&a<100?a:null})():null;
+  const row=(k,v)=>`<div class="pcd-r"><span>${k}</span><b>${v}</b></div>`;
+  return `<div class="pcd"><div class="pcd-h"><b>${esc(fullName(sid,fb))}</b><span>${per}</span></div><div class="pcd-b"><div class="pcd-p">${av(sid,128,fb)}</div><div class="pcd-s">${row('Age:',age??'–')}${team?row('Team:',esc(team)):''}${row('Rating:',r!=null?r.toFixed(2):'–')}${row('Maps played:',x?x.maps:0)}${row('KPR:',o&&o.r?(o.k/o.r).toFixed(2):'–')}${row('DPR:',o&&o.r?(o.d/o.r).toFixed(2):'–')}</div></div></div>`;
 }
 /* text someone typed: links become links, @Name becomes a player link with a hover card */
 function richText(t){
   const IX=mentionIndex();
   return esc(t).replace(/https?:\/\/[^\s<]+/g,u=>{const v=safeUrl(u.replace(/&amp;/g,'&'));return v?`<a href="${esc(v)}" target="_blank" rel="noopener">${u}</a>`:u})
     .replace(/(^|[\s(>])@([\p{L}\p{N}_.\-]{2,32})/gu,(all,pre,name)=>{let nm=name.replace(/[.\-]+$/,''),tail=name.slice(nm.length);const sid=IX.get(nm.toLowerCase());if(!sid)return all;
-      return `${pre}<a class="pmen" href="#player/${esc(sid)}" data-tip="${esc(fullName(sid,nm))}" data-tiph="${esc(playerCard(sid,nm))}">${esc(fullName(sid,nm))}</a>${tail}`});
+      return `${pre}<a class="pmen" href="#player/${esc(sid)}" data-tipa data-tip="${esc(fullName(sid,nm))}" data-tiph="${esc(playerCard(sid,nm))}">${esc(fullName(sid,nm))}</a>${tail}`});
 }
 
 /* team pictures live in settings.timg, keyed by lower-case team name */
@@ -652,7 +653,7 @@ function normD(o){
 function normP(o){
   const d=blankP();if(!o||typeof o!=='object'||typeof o.players!=='object')return d;
   for(const sid in o.players){if(!/^\d{5,20}$/.test(sid))continue;const p=o.players[sid]||{};
-    d.players[sid]={name:String(p.name||''),dn:String(p.dn||''),img:/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(p.img||'')?p.img:'',note:String(p.note||''),seen:String(p.seen||''),real:String(p.real||'').slice(0,60)}}
+    d.players[sid]={name:String(p.name||''),dn:String(p.dn||''),img:/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(p.img||'')?p.img:'',note:String(p.note||''),seen:String(p.seen||''),real:String(p.real||'').slice(0,60),born:/^\d{4}-\d\d-\d\d$/.test(p.born||'')?p.born:''}}
   d.updated=+o.updated||0;return d;
 }
 const LSD='h2h-tracker-v3',LSP='h2h-players-v1',UI='h2h-tracker-ui3';
@@ -1287,13 +1288,14 @@ function dnHover(svg,i){
 }
 const TIP=document.createElement('div');TIP.id='tip';TIP.hidden=true;document.body.appendChild(TIP);
 let TIPON=null;
+const tipAnchor=t=>{const r=t.getBoundingClientRect(),W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=r.left+r.width/2-W2/2,y=r.bottom+8;if(x<6)x=6;if(x+W2>innerWidth-6)x=innerWidth-W2-6;if(y+H2>innerHeight-6)y=r.top-H2-8;TIP.style.left=x+'px';TIP.style.top=Math.max(6,y)+'px'};
 const tipFill=t=>{const h=t.dataset.tiph;TIP.classList.toggle('rich',!!h);if(h){TIP.innerHTML=h;return}const [a,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(a)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`};
 document.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const t=e.target.closest?.('[data-tip]');
   if(TIPON&&TIPON!==t){TIPON.closest('svg')?.querySelectorAll('.fpt.on').forEach(z=>z.classList.remove('on'))}
   if(!t||DRAG){TIP.hidden=true;TIPON=null;return}
   if(TIPON!==t){tipFill(t);TIP.classList.toggle('tc',t.hasAttribute('data-tipc'));TIPON=t;
     if(t.dataset.fi!=null)t.closest('svg').querySelectorAll('.fpt')[+t.dataset.fi]?.classList.add('on')}
-  TIP.hidden=false;const W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=e.clientX-W2/2,y=e.clientY+18;
+  TIP.hidden=false;if(t.hasAttribute('data-tipa')){tipAnchor(t);return}const W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=e.clientX-W2/2,y=e.clientY+18;
   if(x<6)x=6;if(x+W2>innerWidth-6)x=innerWidth-W2-6;if(y+H2>innerHeight-6)y=e.clientY-H2-14;
   TIP.style.left=x+'px';TIP.style.top=y+'px'});
 document.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')TIP.hidden=true},true);
@@ -1303,7 +1305,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&'opq' in t.
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const t=e.target.closest?.('[data-tip]');
   if(!t){TIP.hidden=true;TIPON=null;return}
   tipFill(t);TIP.classList.toggle('tc',t.hasAttribute('data-tipc'));TIPON=t;TIP.hidden=false;
-  const W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=e.clientX-W2/2,y=e.clientY-H2-18;if(x<6)x=6;if(x+W2>innerWidth-6)x=innerWidth-W2-6;if(y<6)y=e.clientY+22;TIP.style.left=x+'px';TIP.style.top=y+'px'},true);
+  if(t.hasAttribute('data-tipa')){tipAnchor(t);return}const W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=e.clientX-W2/2,y=e.clientY-H2-18;if(x<6)x=6;if(x+W2>innerWidth-6)x=innerWidth-W2-6;if(y<6)y=e.clientY+22;TIP.style.left=x+'px';TIP.style.top=y+'px'},true);
 let DRAG=null;
 document.addEventListener('pointerover',e=>{if(DRAG)return;const c=e.target.closest?.('.dsv circle[data-i]');if(c)return dnHover(c.closest('svg'),c.dataset.i);const l=e.target.closest?.('.dlg>div');if(l)return dnHover(l.closest('.dn').querySelector('.dsv'),l.dataset.i)});
 document.addEventListener('pointerout',e=>{if(DRAG)return;const a=e.target.closest?.('.dsv circle[data-i],.dlg>div');if(a&&!a.contains(e.relatedTarget))dnHover(a.closest('.dn').querySelector('.dsv'),null)});
@@ -1468,7 +1470,7 @@ function renderPlayer(sid){
     /* teammates */
     const mates=new Map();for(const g of G)for(const x of g.m.demo.players)if(x.g===g.x.g&&x.sid!==sid){const z=mates.get(x.sid)||{sid:x.sid,name:x.name,o:zero()};sumO(z.o,x.all);mates.set(x.sid,z)}
     const mateBox=mates.size?`<div class="box"><h2>Teammates</h2><div class="mates">${[...mates.values()].sort((a,b)=>(rating(b.o)??0)-(rating(a.o)??0)).map(z=>`<a class="mate" href="#player/${esc(z.sid)}">${av(z.sid,64,z.name)}<span>${esc(pName(z.sid,z.name))}</span><small class="rt ${(rating(z.o)??0)>=1.1?'hi':(rating(z.o)??1)<=0.9?'lo':''}">${(rating(z.o)??0).toFixed(2)}</small></a>`).join('')}</div></div>`:'';
-    const ed=`<div class="box edit-only"><div class="ed" style="padding:10px"><input id="pn" value="${esc(p?.name||'')}" placeholder="Custom name (blank uses the in-game name)" aria-label="Name"><input id="prn" value="${esc(p?.real||'')}" placeholder="Real name" aria-label="Real name" maxlength="60"><button type="button" data-act="pname" data-id="${esc(sid)}">Save</button><button type="button" data-act="pimg" data-id="${esc(sid)}">${p?.img?'Change picture':'Add picture'}</button>${p?.img?`<button type="button" data-act="pimgx" data-id="${esc(sid)}">Remove picture</button>`:''}<span class="mu" style="font-size:12px;flex-basis:100%">SteamID ${esc(sid)} &nbsp; <a href="https://steamcommunity.com/profiles/${esc(sid)}" target="_blank" rel="noopener">Steam profile</a></span></div></div>`;
+    const ed=`<div class="box edit-only"><div class="ed" style="padding:10px"><input id="pn" value="${esc(p?.name||'')}" placeholder="Custom name (blank uses the in-game name)" aria-label="Name"><input id="prn" value="${esc(p?.real||'')}" placeholder="Real name" aria-label="Real name" maxlength="60"><input id="pbd" type="date" value="${esc(p?.born||'')}" aria-label="Birthday" title="Birthday"><button type="button" data-act="pname" data-id="${esc(sid)}">Save</button><button type="button" data-act="pimg" data-id="${esc(sid)}">${p?.img?'Change picture':'Add picture'}</button>${p?.img?`<button type="button" data-act="pimgx" data-id="${esc(sid)}">Remove picture</button>`:''}<span class="mu" style="font-size:12px;flex-basis:100%">SteamID ${esc(sid)} &nbsp; <a href="https://steamcommunity.com/profiles/${esc(sid)}" target="_blank" rel="noopener">Steam profile</a></span></div></div>`;
     body=`<div class="cats">${cats}</div>${simBox}${mateBox}<div class="box"><h2>Form</h2><div class="frw">${formChart(G)}</div></div>${ed}`;
   }else if(f.tab==='matches'){
     let last='',sn=0;const won=G.filter(mapWon).length,r1=G.filter(g=>(rating(g.o,eco)??0)>=1).length;let best=0,cur=0;for(const g of G.slice().reverse()){if((rating(g.o,eco)??0)>=1){cur++;best=Math.max(best,cur)}else cur=0}
@@ -2203,7 +2205,7 @@ document.addEventListener('click',e=>{
   if(a==='h2hpair'){U.sel=[b.dataset.a,b.dataset.b];U.h={type:'',bo:'',map:''};saveUI()}
   if(a==='team'){const t=b.dataset.team,c={};for(const s of D.series){const o=same(s.A,t)?s.B:same(s.B,t)?s.A:null;if(o)c[o]=(c[o]||0)+1}U.sel=[t,Object.entries(c).sort((x,y)=>y[1]-x[1])[0]?.[0]];U.h={type:'',bo:'',map:''};saveUI()}
   if(a==='cancel'){editing=null;draft=null;history.length>1?history.back():go('results')}
-  if(a==='pname'){const sid=b.dataset.id,v=$('#pn').value.trim(),rn=($('#prn')?.value||'').trim().slice(0,60);const o=PL.players[sid]||(PL.players[sid]={name:'',dn:'',img:'',note:'',seen:''});o.name=v;o.real=rn;MENTIX=null;commitP();render();toast('Saved')}
+  if(a==='pname'){const sid=b.dataset.id,v=$('#pn').value.trim(),rn=($('#prn')?.value||'').trim().slice(0,60);const o=PL.players[sid]||(PL.players[sid]={name:'',dn:'',img:'',note:'',seen:''});o.name=v;o.real=rn;o.born=/^\d{4}-\d\d-\d\d$/.test($('#pbd')?.value||'')?$('#pbd').value:'';MENTIX=null;commitP();render();toast('Saved')}
   if(a==='pimg')pickImage(b.dataset.id);
   if(a==='pimgx'){const p=PL.players[b.dataset.id];if(p){const old=p.img;p.img='';commitP();render();toast('Picture removed',()=>{p.img=old;commitP();render()})}}
   if(a==='choose')SS(b.dataset.s).choose();
