@@ -615,7 +615,7 @@ const realOf=sid=>String(PL.players[sid]?.real||'').trim();
 /* Mathias "Mafred24" Fredy */
 function fullName(sid,fb){const nick=pName(sid,fb),r=realOf(sid);if(!r)return nick;const w=r.split(/\s+/);if(w[0].toLowerCase()===nick.toLowerCase())return r;if(w.length===1)return `${w[0]} "${nick}"`;return `${w[0]} "${nick}" ${w.slice(1).join(' ')}`}
 /* same, as HTML: only the in-game name is bold */
-function fullNameH(sid,fb){const nick=pName(sid,fb),r=realOf(sid),B=`<b class="ign">${esc(nick)}</b>`;if(!r)return B;const w=r.split(/\s+/);if(w[0].toLowerCase()===nick.toLowerCase())return `${B}${w.length>1?' '+esc(w.slice(1).join(' ')):''}`;return `${esc(w[0])} "${B}"${w.length>1?' '+esc(w.slice(1).join(' ')):''}`}
+function fullNameH(sid,fb){const nick=pName(sid,fb),r=realOf(sid),B=`<b class="ign">${esc(nick)}</b>`;if(!r)return B;const w=r.split(/\s+/);if(w[0].toLowerCase()===nick.toLowerCase())return `${B}${w.length>1?' '+esc(w.slice(1).join(' ')):''}`;return `${esc(w[0])} <b class="ign">"${esc(nick)}"</b>${w.length>1?' '+esc(w.slice(1).join(' ')):''}`}
 let MENTIX=null,MENTAT=0;
 function mentionIndex(){
   if(MENTIX&&MENTAT===D.series.length+':'+Object.keys(PL.players).length)return MENTIX;
