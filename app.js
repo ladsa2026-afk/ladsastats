@@ -149,7 +149,7 @@ function renderMe(){
 function renderAdmin(){
   const el=$('#v-admin');
   if(!isAdmin()){el.innerHTML='<div class="box"><p class="empty">Admins only.</p></div>';return}
-  const [,au]=view();const APG={'':'Accounts',access:'Access',activity:'Activity',site:'Site settings'};if(au&&!(au in APG))return renderAdminUser(au);const pg=au||'';
+  const [,au]=view();const APG={'':'Accounts',players:'Players',access:'Access',activity:'Activity',site:'Site settings'};if(au&&!(au in APG))return renderAdminUser(au);const pg=au||'';
   const P=[...PROF.values()].sort((a,b)=>(b.role==='admin')-(a.role==='admin')||a.username.localeCompare(b.username));
   const players=[];const seen=new Set();for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])if(!seen.has(p.sid)){seen.add(p.sid);players.push([p.sid,pName(p.sid,p.name)])}
   players.sort((a,b)=>a[1].localeCompare(b[1]));
@@ -166,7 +166,7 @@ function renderAdmin(){
     </div></div>`;
   if(pg==='activity'&&!ACT.data&&!ACT.busy&&!ACT.err)setTimeout(loadActivity,0);
   const tabs=`<div class="atabs">${Object.entries(APG).map(([k,l])=>`<a href="#admin${k?'/'+k:''}"${k===pg?' aria-current="page"':''}>${l}</a>`).join('')}</div>`;
-  el.innerHTML=`<h2 class="pgh">Admin</h2>${tabs}${pg==='access'?accessBox(P):pg==='activity'?activityBox():pg==='site'?typesBox()+data:claimsBox+users}`;
+  el.innerHTML=`<h2 class="pgh">Admin</h2>${tabs}${pg==='players'?playersAdminBox():pg==='access'?accessBox(P):pg==='activity'?activityBox():pg==='site'?typesBox()+data:claimsBox+users}`;
 }
 async function adminCall(action,body){
   const {data:{session}}=await SB.auth.getSession();
@@ -213,6 +213,9 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('change',async e=>{
   const t=e.target;if(!t.dataset||!t.dataset.adm)return;
+  if(['pln','plr','plb'].includes(t.dataset.adm)){const sid=t.dataset.sid,o=PL.players[sid]||(PL.players[sid]={name:'',dn:'',img:'',note:'',seen:''}),v=t.value.trim();
+    if(t.dataset.adm==='pln')o.name=v;if(t.dataset.adm==='plr')o.real=v.slice(0,60);if(t.dataset.adm==='plb')o.born=/^\d{4}-\d\d-\d\d$/.test(v)?v:'';
+    MENTIX=null;commitP();toast('Saved');const a=t.closest('tr')?.querySelector('a.pl span');if(a)a.textContent=fullName(sid,t.closest('tr').children[1].textContent);return}
   if(t.dataset.adm==='acc'){const ok=await setAccess(t.dataset.id,t.dataset.f,t.checked);if(!ok)t.checked=!t.checked;return}
   if(t.dataset.adm==='acct'){
     const sid=t.dataset.sid,uid=t.value;
@@ -251,6 +254,12 @@ async function setAccess(uid,k,on){
   if(error){toast('Couldn’t save');return false}
   const f=FEATURES.find(x=>x.k===k);ALLACC[on?'add':'delete'](uid+'|'+k);toast(`${f?f.name:k}: access ${on?'given':'removed'}`);
   for(const e of document.querySelectorAll('.acc th[data-f="'+k+'"] .mu'))e.textContent=[...ALLACC].filter(x=>x.endsWith('|'+k)).length;return true;
+}
+/* admin: every player's name, real name and birthday in one list */
+function playersAdminBox(){
+  const seen=new Map();for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[]){const z=seen.get(p.sid)||{sid:p.sid,name:p.name,maps:0,last:''};z.maps++;z.name=p.name;if((s.date||'')>z.last)z.last=s.date||'';seen.set(p.sid,z)}
+  const L=[...seen.values()].sort((a,b)=>pName(a.sid,a.name).localeCompare(pName(b.sid,b.name),'en',{sensitivity:'base'}));
+  return `<div class="box"><h2>Players <small>${L.length}</small><span class="apq"><input type="search" id="apq" placeholder="Search players" autocomplete="off"></span></h2><div class="scroll"><table class="apl"><thead><tr><th>Player</th><th>In-game name</th><th>Name</th><th>Real name</th><th>Birthday</th><th class="n">Maps</th></tr></thead><tbody>${L.map(z=>{const o=PL.players[z.sid]||{};return `<tr data-q="${esc((pName(z.sid,z.name)+' '+z.name+' '+(o.real||'')).toLowerCase())}"><td><a class="pl" href="#player/${esc(z.sid)}">${av(z.sid,24,z.name)}<span>${esc(fullName(z.sid,z.name))}</span></a></td><td class="mu">${esc(z.name)}</td><td><input data-adm="pln" data-sid="${esc(z.sid)}" value="${esc(o.name||'')}" placeholder="${esc(z.name)}" aria-label="Name"></td><td><input data-adm="plr" data-sid="${esc(z.sid)}" value="${esc(o.real||'')}" maxlength="60" aria-label="Real name"></td><td><input type="date" data-adm="plb" data-sid="${esc(z.sid)}" value="${esc(o.born||'')}" aria-label="Birthday"></td><td class="n" data-v="${z.maps}">${z.maps}</td></tr>`}).join('')||'<tr><td colspan="6" class="empty">No players yet.</td></tr>'}</tbody></table></div></div>`;
 }
 function accessBox(P){
   const users=P.filter(u=>u.role!=='admin').sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
@@ -604,7 +613,7 @@ const autoNameFor=sids=>{const c=AUTOCTX||autoTeamsPrep();return sids.length?(si
 /* ---- real names and @mentions ---- */
 const realOf=sid=>String(PL.players[sid]?.real||'').trim();
 /* Mathias "Mafred24" Fredy */
-function fullName(sid,fb){const nick=pName(sid,fb),r=realOf(sid);if(!r)return nick;const w=r.split(/\s+/);if(w.length===1)return `${w[0]} "${nick}"`;return `${w[0]} "${nick}" ${w.slice(1).join(' ')}`}
+function fullName(sid,fb){const nick=pName(sid,fb),r=realOf(sid);if(!r)return nick;const w=r.split(/\s+/);if(w[0].toLowerCase()===nick.toLowerCase())return r;if(w.length===1)return `${w[0]} "${nick}"`;return `${w[0]} "${nick}" ${w.slice(1).join(' ')}`}
 let MENTIX=null,MENTAT=0;
 function mentionIndex(){
   if(MENTIX&&MENTAT===D.series.length+':'+Object.keys(PL.players).length)return MENTIX;
@@ -1300,7 +1309,7 @@ document.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='m
   TIP.style.left=x+'px';TIP.style.top=y+'px'});
 document.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')TIP.hidden=true},true);
 addEventListener('scroll',()=>{TIP.hidden=true;TIPON=null},true);
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&'opq' in t.dataset){U.opq=t.value;const l=document.getElementById('opl');if(l)l.innerHTML=oppList()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='apq'){const q=t.value.trim().toLowerCase();document.querySelectorAll('.apl tbody tr[data-q]').forEach(r=>r.hidden=!!q&&!r.dataset.q.includes(q));return}if(t.dataset&&'opq' in t.dataset){U.opq=t.value;const l=document.getElementById('opl');if(l)l.innerHTML=oppList()}});
 /* touch screens have no hover: tap something with a tip to show it, tap elsewhere to hide */
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const t=e.target.closest?.('[data-tip]');
   if(!t){TIP.hidden=true;TIPON=null;return}
@@ -2712,7 +2721,7 @@ function route(){
   if(CLOUD&&v==='settings'){location.replace(isAdmin()?'#admin':'#results');return}
   if(v==='teammaker'&&!canTM()&&!CLOUDWAIT){location.replace('#results');return}
   for(const x of VIEWS)if(x!=='files')$('#v-'+x).hidden=x!==(v==='files'?'import':v);
-  const navv=v==='match'?'results':v==='player'?'players':v==='team'?'teams':v==='admin'?(['access','activity','site'].includes(view()[1])?'admin/'+view()[1]:'admin'):v;
+  const navv=v==='match'?'results':v==='player'?'players':v==='team'?'teams':v==='admin'?(['players','access','activity','site'].includes(view()[1])?'admin/'+view()[1]:'admin'):v;
   for(const a of $$('#nav a, .lnav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+navv);
   for(const d of $$('#nav .dd'))d.classList.toggle('cur',!!d.querySelector('a[aria-current]'));
   for(const d of $$('#nav .dd.open'))d.classList.remove('open');

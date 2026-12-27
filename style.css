@@ -1613,5 +1613,10 @@ a.pmen:hover{color:#fff;border-bottom-color:var(--ac)}
 #tip .pcd-r:last-child{border-bottom:0}
 #tip .pcd-r span{color:#a1aab5}
 #tip .pcd-r b{color:#e8ecef;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* admin: players list */
+.apq{margin-left:auto}.apq input{width:200px;min-height:28px;font-size:12.5px}
+h2:has(.apq){display:flex;align-items:center;gap:8px}
+.apl input{width:100%;min-width:110px;min-height:28px;font-size:12.5px;padding:3px 7px}
+.apl td{vertical-align:middle}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
