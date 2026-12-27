@@ -614,6 +614,8 @@ const autoNameFor=sids=>{const c=AUTOCTX||autoTeamsPrep();return sids.length?(si
 const realOf=sid=>String(PL.players[sid]?.real||'').trim();
 /* Mathias "Mafred24" Fredy */
 function fullName(sid,fb){const nick=pName(sid,fb),r=realOf(sid);if(!r)return nick;const w=r.split(/\s+/);if(w[0].toLowerCase()===nick.toLowerCase())return r;if(w.length===1)return `${w[0]} "${nick}"`;return `${w[0]} "${nick}" ${w.slice(1).join(' ')}`}
+/* same, as HTML: only the in-game name is bold */
+function fullNameH(sid,fb){const nick=pName(sid,fb),r=realOf(sid),B=`<b class="ign">${esc(nick)}</b>`;if(!r)return B;const w=r.split(/\s+/);if(w[0].toLowerCase()===nick.toLowerCase())return `${B}${w.length>1?' '+esc(w.slice(1).join(' ')):''}`;return `${esc(w[0])} "${B}"${w.length>1?' '+esc(w.slice(1).join(' ')):''}`}
 let MENTIX=null,MENTAT=0;
 function mentionIndex(){
   if(MENTIX&&MENTAT===D.series.length+':'+Object.keys(PL.players).length)return MENTIX;
@@ -633,14 +635,14 @@ function playerCard(sid,fb){
   const last=L.length?[...L].sort(byDate).pop():null,team=last?(last.maps.some(m=>m.demo.players.some(p=>p.sid===sid&&p.g==='a'))?last.A:last.B):'';
   const bd=PL.players[sid]?.born,age=bd?(()=>{const b=new Date(bd+'T12:00'),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a>0&&a<100?a:null})():null;
   const row=(k,v)=>`<div class="pcd-r"><span>${k}</span><b>${v}</b></div>`;
-  return `<div class="pcd"><div class="pcd-h"><b>${esc(fullName(sid,fb))}</b><span>${per}</span></div><div class="pcd-b"><div class="pcd-p">${av(sid,128,fb)}</div><div class="pcd-s">${row('Age:',age??'–')}${team?row('Team:',esc(team)):''}${row('Rating:',r!=null?r.toFixed(2):'–')}${row('Maps played:',x?x.maps:0)}${row('KPR:',o&&o.r?(o.k/o.r).toFixed(2):'–')}${row('DPR:',o&&o.r?(o.d/o.r).toFixed(2):'–')}</div></div></div>`;
+  return `<div class="pcd"><div class="pcd-h"><span class="pcd-n">${fullNameH(sid,fb)}</span><span>${per}</span></div><div class="pcd-b"><div class="pcd-p">${av(sid,128,fb)}</div><div class="pcd-s">${row('Age:',age??'–')}${team?row('Team:',esc(team)):''}${row('Rating:',r!=null?r.toFixed(2):'–')}${row('Maps played:',x?x.maps:0)}${row('KPR:',o&&o.r?(o.k/o.r).toFixed(2):'–')}${row('DPR:',o&&o.r?(o.d/o.r).toFixed(2):'–')}</div></div></div>`;
 }
 /* text someone typed: links become links, @Name becomes a player link with a hover card */
 function richText(t){
   const IX=mentionIndex();
   return esc(t).replace(/https?:\/\/[^\s<]+/g,u=>{const v=safeUrl(u.replace(/&amp;/g,'&'));return v?`<a href="${esc(v)}" target="_blank" rel="noopener">${u}</a>`:u})
     .replace(/(^|[\s(>])@([\p{L}\p{N}_.\-]{2,32})/gu,(all,pre,name)=>{let nm=name.replace(/[.\-]+$/,''),tail=name.slice(nm.length);const sid=IX.get(nm.toLowerCase());if(!sid)return all;
-      return `${pre}<a class="pmen" href="#player/${esc(sid)}" data-tipa data-tip="${esc(fullName(sid,nm))}" data-tiph="${esc(playerCard(sid,nm))}">${esc(fullName(sid,nm))}</a>${tail}`});
+      return `${pre}<a class="pmen" href="#player/${esc(sid)}" data-tipa data-tip="${esc(fullName(sid,nm))}" data-tiph="${esc(playerCard(sid,nm))}">${fullNameH(sid,nm)}</a>${tail}`});
 }
 
 /* team pictures live in settings.timg, keyed by lower-case team name */
