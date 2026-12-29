@@ -449,7 +449,7 @@ function tApply(t,st){
 function tScan(){for(const t of document.querySelectorAll('table:not(.tsdone)')){t.classList.add('tsdone');if(!tCanSort(t))continue;t.classList.add('tsable');
   [...tHeadRow(t).cells].forEach(c=>{if(!c.textContent.trim()||(c.colSpan||1)>1)c.classList.add('tsno')});
   const st=TSORT.get(tKey(t));if(st)tApply(t,st)}}
-window.lsT={tCol,tVal,tCell};let tScanQ=0;new MutationObserver(()=>{if(!tScanQ)tScanQ=requestAnimationFrame(()=>{tScanQ=0;tScan()})}).observe(document.body,{childList:true,subtree:true});tScan();
+window.lsT={tCol,tVal,tCell};window.lsX={get D(){return D},pAgg};let tScanQ=0;new MutationObserver(()=>{if(!tScanQ)tScanQ=requestAnimationFrame(()=>{tScanQ=0;tScan()})}).observe(document.body,{childList:true,subtree:true});tScan();
 document.addEventListener('click',e=>{
   const th=e.target.closest('table.tsable>thead>tr:last-child>th:not(.tsno)');if(!th||e.target.closest('a,button,input,label'))return;
   const t=th.closest('table'),k=tKey(t),col=tCol(th),cur=TSORT.get(k);
@@ -602,6 +602,7 @@ function cleanMap(r){
   for(const w of ['a','b'])for(const sd of ['T','CT']){const src=r.stats?.[w]?.[sd]||{};for(const k in src){const v=nv(src[k]);if(v!=='')s[w][sd][String(k)]=v}}
   const mrv=parseInt(r.mr,10);const m={map:String(r.map||'').trim(),mr:mrv>0&&mrv<=30?mrv:0,len:Math.max(0,parseInt(r.len,10)||0),st:r.st==='CT'?'CT':'T',a1:n(r.a1),b1:n(r.b1),a2:n(r.a2),b2:n(r.b2),ao:n(r.ao),bo:n(r.bo),p1:['a','b'].includes(r.p1)?r.p1:'',p2:['a','b'].includes(r.p2)?r.p2:'',stats:s};if(r.ff==='a'||r.ff==='b')m.ff=r.ff;
   {const u=safeUrl(String(r.link||'').trim());if(u)m.link=u}
+  if(Array.isArray(r.ex)){const e=[...new Set(r.ex.map(x=>String(x||'').trim()).filter(Boolean))].slice(0,20);if(e.length)m.ex=e}
   const d=cleanDemo(r.demo);if(d)m.demo=d;return m;
 }
 const cleanSeries=r=>({id:String(r.id||uid()),cid:String(r.cid||'').slice(0,40),event:['tournament','friendly'].includes(r.event)?r.event:'',time:/^\d\d:\d\d$/.test(r.time||'')?r.time:'',date:/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:today(),type:String(r.type||''),bo:[1,3,5].includes(+r.bo)?+r.bo:1,A:String(r.A||'').trim(),B:String(r.B||'').trim(),An:!!r.An,Bn:!!r.Bn,link:String(r.link||''),notes:String(r.notes||''),maps:(Array.isArray(r.maps)?r.maps:[]).map(cleanMap).filter(m=>m.map||m.ff)});
@@ -676,8 +677,9 @@ function richText(t,seen){seen=seen||new Set();
   const IX=mentionIndex();
   return esc(t).replace(/https?:\/\/[^\s<]+/g,u=>{const v=safeUrl(u.replace(/&amp;/g,'&'));return v?`<a href="${esc(v)}" target="_blank" rel="noopener">${u}</a>`:u})
     .replace(/(^|[\s(>])@([\p{L}\p{N}_.\-]{2,32})/gu,(all,pre,name)=>{let nm=name.replace(/[.\-]+$/,''),tail=name.slice(nm.length);const sid=IX.get(nm.toLowerCase());if(!sid)return all;
-      return `${pre}<a class="pmen" href="#player/${esc(sid)}" data-tipa data-tip="${esc(fullName(sid,nm))}" data-tiph="${esc(playerCard(sid,nm))}">${seen.has(sid)?`<b class="ign">${esc(pName(sid,nm))}</b>`:(seen.add(sid),fullNameH(sid,nm))}</a>${tail}`});
+      return pre+menA(sid,nm,seen)+tail});
 }
+function menA(sid,nm,seen){return `<a class="pmen" href="#player/${esc(sid)}" data-tipa data-tip="${esc(fullName(sid,nm))}" data-tiph="${esc(playerCard(sid,nm))}">${seen.has(sid)?`<b class="ign">${esc(pName(sid,nm))}</b>`:(seen.add(sid),fullNameH(sid,nm))}</a>`}
 
 /* team pictures live in settings.timg, keyed by lower-case team name */
 const timg=t=>(D.settings.timg||{})[String(t||'').trim().toLowerCase()]||'';
@@ -845,11 +847,13 @@ function ratingRaw(p){
   return t/w;
 }
 const impact=o=>o.r?2.13*(o.nk??o.k)/o.r+0.42*(o.na??o.a)/o.r-0.41:0;
+/* a player-map an admin left out of ratings and stats */
+function isEx(m,sid){return !!(m&&m.ex&&m.ex.includes(sid))}
 function pAgg(list,side,keep){
   const M=new Map();
   for(const s of list)for(const m of s.maps){if(!m.demo)continue;
     for(const p of m.demo.players){
-      if(keep&&!keep(s,m,p))continue;const o=p[side==='all'?'all':side];if(!o||!o.r)continue;
+      if(isEx(m,p.sid))continue;if(keep&&!keep(s,m,p))continue;const o=p[side==='all'?'all':side];if(!o||!o.r)continue;
       const x=M.get(p.sid)||{sid:p.sid,name:p.name,maps:0,o:zero(),team:{},last:'',lastName:p.name};
       x.maps++;sumO(x.o,o);const tm=p.g==='a'?s.A:s.B;x.team[tm]=(x.team[tm]||0)+1;
       if(s.date>=x.last){x.last=s.date;x.lastName=p.name}
@@ -1216,8 +1220,12 @@ function renderMatch(id){
   /* info box: your own text plus the Xplay link, only when there is something to show */
   const MSEEN=new Set(),lk=t=>richText(t,MSEEN);
   const lines=String(s.notes||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
+  /* a line starting with * is a side note: small and grey, like a footnote */
+  const noteP=lines.map(x=>/^\*/.test(x)?`<p class="fn"><i>*</i><span>${lk(x.replace(/^\*+\s*/,''))}</span></p>`:`<p>${lk(x)}</p>`);
+  s.maps.forEach((m,k)=>(m.ex||[]).forEach(sid=>{const p=m.demo?.players.find(z=>z.sid===sid);if(!p)return;
+    noteP.push(`<p class="fn"><i>*</i><span>${menA(sid,p.name,MSEEN)} sin rating på map ${k+1}${m.map?` (${esc(m.map)})`:''} blir ikke telt. Ratingen vises bare her og teller ikke med i statistikken.</span></p>`)}));
   const xl=[...(l?[['Series',l]]:[]),...s.maps.map((m,k)=>m.link?[`Map ${k+1}: ${m.map}`,m.link]:null).filter(Boolean)];
-  const info=lines.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map||'Forfeit')}</b><span class="mms">${m.ff?`<b class="${wc(p,q)}">${p>q?'W':'FF'}</b><i>–</i><b class="${wc(q,p)}">${q>p?'W':'FF'}</b>`:`<b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b>`}</span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${lines.map(x=>`<p>${lk(x)}</p>`).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
+  const info=noteP.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map||'Forfeit')}</b><span class="mms">${m.ff?`<b class="${wc(p,q)}">${p>q?'W':'FF'}</b><i>–</i><b class="${wc(q,p)}">${q>p?'W':'FF'}</b>`:`<b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b>`}</span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${noteP.map(x=>x).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
   /* players of the shown maps */
   const shown=(mi==='all'?s.maps:[s.maps[mi]]).filter(m=>m&&m.demo);
   const team=g=>{const M=new Map();for(const m of shown)for(const p of m.demo.players){if(p.g!==g)continue;const z=M.get(p.sid)||{sid:p.sid,name:p.name,lastName:p.name,o:zero(),wk:{},mp:new Set()};z.mp.add(s.maps.indexOf(m));sumO(z.o,p[sk]);for(const w in p.wk||{}){const q=z.wk[w]||(z.wk[w]={k:0});q.k+=p.wk[w].k}M.set(p.sid,z)}
@@ -1234,8 +1242,9 @@ function renderMatch(id){
   const subsOf=rows=>mi==='all'&&shown.length>1&&rows.some(z=>z.mp.size<shown.length);
   const andList=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l[l.length-1];
   const dots=z=>`<span class="subd" title="${esc(z.mp.size>=shown.length?'Played in all maps this series':'Played on '+andList([...z.mp].sort((a,b)=>a-b).map(k=>s.maps[k]?.map)))}">${shown.map(m=>`<span class="sdot${z.mp.has(s.maps.indexOf(m))?' on':''}"></span>`).join('')}</span>`;
-  const msT=(name,rows)=>`<table class="mst${det?' det':''}${subsOf(rows)?' hsub':''}"><colgroup><col class="cn">${C.map(()=>'<col>').join('')}<col></colgroup><thead><tr><th class="tn">${esc(name)}</th>${C.map(c=>`<th class="n">${c[0]}</th>`).join('')}<th class="n">Rating</th></tr></thead><tbody>${rows.map(z=>{const r=rk(z.o);return `<tr><td>${subsOf(rows)?`<span class="subw">${dots(z)}${plink(z.sid,z.lastName)}</span>`:plink(z.sid,z.lastName)}</td>${C.map(c=>c[1]?`<td class="n">${z.o.r?c[1](z.o):'—'}</td>`:swc(z.o)).join('')}<td class="n"><span class="rt ${r>=1.1?'hi':r<=0.9?'lo':''}">${r==null?'—':r.toFixed(2)}</span></td></tr>`}).join('')||`<tr><td class="mu" colspan="${C.length+2}">No player stats.</td></tr>`}</tbody></table>`;
+  const msT=(name,rows)=>`<table class="mst${det?' det':''}${subsOf(rows)?' hsub':''}"><colgroup><col class="cn">${C.map(()=>'<col>').join('')}<col></colgroup><thead><tr><th class="tn">${esc(name)}</th>${C.map(c=>`<th class="n">${c[0]}</th>`).join('')}<th class="n">Rating</th></tr></thead><tbody>${rows.map(z=>{const r=rk(z.o),xk=shown.filter(m=>isEx(m,z.sid)).map(m=>s.maps.indexOf(m)+1),nm=plink(z.sid,z.lastName)+exMark(xk);return `<tr${xk.length?' class="exr"':''}><td>${subsOf(rows)?`<span class="subw">${dots(z)}${nm}</span>`:nm}${mi!=='all'?`<button type="button" class="exb edit-only${xk.length?' on':''}" data-act="pex" data-v="${esc(z.sid)}" data-m="${mi}" data-tip="${xk.length?'Count this map in ratings and stats again':'Leave this map out of ratings and stats'}" aria-label="Leave out of stats">${xk.length?'Not counted':'Count'}</button>`:''}</td>${C.map(c=>c[1]?`<td class="n">${z.o.r?c[1](z.o):'—'}</td>`:swc(z.o)).join('')}<td class="n"><span class="rt ${r>=1.1?'hi':r<=0.9?'lo':''}">${r==null?'—':r.toFixed(2)}</span></td></tr>`}).join('')||`<tr><td class="mu" colspan="${C.length+2}">No player stats.</td></tr>`}</tbody></table>`;
   const ecoAvail=shown.some(m=>m.demo.rd);
+  function exMark(xk){return xk.length?`<span class="exs" data-tip="${esc(xk.length>1?'Maps '+xk.join(' and ')+' are':'Map '+xk[0]+' is')} not counted in ratings and stats">*</span>`:''}
   const msHead=`<div class="msh"><h3>Match stats</h3><div class="msc"><button type="button" class="ecob${eco?' on':''}" data-act="eco" ${ecoAvail?'':'disabled title="Needs round data from a demo"'}>Eco-adjusted</button><span class="mu">Side</span><span class="tg">${[['all','Both'],['T','Terrorist'],['CT','Counter-Terrorist']].map(([v,t])=>`<button type="button" data-act="side" data-v="${v}" class="${side===v?'on':''}">${t}</button>`).join('')}</span></div></div>
     <div class="mtab">${s.maps.length>1?`<button type="button" data-act="tab" data-v="all" class="${mi==='all'?'on':''}">All maps</button>`:''}${s.maps.map((m,i)=>`<button type="button" data-act="tab" data-v="${i}" class="${mi===i?'on':''}">${esc(m.map)}</button>`).join('')}<label class="dts"><input type="checkbox" data-act="det" ${det?'checked':''}> Detailed stats</label></div>`;
   const matchStats=`<div class="ms">${msHead}${shown.length?`<div class="scroll">${msT(s.A,TA)}</div><div class="scroll" style="margin-top:10px">${msT(s.B,TB)}</div>`:`<p class="empty">No demo for ${mi==='all'?'this match':'this map'} yet. Import its demo and choose “Add to an existing series” to fill in player stats.</p>`}</div>`;
@@ -1271,7 +1280,7 @@ function renderMatch(id){
   /* player of the match (not for 1v1) */
   const dm=s.maps.filter(m=>m.demo),is1v1=dm.length&&dm.every(m=>(m.demo.ts||5)===1);
   if(dm.length&&!is1v1){
-    const M=new Map();for(const m of dm)for(const p of m.demo.players){const z=M.get(p.sid)||{sid:p.sid,lastName:p.name,o:zero(),g:p.g};sumO(z.o,p.all);M.set(p.sid,z)}
+    const M=new Map();for(const m of dm)for(const p of m.demo.players){if(isEx(m,p.sid))continue;const z=M.get(p.sid)||{sid:p.sid,lastName:p.name,o:zero(),g:p.g};sumO(z.o,p.all);M.set(p.sid,z)}
     const c=[...M.values()].sort((a,b)=>(rating(b.o)??-9)-(rating(a.o)??-9))[0];
     if(c&&c.o.r){const o=c.o,sw=swingPct(o)??0;
       const bars=[['KPR',o.k/o.r,0.68,2],['DPR',o.d/o.r,0.68,2],['KAST',o.kast/o.r*100,70,1,'%'],['Impact',impact(o),1,2],['Swing',sw,0,2,'%',1],['ADR',o.dmg/o.r,75,1],['Rating',rating(o),1,2]];
@@ -1370,7 +1379,7 @@ const SNIPE=new Set(['awp','ssg08','scar20','g3sg1']);
 /* every map this player has, with sidebar filters applied */
 function playerGames(sid){
   const out=[];
-  for(const s of gl(true))s.maps.forEach(m=>{const x=m.demo?.players.find(z=>z.sid===sid);if(x&&pOpp(s,m,x))out.push({s,m,i:D.series.find(z=>z.id===s.id).maps.indexOf(m),x})});
+  for(const s of gl(true))s.maps.forEach(m=>{const x=m.demo?.players.find(z=>z.sid===sid);if(x&&!isEx(m,sid)&&pOpp(s,m,x))out.push({s,m,i:D.series.find(z=>z.id===s.id).maps.indexOf(m),x})});
   return out.sort((a,b)=>byDate(a.s,b.s)||b.i-a.i);
 }
 const mapWon=g=>{const [p,q]=mapScore(g.m);return g.x.g==='a'?p>q:q>p};
@@ -1758,6 +1767,12 @@ async function backupFiles(list,s){
 }
 const TMAP={plants:['pl','T'],defuses:['df','CT'],clutch:['cw','both']};
 const TSTATS=[{id:'plants',name:'Bomb plants',side:'T'},{id:'defuses',name:'Defuses',side:'CT'},{id:'clutch',name:'Clutches won',side:'both'}];
+/* is this demo already saved in a match? same map, same score, same players */
+function findDup(r){
+  const sc=x=>[x.a1+x.a2+x.ao,x.b1+x.b2+x.bo].sort().join('-'),ids=l=>l.map(p=>p.sid).sort().join(','),k=niceMap(r.map),want=sc(r),pl=ids(r.players);
+  for(const s of D.series)for(let i=0;i<s.maps.length;i++){const m=s.maps[i];if(m.demo&&same(m.map,k)&&sc(m)===want&&ids(m.demo.players)===pl)return {id:s.id,i}}
+  return null;
+}
 function demoToMap(r){
   const m={map:niceMap(r.map),mr:r.mr||0,len:r.len||0,st:r.st,a1:r.a1,b1:r.b1,a2:r.a2,b2:r.b2,ao:r.ao,bo:r.bo,p1:r.p1,p2:r.p2,stats:{a:{T:{},CT:{}},b:{T:{},CT:{}}},demo:{rounds:r.rounds,rd:r.rd,half:r.half,file:r.file,players:r.players}};
   for(const st of TSTATS){const b=TMAP[st.id];
@@ -1935,7 +1950,7 @@ function renderImport(){
     const cands=[...D.series].sort((a,b)=>{const m=s=>(same(s.A,A)||same(s.B,A)||same(s.A,B)||same(s.B,B))?0:1;return m(a)-m(b)||byDate(a,b)}).slice(0,30);
     const head=`<div class="igh"><h2>${G.length>1?`Match ${k+1}`:'Match'} <small>${fs.length} map${fs.length>1?'s':''}</small></h2>
       <label class="igt"><span>Save to</span><select data-gk="target" data-g="${g.id}"><option value="">A new match</option><optgroup label="Add to an existing match">${cands.map(s=>`<option value="${esc(s.id)}"${s.id===g.target?' selected':''}>${esc(`${s.A} vs ${s.B}, ${dmy(s.date)}, BO${s.bo} (${s.maps.map(m=>m.map).join(', ')||'no maps'})`)}</option>`).join('')}</optgroup></select></label></div>`;
-    const fields=t?`<p class="igx">These maps are added after the ${t.maps.length} map${t.maps.length===1?'':'s'} already in <a href="#match/${esc(t.id)}">${esc(t.A)} vs ${esc(t.B)}</a>. You can change the order later with Edit on the match page.</p>`:
+    const fields=t?`<a class="igm" href="#match/${esc(t.id)}"><span class="igml">${tLogo(t.A,'blg',initials(t.A))}${tLogo(t.B,'blg',initials(t.B))}</span><span class="igmt"><b>${esc(t.A)}</b><i>vs</i><b>${esc(t.B)}</b><small>${esc(dmy(t.date))} · BO${t.bo}${(()=>{const [x,y]=seriesScore(t);return t.maps.length?` · ${x}–${y}`:''})()}</small></span><span class="igmo">Open match page</span></a>`:
       `<div class="igf">
         <input data-gk="A" data-g="${g.id}" list="teams" value="${esc(g.A)}" aria-label="Team 1" autocomplete="off"><span class="vs">vs</span><input data-gk="B" data-g="${g.id}" list="teams" value="${esc(g.B)}" aria-label="Team 2" autocomplete="off">
         <input type="date" data-gk="date" data-g="${g.id}" value="${esc(g.date||today())}" aria-label="Date">
@@ -1943,11 +1958,11 @@ function renderImport(){
         <div class="seg">${BOS.map(([v,tx])=>`<label><input type="radio" name="bo${g.id}" value="${v}" data-gk="bo" data-g="${g.id}" ${boOf(g)===v?'checked':''}>${tx}</label>`).join('')}</div>
         <button type="button" class="lnk" data-act="imore" data-g="${g.id}">${g.more?'Fewer details':'More details'}</button>
       </div>${g.more?`<div class="igf"><select data-gk="event" data-g="${g.id}" aria-label="Event type">${[['','Event: from match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,tx])=>`<option value="${v}"${g.event===v?' selected':''}>${tx}</option>`).join('')}</select><input class="w2" type="url" data-gk="link" data-g="${g.id}" value="${esc(g.link)}" placeholder="Xplay link (https://…)" autocomplete="off"></div>`:''}`;
-    const old=t?t.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<div class="mrow lock"><span></span><span class="mno">${i+1}</span><span class="mnm">${esc(m.map)}</span>${scoreHTML(p,q)}<span class="mu">${m.mr?'MR'+m.mr:''}</span><span class="mnote mu">Already in this match</span><span></span></div>`}).join(''):'';
+    const old=t?t.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<a class="mrow lock" href="#match/${esc(t.id)}" data-act="gotab" data-id="${esc(t.id)}" data-v="${i}"><span></span><span class="mno">${i+1}</span><span class="mnm">${esc(m.map||'Forfeit')}</span>${scoreHTML(p,q)}<span class="mu">${m.mr?'MR'+m.mr:''}</span><span class="mnote mu">${m.demo?'Demo uploaded':'No demo'}</span><span class="mgo">${IC.right||'›'}</span></a>`}).join(''):'';
     const n0=t?t.maps.length:0;
-    const rows=fs.map((f,i)=>{const r=f.res,p=r.a1+r.a2+r.ao,q=r.b1+r.b2+r.bo,j=fi(f);
+    const rows=fs.map((f,i)=>{const r=f.res,p=r.a1+r.a2+r.ao,q=r.b1+r.b2+r.bo,j=fi(f);if(f.dup===undefined)f.dup=findDup(r);const ds=f.dup&&D.series.find(x=>x.id===f.dup.id);
       return `<div class="mrow${f.inc?'':' off'}" data-f="${j}"><span class="hdl" title="Drag to change the order or move to another match">${IC.grip}</span><span class="mno">${n0+i+1}</span><span class="mnm">${esc(niceMap(r.map))}</span>${scoreHTML(p,q)}${mrSel(r.mr,`data-ik="mr" data-f="${j}"`)}
-        <span class="mnote"><span class="mu">${esc(f.name)}</span></span>
+        <span class="mnote">${ds?`<a class="dupl" href="#match/${esc(ds.id)}" data-act="gotab" data-id="${esc(ds.id)}" data-v="${f.dup.i}" data-tip="${esc(`Already uploaded: ${ds.A} vs ${ds.B}, map ${f.dup.i+1}`)}">Already uploaded: ${esc(ds.A)} vs ${esc(ds.B)}, map ${f.dup.i+1}</a>`:`<span class="mu">${esc(f.name)}</span>`}</span>
         <span class="macts">${i?ib('iup','up','Move up',`data-f="${j}"`):'<i class="ibx"></i>'}${i<fs.length-1?ib('idn','down','Move down',`data-f="${j}"`):'<i class="ibx"></i>'}${ib('iflip','swap','Swap the two teams on this map',`data-f="${j}"`)}${ib('irm','x','Remove this map',`data-f="${j}"`)}</span></div>`}).join('');
     const pa=uniqP(fs,'a'),pb=uniqP(fs,'b');
     return `<div class="box ig" data-g="${g.id}">${head}${fields}
@@ -2209,7 +2224,7 @@ document.addEventListener('click',e=>{
   const th=e.target.closest('th[data-sort]');if(th){const k=th.dataset.sort;if(U.p.sort===k)U.p.dir*=-1;else{U.p.sort=k;U.p.dir=k==='name'?1:-1}saveUI();renderPlayers();return}
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(CLOUD&&CLOUDACTS.has(a)){if(b.tagName==='A')e.preventDefault();cloudAction(a,b,e);return}
-  if(RO()&&['pimg','pimgx','pname','edit','del','addtype','rmtype','bkdir','bkoff','choose','open','wipe','isave','impj','iclear','rmf','mgone','exp','rec','publish','trn','trnok','timg','timgx'].includes(a))return;
+  if(RO()&&['pimg','pimgx','pname','edit','del','addtype','rmtype','bkdir','bkoff','choose','open','wipe','isave','impj','iclear','rmf','mgone','exp','pex','rec','publish','trn','trnok','timg','timgx'].includes(a))return;
   if(a==='edit')startEdit(b.dataset.id);
   if(a==='ptab'){U.pv.tab=b.dataset.v;saveUI();render()}
   if(a==='swap'){U.sel=[U.sel[1],U.sel[0]];saveUI();render()}
@@ -2235,6 +2250,8 @@ document.addEventListener('click',e=>{
   if(a==='tab'){const id=view()[1];U.mapTab={...(U.mapTab||{}),[id]:b.dataset.v==='all'?'all':+b.dataset.v};saveUI();render()}
   if(a==='side'){U.side=b.dataset.v;saveUI();render()}
   if(a==='eco'){U.eco=!U.eco;saveUI();render()}
+  if(a==='gotab'){U.mapTab={...(U.mapTab||{}),[b.dataset.id]:+b.dataset.v};saveUI();return}
+  if(a==='pex'&&!RO()){const s=D.series.find(x=>x.id===view()[1]),m=s&&s.maps[+b.dataset.m],sid=b.dataset.v;if(m){const l=(m.ex||[]).filter(x=>x!==sid);if(!isEx(m,sid))l.push(sid);if(l.length)m.ex=l;else delete m.ex;commit();TIP.hidden=true;render()}}
   if(a==='gfo'){U.gfo=U.gfo===b.dataset.v?'':b.dataset.v;saveUI();renderFilters()}
   if(a==='gtog'){const k=b.dataset.k,v=b.dataset.v;let l=Array.isArray(U.gf[k])?[...U.gf[k]]:U.gf[k]?[String(U.gf[k])]:[];l=l.includes(v)?l.filter(x=>x!==v):[...l,v];U.gf[k]=l.length?l:'';saveUI();render();return}
   if(a==='gsz'){const l=b.dataset.v,cur=Array.isArray(U.gf.sizes)?[...U.gf.sizes]:szDef();const nx=cur.includes(l)?cur.filter(x=>x!==l):[...cur,l];const d=szDef();U.gf.sizes=nx.length===d.length&&nx.every(x=>d.includes(x))?null:nx;saveUI();render();return}
@@ -2636,7 +2653,7 @@ function initSearch(){
 /* ===== leaderboards ===== */
 function lbAgg(){
   const M=new Map();
-  for(const s of gl(true))for(const m of s.maps){if(!m.demo)continue;for(const p of m.demo.players){if(!pOpp(s,m,p))continue;const side=U.lbSide||'all',o=p[side];if(!o||!o.r)continue;
+  for(const s of gl(true))for(const m of s.maps){if(!m.demo)continue;for(const p of m.demo.players){if(isEx(m,p.sid)||!pOpp(s,m,p))continue;const side=U.lbSide||'all',o=p[side];if(!o||!o.r)continue;
     const x=M.get(p.sid)||{sid:p.sid,name:p.name,maps:0,o:zero(),awp:0,team:{},last:''};x.maps++;sumO(x.o,o);if(side==='all')x.awp+=p.wk?.awp?.k||0;
     const tm=p.g==='a'?s.A:s.B;x.team[tm]=(x.team[tm]||0)+1;if(s.date>=x.last){x.last=s.date;x.name=p.name}M.set(p.sid,x)}}
   for(const x of M.values())x.tm=Object.entries(x.team).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
