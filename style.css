@@ -1631,6 +1631,7 @@ h2:has(.apq){display:flex;align-items:center;gap:8px}
 .mac-i:hover,.mac-i.on{background:#2a2424;color:#fff}
 
 /* player-maps left out of ratings and stats */
+.exn{display:inline-flex;align-items:center;vertical-align:middle}
 .exs{color:var(--ac);font-weight:700;margin-left:3px;cursor:default}
 .mst td:first-child{position:relative}
 .exb{display:none;position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:0!important;height:22px;padding:0 8px!important;font-size:11px!important;font-weight:600;background:#2b2828!important;color:#c9c2bf!important;border:1px solid #3a3535!important}
