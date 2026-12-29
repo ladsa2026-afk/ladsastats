@@ -1630,9 +1630,6 @@ h2:has(.apq){display:flex;align-items:center;gap:8px}
 .mac-i b.ign{color:var(--ac);font-weight:400}
 .mac-i:hover,.mac-i.on{background:#2a2424;color:#fff}
 
-/* notes: lines starting with * are side notes */
-.mib p.fn{font-size:12px;color:#9a9391;display:flex;gap:6px;line-height:1.45}
-.mib p.fn>i{font-style:normal;color:var(--ac);font-weight:700;flex:none}
 /* player-maps left out of ratings and stats */
 .exs{color:var(--ac);font-weight:700;margin-left:3px;cursor:default}
 .mst td:first-child{position:relative}
@@ -1641,20 +1638,5 @@ h2:has(.apq){display:flex;align-items:center;gap:8px}
 .exb:hover{color:#fff!important;border-color:var(--ac)!important}
 .exb.on{background:var(--ac)!important;color:#fff!important;border-color:var(--ac)!important}
 html.pub .exb{display:none!important}
-/* import page: an existing match, shown like the match page */
-a.igm{display:flex;align-items:center;gap:12px;margin:10px 10px 0;padding:10px 12px;background:#1f1d1d;box-shadow:0 0 0 1px #2f2b2b;color:#ddd;text-decoration:none}
-a.igm:hover{box-shadow:0 0 0 1px var(--ac)}
-.igml{display:flex;flex:none}.igm .blg{width:36px!important;height:36px!important;font-size:15px!important;flex:none;box-shadow:0 0 0 2px #1f1d1d}.igm .blg+.blg{margin-left:-8px}
-.igmt{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;min-width:0;flex:0 1 auto}
-.igmt b{color:#fff;font-weight:700}.igmt i{font-style:normal;color:#8d8684;font-size:12px}
-.igmt small{flex-basis:100%;color:#8d8684;font-size:12px}
-.igmo{color:var(--ac);font-size:13px;font-weight:600;white-space:nowrap;margin-left:auto}
-a.mrow.lock{opacity:1;color:#c9c2bf;text-decoration:none;cursor:pointer}
-a.mrow.lock .mnm{color:#fff}
-a.mrow.lock:hover{background:#262323}
-a.mrow.lock:hover .mnm{color:var(--ac)}
-.mgo{color:#8d8684;display:flex}.mgo svg{width:12px;height:12px}
-a.dupl{color:var(--ac);font-size:12px;text-decoration:none}a.dupl:hover{text-decoration:underline}
-@media(max-width:760px){.igmo{display:none}}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

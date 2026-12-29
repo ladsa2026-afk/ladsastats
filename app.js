@@ -1220,10 +1220,9 @@ function renderMatch(id){
   /* info box: your own text plus the Xplay link, only when there is something to show */
   const MSEEN=new Set(),lk=t=>richText(t,MSEEN);
   const lines=String(s.notes||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
-  /* a line starting with * is a side note: small and grey, like a footnote */
-  const noteP=lines.map(x=>/^\*/.test(x)?`<p class="fn"><i>*</i><span>${lk(x.replace(/^\*+\s*/,''))}</span></p>`:`<p>${lk(x)}</p>`);
+  const noteP=lines.map(x=>`<p>${lk(x)}</p>`);
   s.maps.forEach((m,k)=>(m.ex||[]).forEach(sid=>{const p=m.demo?.players.find(z=>z.sid===sid);if(!p)return;
-    noteP.push(`<p class="fn"><i>*</i><span>${menA(sid,p.name,MSEEN)} sin rating på map ${k+1}${m.map?` (${esc(m.map)})`:''} blir ikke telt. Ratingen vises bare her og teller ikke med i statistikken.</span></p>`)}));
+    noteP.push(`<p>* ${menA(sid,p.name,MSEEN)} sin rating på map ${k+1}${m.map?` (${esc(m.map)})`:''} blir ikke telt. Ratingen vises bare her og teller ikke med i statistikken.</p>`)}));
   const xl=[...(l?[['Series',l]]:[]),...s.maps.map((m,k)=>m.link?[`Map ${k+1}: ${m.map}`,m.link]:null).filter(Boolean)];
   const info=noteP.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map||'Forfeit')}</b><span class="mms">${m.ff?`<b class="${wc(p,q)}">${p>q?'W':'FF'}</b><i>–</i><b class="${wc(q,p)}">${q>p?'W':'FF'}</b>`:`<b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b>`}</span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${noteP.map(x=>x).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
   /* players of the shown maps */
@@ -1767,12 +1766,6 @@ async function backupFiles(list,s){
 }
 const TMAP={plants:['pl','T'],defuses:['df','CT'],clutch:['cw','both']};
 const TSTATS=[{id:'plants',name:'Bomb plants',side:'T'},{id:'defuses',name:'Defuses',side:'CT'},{id:'clutch',name:'Clutches won',side:'both'}];
-/* is this demo already saved in a match? same map, same score, same players */
-function findDup(r){
-  const sc=x=>[x.a1+x.a2+x.ao,x.b1+x.b2+x.bo].sort().join('-'),ids=l=>l.map(p=>p.sid).sort().join(','),k=niceMap(r.map),want=sc(r),pl=ids(r.players);
-  for(const s of D.series)for(let i=0;i<s.maps.length;i++){const m=s.maps[i];if(m.demo&&same(m.map,k)&&sc(m)===want&&ids(m.demo.players)===pl)return {id:s.id,i}}
-  return null;
-}
 function demoToMap(r){
   const m={map:niceMap(r.map),mr:r.mr||0,len:r.len||0,st:r.st,a1:r.a1,b1:r.b1,a2:r.a2,b2:r.b2,ao:r.ao,bo:r.bo,p1:r.p1,p2:r.p2,stats:{a:{T:{},CT:{}},b:{T:{},CT:{}}},demo:{rounds:r.rounds,rd:r.rd,half:r.half,file:r.file,players:r.players}};
   for(const st of TSTATS){const b=TMAP[st.id];
@@ -1950,7 +1943,7 @@ function renderImport(){
     const cands=[...D.series].sort((a,b)=>{const m=s=>(same(s.A,A)||same(s.B,A)||same(s.A,B)||same(s.B,B))?0:1;return m(a)-m(b)||byDate(a,b)}).slice(0,30);
     const head=`<div class="igh"><h2>${G.length>1?`Match ${k+1}`:'Match'} <small>${fs.length} map${fs.length>1?'s':''}</small></h2>
       <label class="igt"><span>Save to</span><select data-gk="target" data-g="${g.id}"><option value="">A new match</option><optgroup label="Add to an existing match">${cands.map(s=>`<option value="${esc(s.id)}"${s.id===g.target?' selected':''}>${esc(`${s.A} vs ${s.B}, ${dmy(s.date)}, BO${s.bo} (${s.maps.map(m=>m.map).join(', ')||'no maps'})`)}</option>`).join('')}</optgroup></select></label></div>`;
-    const fields=t?`<a class="igm" href="#match/${esc(t.id)}"><span class="igml">${tLogo(t.A,'blg',initials(t.A))}${tLogo(t.B,'blg',initials(t.B))}</span><span class="igmt"><b>${esc(t.A)}</b><i>vs</i><b>${esc(t.B)}</b><small>${esc(dmy(t.date))} · BO${t.bo}${(()=>{const [x,y]=seriesScore(t);return t.maps.length?` · ${x}–${y}`:''})()}</small></span><span class="igmo">Open match page</span></a>`:
+    const fields=t?`<p class="igx">These maps are added after the ${t.maps.length} map${t.maps.length===1?'':'s'} already in <a href="#match/${esc(t.id)}">${esc(t.A)} vs ${esc(t.B)}</a>. You can change the order later with Edit on the match page.</p>`:
       `<div class="igf">
         <input data-gk="A" data-g="${g.id}" list="teams" value="${esc(g.A)}" aria-label="Team 1" autocomplete="off"><span class="vs">vs</span><input data-gk="B" data-g="${g.id}" list="teams" value="${esc(g.B)}" aria-label="Team 2" autocomplete="off">
         <input type="date" data-gk="date" data-g="${g.id}" value="${esc(g.date||today())}" aria-label="Date">
@@ -1958,11 +1951,11 @@ function renderImport(){
         <div class="seg">${BOS.map(([v,tx])=>`<label><input type="radio" name="bo${g.id}" value="${v}" data-gk="bo" data-g="${g.id}" ${boOf(g)===v?'checked':''}>${tx}</label>`).join('')}</div>
         <button type="button" class="lnk" data-act="imore" data-g="${g.id}">${g.more?'Fewer details':'More details'}</button>
       </div>${g.more?`<div class="igf"><select data-gk="event" data-g="${g.id}" aria-label="Event type">${[['','Event: from match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,tx])=>`<option value="${v}"${g.event===v?' selected':''}>${tx}</option>`).join('')}</select><input class="w2" type="url" data-gk="link" data-g="${g.id}" value="${esc(g.link)}" placeholder="Xplay link (https://…)" autocomplete="off"></div>`:''}`;
-    const old=t?t.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<a class="mrow lock" href="#match/${esc(t.id)}" data-act="gotab" data-id="${esc(t.id)}" data-v="${i}"><span></span><span class="mno">${i+1}</span><span class="mnm">${esc(m.map||'Forfeit')}</span>${scoreHTML(p,q)}<span class="mu">${m.mr?'MR'+m.mr:''}</span><span class="mnote mu">${m.demo?'Demo uploaded':'No demo'}</span><span class="mgo">${IC.right||'›'}</span></a>`}).join(''):'';
+    const old=t?t.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<div class="mrow lock"><span></span><span class="mno">${i+1}</span><span class="mnm">${esc(m.map)}</span>${scoreHTML(p,q)}<span class="mu">${m.mr?'MR'+m.mr:''}</span><span class="mnote mu">Already in this match</span><span></span></div>`}).join(''):'';
     const n0=t?t.maps.length:0;
-    const rows=fs.map((f,i)=>{const r=f.res,p=r.a1+r.a2+r.ao,q=r.b1+r.b2+r.bo,j=fi(f);if(f.dup===undefined)f.dup=findDup(r);const ds=f.dup&&D.series.find(x=>x.id===f.dup.id);
+    const rows=fs.map((f,i)=>{const r=f.res,p=r.a1+r.a2+r.ao,q=r.b1+r.b2+r.bo,j=fi(f);
       return `<div class="mrow${f.inc?'':' off'}" data-f="${j}"><span class="hdl" title="Drag to change the order or move to another match">${IC.grip}</span><span class="mno">${n0+i+1}</span><span class="mnm">${esc(niceMap(r.map))}</span>${scoreHTML(p,q)}${mrSel(r.mr,`data-ik="mr" data-f="${j}"`)}
-        <span class="mnote">${ds?`<a class="dupl" href="#match/${esc(ds.id)}" data-act="gotab" data-id="${esc(ds.id)}" data-v="${f.dup.i}" data-tip="${esc(`Already uploaded: ${ds.A} vs ${ds.B}, map ${f.dup.i+1}`)}">Already uploaded: ${esc(ds.A)} vs ${esc(ds.B)}, map ${f.dup.i+1}</a>`:`<span class="mu">${esc(f.name)}</span>`}</span>
+        <span class="mnote"><span class="mu">${esc(f.name)}</span></span>
         <span class="macts">${i?ib('iup','up','Move up',`data-f="${j}"`):'<i class="ibx"></i>'}${i<fs.length-1?ib('idn','down','Move down',`data-f="${j}"`):'<i class="ibx"></i>'}${ib('iflip','swap','Swap the two teams on this map',`data-f="${j}"`)}${ib('irm','x','Remove this map',`data-f="${j}"`)}</span></div>`}).join('');
     const pa=uniqP(fs,'a'),pb=uniqP(fs,'b');
     return `<div class="box ig" data-g="${g.id}">${head}${fields}
@@ -2250,7 +2243,6 @@ document.addEventListener('click',e=>{
   if(a==='tab'){const id=view()[1];U.mapTab={...(U.mapTab||{}),[id]:b.dataset.v==='all'?'all':+b.dataset.v};saveUI();render()}
   if(a==='side'){U.side=b.dataset.v;saveUI();render()}
   if(a==='eco'){U.eco=!U.eco;saveUI();render()}
-  if(a==='gotab'){U.mapTab={...(U.mapTab||{}),[b.dataset.id]:+b.dataset.v};saveUI();return}
   if(a==='pex'&&!RO()){const s=D.series.find(x=>x.id===view()[1]),m=s&&s.maps[+b.dataset.m],sid=b.dataset.v;if(m){const l=(m.ex||[]).filter(x=>x!==sid);if(!isEx(m,sid))l.push(sid);if(l.length)m.ex=l;else delete m.ex;commit();TIP.hidden=true;render()}}
   if(a==='gfo'){U.gfo=U.gfo===b.dataset.v?'':b.dataset.v;saveUI();renderFilters()}
   if(a==='gtog'){const k=b.dataset.k,v=b.dataset.v;let l=Array.isArray(U.gf[k])?[...U.gf[k]]:U.gf[k]?[String(U.gf[k])]:[];l=l.includes(v)?l.filter(x=>x!==v):[...l,v];U.gf[k]=l.length?l:'';saveUI();render();return}
