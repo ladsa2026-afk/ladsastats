@@ -683,8 +683,10 @@ function menA(sid,nm,seen){return `<a class="pmen" href="#player/${esc(sid)}" da
 
 /* team pictures live in settings.timg, keyed by lower-case team name */
 const timg=t=>(D.settings.timg||{})[String(t||'').trim().toLowerCase()]||'';
-const tLogo=(t,cls,txt)=>{const i=timg(t),x=txt??((String(t||'').trim()[0]||'?').toUpperCase());return i?`<span class="${cls} hasimg" style="--h:${hue(t)}"><img src="${esc(i)}" alt=""></span>`:`<span class="${cls}" style="--h:${hue(t)}">${esc(x)}</span>`};
-const initials=t=>String(t).trim().split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()||'?';
+/* logo letters skip the "Team" in names like "Team Lars" */
+const noTeam=t=>String(t||'').trim().replace(/^team\s+(?=\S)/i,'');
+const tLogo=(t,cls,txt)=>{const i=timg(t),x=txt??((noTeam(t)[0]||'?').toUpperCase());return i?`<span class="${cls} hasimg" style="--h:${hue(t)}"><img src="${esc(i)}" alt=""></span>`:`<span class="${cls}" style="--h:${hue(t)}">${esc(x)}</span>`};
+const initials=t=>noTeam(t).split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()||'?';
 function normD(o){
   const d=blankD();if(!o||typeof o!=='object')return d;
   if(Array.isArray(o))o={matches:o};
