@@ -207,11 +207,6 @@ document.addEventListener('submit',async e=>{
     let n=0;for(const x of D.series){if(same(x.A,old)){x.A=nw;x.An=true;n++}if(same(x.B,old)){x.B=nw;x.Bn=true;n++}}
     {const ti=D.settings.timg||{},ko=old.trim().toLowerCase(),kn=nw.trim().toLowerCase();if(ti[ko]&&ko!==kn){ti[kn]=ti[ko];delete ti[ko]}}
     U.sel=U.sel.map(x=>same(x,old)?nw:x);U.trn='';commit();toast(`Renamed in ${n} match${n===1?'':'es'}`);location.hash=tlink(nw);render();return}
-  if(f.id==='tnf'){e.preventDefault();if(RO())return;const s=D.series.find(x=>x.id===f.dataset.id);if(!s){TNM=null;render();return}
-    /* an empty box goes back to the automatic name */
-    const nx=(k,g)=>{const v=f.elements[k].value.trim();if(!v)return {v:autoNameFor(serStarters(s,g))||s[k],n:false};return v===s[k]?{v,n:s[k+'n']}:{v,n:true}},x=nx('A','a'),y=nx('B','b');
-    if(same(x.v,y.v)){toast('Pick two different names');return}
-    s.A=x.v;s.An=!!x.n;s.B=y.v;s.Bn=!!y.n;TNM=null;commit();toast('Team names saved');render();return}
   if(f.id==='authf'){e.preventDefault();authSubmit(f)}
   if(f.id==='mef'){e.preventDefault();const n=f.n.value.trim().slice(0,32);const {error}=await SB.from('profiles').update({display_name:n}).eq('id',ME.id);if(error){toast('Couldn’t save');return}ME.display_name=n;PROF.set(ME.id,ME);toast('Profile saved');route()}
   if(f.id==='mepw'){e.preventDefault();const {error}=await SB.auth.updateUser({password:f.p.value});toast(error?'Couldn’t change the password':'Password changed');f.reset()}
@@ -631,8 +626,6 @@ function autoOrder(R,ctx){
   return order;
 }
 let AUTOSEQ=0;
-/* the match whose team names are being changed on the match page */
-let TNM=null;
 function autoTeams(){
   const ctx=autoTeamsPrep(),ti=D.settings.timg||(D.settings.timg={});
   const L=[...D.series].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
@@ -1221,13 +1214,11 @@ function renderMatch(id){
   const played=s.maps.reduce((t,m)=>t+mapSecs(m),0),breaks=Math.max(0,s.maps.length-1)*300;
   let endTip='';if(s.time&&played){const [hh,mm]=s.time.split(':').map(Number),st=hh*60+mm,en=st+Math.round((played+breaks)/60),f=x=>`${String(Math.floor(x/60)%24).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`,dur=en-st;
     endTip=`Started ${s.time}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m`}
-  const tn=TNM===s.id&&!RO();
-  const bname=(k,g)=>tn?`<span class="btl">${logo(s[k])}<input class="tni" form="tnf" name="${k}" value="${esc(s[k])}" maxlength="80" placeholder="${esc(autoNameFor(serStarters(s,g))||s[k])}" aria-label="Team name" autocomplete="off"></span>`:`<a class="btl" href="${tlink(s[k])}">${logo(s[k])}<b>${esc(s[k])}</b></a>`;
   const head=`<div class="bnr" style="--ha:${hue(s.A)};--hb:${hue(s.B)}">
-    <div class="bt">${bname('A','a')}<span class="${wc(top[0],top[1])}">${top[0]}</span></div>
+    <div class="bt"><a class="btl" href="${tlink(s.A)}">${logo(s.A)}<b>${esc(s.A)}</b></a><span class="${wc(top[0],top[1])}">${top[0]}</span></div>
     <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b></div>
-    <div class="bt">${bname('B','b')}<span class="${wc(top[1],top[0])}">${top[1]}</span></div>
-    <div class="bact edit-only">${tn?`<form id="tnf" data-id="${esc(s.id)}"><button type="submit" class="sm">Save names</button><button type="button" class="sm" data-act="tnx">Cancel</button></form>`:`<button type="button" class="sm" data-act="tnm" data-id="${esc(s.id)}">Rename teams</button><button type="button" class="sm" data-act="edit" data-id="${esc(s.id)}">Edit maps and details</button><button type="button" class="sm" data-act="del" data-id="${esc(s.id)}">Delete</button>`}</div>
+    <div class="bt"><a class="btl" href="${tlink(s.B)}">${logo(s.B)}<b>${esc(s.B)}</b></a><span class="${wc(top[1],top[0])}">${top[1]}</span></div>
+    <div class="bact edit-only"><button type="button" class="sm" data-act="edit" data-id="${esc(s.id)}">Edit maps and details</button><button type="button" class="sm" data-act="del" data-id="${esc(s.id)}">Delete</button></div>
   </div>`;
   /* info box: your own text plus the Xplay link, only when there is something to show */
   const MSEEN=new Set(),lk=t=>richText(t,MSEEN);
@@ -2241,8 +2232,6 @@ document.addEventListener('click',e=>{
   if(a==='drawer'){document.body.classList.toggle('dopen');return}
   if(a==='timg'){const t=b.dataset.v;pickFile('image/*').then(async([f])=>{if(!f)return;try{const url=await smallImage(f,256);D.settings.timg={...(D.settings.timg||{}),[t.trim().toLowerCase()]:url};commit();render();toast('Team picture saved')}catch(x){toast('Couldn’t read that image')}});return}
   if(a==='timgx'){const t=b.dataset.v,k=t.trim().toLowerCase(),old=(D.settings.timg||{})[k];if(D.settings.timg)delete D.settings.timg[k];commit();render();toast('Team picture removed',()=>{D.settings.timg={...(D.settings.timg||{}),[k]:old};commit();render()});return}
-  if(a==='tnm'&&!RO()){TNM=b.dataset.id;render();setTimeout(()=>$('.tni')?.select(),20);return}
-  if(a==='tnx'){TNM=null;render();return}
   if(a==='trn'){U.trn=b.dataset.v;render();setTimeout(()=>$('#trnf input')?.select(),20);return}
   if(a==='trnx'){U.trn='';render();return}
   if(a==='potw'){e.preventDefault();U.gf.from=b.dataset.from;U.gf.to=b.dataset.to;U.gf.time='';U.lbWk={from:b.dataset.from,to:b.dataset.to,sid:b.dataset.sid};U.lbMin='1';saveUI();if(location.hash==='#leaders')render();else location.hash='#leaders';return}

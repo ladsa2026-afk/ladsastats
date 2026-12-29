@@ -1641,7 +1641,3 @@ h2:has(.apq){display:flex;align-items:center;gap:8px}
 html.pub .exb{display:none!important}
 
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}
-/* match page: change team names in the banner */
-#tnf{display:flex;gap:4px;margin:0}
-.tni{width:100%;max-width:280px;text-align:center;font-weight:700;font-size:16px}
-@media(max-width:760px){.bnr:has(.tni){grid-template-columns:1fr 1fr!important}.bnr:has(.tni) .bc{display:none}.bnr:has(.tni) .bt{min-width:0}.tni{font-size:16px;padding:0 6px}}
