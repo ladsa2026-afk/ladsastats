@@ -483,6 +483,15 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const today=()=>ymd(new Date());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const fmtD=s=>{const [y,m,d]=String(s).split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''};
+/* when each map started and ended (minutes after midnight). A start time set by an admin wins;
+   otherwise a map starts 5 minutes after the one before ends, and the first map starts at the match time.
+   A map's length comes from its demo. */
+const mapSecs=m=>m.len||(m.demo?.rd?m.demo.rd.reduce((t,r)=>t+(r.d||0)+20,0):0);
+const hm2m=t=>{if(!/^\d\d:\d\d$/.test(t||''))return null;const [h,m]=t.split(':').map(Number);return h*60+m};
+const m2hm=x=>`${String(Math.floor(x/60)%24).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`;
+function mapTimes(s){let cur=hm2m(s.time);return s.maps.map((m,i)=>{
+  const st=hm2m(m.t)??(i===0?hm2m(s.time):cur);if(st==null||m.ff){return null}
+  const len=mapSecs(m),en=len?st+Math.round(len/60):null;cur=en!=null?en+5:null;return {st,en,set:!!m.t}})}
 const fmtDay=s=>{const [y,m,d]=String(s).split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):''};
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
 const num=x=>Number.isInteger(x)?String(x):x.toFixed(1);
@@ -602,6 +611,7 @@ function cleanMap(r){
   for(const w of ['a','b'])for(const sd of ['T','CT']){const src=r.stats?.[w]?.[sd]||{};for(const k in src){const v=nv(src[k]);if(v!=='')s[w][sd][String(k)]=v}}
   const mrv=parseInt(r.mr,10);const m={map:String(r.map||'').trim(),mr:mrv>0&&mrv<=30?mrv:0,len:Math.max(0,parseInt(r.len,10)||0),st:r.st==='CT'?'CT':'T',a1:n(r.a1),b1:n(r.b1),a2:n(r.a2),b2:n(r.b2),ao:n(r.ao),bo:n(r.bo),p1:['a','b'].includes(r.p1)?r.p1:'',p2:['a','b'].includes(r.p2)?r.p2:'',stats:s};if(r.ff==='a'||r.ff==='b')m.ff=r.ff;
   {const u=safeUrl(String(r.link||'').trim());if(u)m.link=u}
+  if(/^\d\d:\d\d$/.test(r.t||''))m.t=r.t;
   if(Array.isArray(r.ex)){const e=[...new Set(r.ex.map(x=>String(x||'').trim()).filter(Boolean))].slice(0,20);if(e.length)m.ex=e}
   const d=cleanDemo(r.demo);if(d)m.demo=d;return m;
 }
@@ -1087,7 +1097,7 @@ function perfView(s,m){
     const mi=s.maps.indexOf(m),sw=i=>swingPct(P[i].all)??0;
     let sel=P.findIndex(p=>p.sid===U.swp);if(sel<0)sel=[...P.keys()].sort((a,b)=>sw(b)-sw(a))[0];
     const [rmi,rr]=String(U.swr||'').split(':'),openR=U.swr&&U.swrId===s.id&&+rmi===mi&&R[+rr]?+rr:null;
-    const me=P[sel],myG=me.g,mine=myG==='a'?s.A:s.B,them=myG==='a'?s.B:s.A,myCol=myG==='a'?TCA:TCB,half=d.half||R.length;
+    const me=P[sel],myG=me.g,mine=myG==='a'?s.A:s.B,them=myG==='a'?s.B:s.A,myCol=myG==='a'?TCA:TCB,half=d.half||R.length,swGap=r=>r&&r<R.length&&(r===half||(r>2*half-1&&(r-2*half)%3===0));
     const val=i=>openR!=null?(rs[openR]?.[i]||0)*100:sw(i),fmt=v=>(v>0?'+':'')+v.toFixed(2)+'%',cls=v=>v>0.005?'W':v<-0.005?'L':'';
     const card=i=>`<button type="button" class="rsc${i===sel?' on':''}" data-act="swp" data-v="${esc(P[i].sid)}">${av(P[i].sid,38,P[i].name)}<span><b>${esc(pName(P[i].sid,P[i].name))}</b><em class="${cls(val(i))}">${fmt(val(i))}</em></span></button>`;
     const W=720,H=262,pl=8,pr=48,top=16,bot=10;
@@ -1095,7 +1105,7 @@ function perfView(s,m){
     if(openR==null){
       const vals=R.map((x,r)=>(rs[r]?.[sel]||0)*100),mx=Math.max(20,...vals.map(Math.abs)),lim=Math.ceil(mx/20)*20,cw=(W-pl-pr)/R.length,Y=v=>top+(H-top-bot)*(0.5-v/(2*lim));
       for(let v=-lim;v<=lim;v+=lim/2)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" class="${v===0?'rsz':'rsg'}"/><text x="${W-pr+8}" y="${Y(v)+3.5}" class="fx">${v>0?'+':''}${Math.round(v)} %</text>`;
-      if(half<R.length)g+=`<line x1="${pl+half*cw}" x2="${pl+half*cw}" y1="${top}" y2="${H-bot}" class="rsh"/>`;
+      R.forEach((x,r)=>{if(swGap(r))g+=`<line x1="${pl+r*cw}" x2="${pl+r*cw}" y1="${top}" y2="${H-bot}" class="rsh"/>`});
       R.forEach((x,r)=>{const v=vals[r],cx=pl+r*cw+cw/2,bw=Math.max(4,Math.min(14,cw*0.5)),y0=Y(0),y1=Y(v),[w,why]=d.rounds[r],won=w===myG;
         const k=x.ki.filter(z=>z[0]===sel&&P[z[1]]?.g!==myG&&!(z[3]&256)).length,died=x.ki.some(z=>z[1]===sel),dmg=(x.dm||[]).filter(z=>z[0]===sel&&P[z[1]]?.g!==myG).reduce((t,z)=>t+z[2],0);
         const tip=`Round ${r+1}: ${fmt(v)}\n${won?'Won':'Lost'} (${WHY[why]})\n${k} kill${k===1?'':'s'}${x.dm?`, ${dmg} damage`:''}, ${died?'died':'survived'}\nClick for the round`;
@@ -1138,7 +1148,7 @@ function perfView(s,m){
       });
       body+=`<details class="rsev"><summary>All events</summary><div class="scroll"><table class="rdt"><thead><tr><th>Time</th><th>Event</th><th class="n">Alive</th><th class="n">${esc(mine)} win %</th><th>Swing</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details>`;
     }
-    const strip=R.map((x,r)=>{const [w,why]=d.rounds[r];return `${r===half&&half<R.length?'<span class="rsgap"></span>':''}<button type="button" class="rsi${openR===r?' on':''}" style="color:${w==='a'?TCA:TCB}" data-act="swr" data-v="${openR===r?'':mi+':'+r}" data-tip="${esc(`Round ${r+1}: ${w==='a'?s.A:s.B} (${WHY[why]})`)}">${ICO[why]||ICO.other}</button>`}).join('');
+    const strip=R.map((x,r)=>{const [w,why]=d.rounds[r];return `${swGap(r)?'<span class="rsgap"></span>':''}<button type="button" class="rsi${openR===r?' on':''}" style="color:${w==='a'?TCA:TCB}" data-act="swr" data-v="${openR===r?'':mi+':'+r}" data-tip="${esc(`Round ${r+1}: ${w==='a'?s.A:s.B} (${WHY[why]})`)}">${ICO[why]||ICO.other}</button>`}).join('');
     const hv=openR!=null?(rs[openR]?.[sel]||0)*100:sw(sel);
     swing=`<div class="box"><h2><span>Round swing</span></h2><div class="rsw swdet">
       <div class="rsrow">${iA.map(card).join('')}</div>
@@ -1210,10 +1220,9 @@ function renderMatch(id){
   const logo=t=>tLogo(t,'blg',initials(t));
   const what=one?esc(s.maps[0].map):'Best of '+s.bo,big=s.time?esc(s.time):what;
   /* end time: start + every map's length (from the demo), plus a short break between maps */
-  const mapSecs=m=>m.len||(m.demo?.rd?m.demo.rd.reduce((t,r)=>t+(r.d||0)+20,0):0);
-  const played=s.maps.reduce((t,m)=>t+mapSecs(m),0),breaks=Math.max(0,s.maps.length-1)*300;
-  let endTip='';if(s.time&&played){const [hh,mm]=s.time.split(':').map(Number),st=hh*60+mm,en=st+Math.round((played+breaks)/60),f=x=>`${String(Math.floor(x/60)%24).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`,dur=en-st;
-    endTip=`Started ${s.time}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m`}
+  const MT=mapTimes(s),mts=MT.filter(Boolean),last=[...mts].reverse().find(x=>x.en!=null);
+  let endTip='';if(mts.length&&last){const st=mts[0].st,en=last.en+(last.en<st?1440:0),f=m2hm,dur=en-st;
+    endTip=`Started ${f(st)}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m${s.maps.length>1?'\n'+s.maps.map((m,i)=>MT[i]?`\n${m.map||'Map '+(i+1)}: ${f(MT[i].st)}${MT[i].en!=null?'–'+f(MT[i].en):''}`:'').join(''):''}`}
   const head=`<div class="bnr" style="--ha:${hue(s.A)};--hb:${hue(s.B)}">
     <div class="bt"><a class="btl" href="${tlink(s.A)}">${logo(s.A)}<b>${esc(s.A)}</b></a><span class="${wc(top[0],top[1])}">${top[0]}</span></div>
     <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b></div>
@@ -1227,7 +1236,7 @@ function renderMatch(id){
   s.maps.forEach((m,k)=>(m.ex||[]).forEach(sid=>{const p=m.demo?.players.find(z=>z.sid===sid);if(!p)return;
     noteP.push(`<p>* ${menA(sid,p.name,MSEEN)} sin rating på map ${k+1}${m.map?` (${esc(m.map)})`:''} blir ikke telt. Ratingen vises bare her og teller ikke med i statistikken.</p>`)}));
   const xl=[...(l?[['Series',l]]:[]),...s.maps.map((m,k)=>m.link?[`Map ${k+1}: ${m.map}`,m.link]:null).filter(Boolean)];
-  const info=noteP.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map||'Forfeit')}</b><span class="mms">${m.ff?`<b class="${wc(p,q)}">${p>q?'W':'FF'}</b><i>–</i><b class="${wc(q,p)}">${q>p?'W':'FF'}</b>`:`<b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b>`}</span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${noteP.map(x=>x).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
+  const info=noteP.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}${MT[i]?esc(`, ${m2hm(MT[i].st)}${MT[i].en!=null?'–'+m2hm(MT[i].en):''}`):''}"><span class="mu">${i+1}</span><b>${esc(m.map||'Forfeit')}</b><span class="mms">${m.ff?`<b class="${wc(p,q)}">${p>q?'W':'FF'}</b><i>–</i><b class="${wc(q,p)}">${q>p?'W':'FF'}</b>`:`<b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b>`}</span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${noteP.map(x=>x).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
   /* players of the shown maps */
   const shown=(mi==='all'?s.maps:[s.maps[mi]]).filter(m=>m&&m.demo);
   const team=g=>{const M=new Map();for(const m of shown)for(const p of m.demo.players){if(p.g!==g)continue;const z=M.get(p.sid)||{sid:p.sid,name:p.name,lastName:p.name,o:zero(),wk:{},mp:new Set()};z.mp.add(s.maps.indexOf(m));sumO(z.o,p[sk]);for(const w in p.wk||{}){const q=z.wk[w]||(z.wk[w]={k:0});q.k+=p.wk[w].k}M.set(p.sid,z)}
@@ -1294,9 +1303,9 @@ function renderMatch(id){
   const si=D.series.indexOf(s),before=z=>z===s||z.date<s.date||(z.date===s.date&&(z.time&&s.time?z.time<s.time||(z.time===s.time&&D.series.indexOf(z)<si):D.series.indexOf(z)<si));
   const pair=D.series.filter(z=>((same(z.A,s.A)&&same(z.B,s.B))||(same(z.A,s.B)&&same(z.B,s.A)))&&before(z)).sort(byDate);
   let wa=0,wb=0,ot=0;const hr=[];
-  for(const z of pair)for(const m of z.maps){if(m.ff)continue;const [p,q]=mapScore(m),ma=same(z.A,s.A)?p:q,mb=same(z.A,s.A)?q:p;if(ma>mb)wa++;else if(mb>ma)wb++;if(m.ao||m.bo)ot++;hr.push({z,m,ma,mb})}
+  for(const z of pair)for(const m of z.maps.slice().reverse()){if(m.ff)continue;const [p,q]=mapScore(m),ma=same(z.A,s.A)?p:q,mb=same(z.A,s.A)?q:p;if(ma>mb)wa++;else if(mb>ma)wb++;if(m.ao||m.bo)ot++;hr.push({z,m,ma,mb})}
   body+=`<div class="box"><h2><span>Head to head</span></h2><div class="h2s"><div>${esc(s.A)}</div><div><b>${wa}</b><small>Wins</small></div><div><b>${ot}</b><small>Overtimes</small></div><div><b>${wb}</b><small>Wins</small></div><div style="justify-content:flex-end">${esc(s.B)}</div></div>
-    <div class="scroll"><table class="h2l"><tbody>${hr.map(({z,m,ma,mb},i)=>{const gi=[...new Set(hr.slice(0,i+1).map(h=>h.z.id))].length-1,first=!i||hr[i-1].z.id!==z.id;return `<tr data-href="#match/${esc(z.id)}" style="cursor:pointer" class="${[gi%2?'g2':'g1',z.id===s.id?'cur':''].join(' ')}"><td class="mu">${esc(dmy(z.date))}</td><td class="${ma>mb?'b':''}">${esc(s.A)}</td><td class="${mb>ma?'b':''}">${esc(s.B)}</td><td class="mu">${first?`${z.time?esc(z.time):'BO'+z.bo}${sLab(z)?' '+esc(sLab(z)):''}`:''}</td><td class="mu">${esc(m.map)}</td><td class="n"><span class="${wc(ma,mb)}">${ma}</span> - <span class="${wc(mb,ma)}">${mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
+    <div class="scroll"><table class="h2l"><tbody>${hr.map(({z,m,ma,mb},i)=>{const gi=[...new Set(hr.slice(0,i+1).map(h=>h.z.id))].length-1,first=!i||hr[i-1].z.id!==z.id;return `<tr data-href="#match/${esc(z.id)}" style="cursor:pointer" class="${[gi%2?'g2':'g1',z.id===s.id?'cur':''].join(' ')}"><td class="mu">${esc(dmy(z.date))}</td><td class="${ma>mb?'b':''}">${esc(s.A)}</td><td class="${mb>ma?'b':''}">${esc(s.B)}</td><td class="mu">${(()=>{const t=mapTimes(z)[z.maps.indexOf(m)],own=t&&t.set?m2hm(t.st):'';return first?`${own||(z.time?esc(z.time):'BO'+z.bo)}${sLab(z)?' '+esc(sLab(z)):''}`:own})()}</td><td class="mu">${esc(m.map)}</td><td class="n"><span class="${wc(ma,mb)}">${ma}</span> - <span class="${wc(mb,ma)}">${mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
   /* page tabs: Overview / Performance / Economy */
   const pg=U.mpage||'overview',anyDemo=s.maps.some(m=>m.demo);
   const ptabs=`<div class="tabs mpt">${[['overview','Overview'],['perf','Performance'],['eco','Economy']].map(([k,l])=>`<button type="button" data-act="mpage" data-v="${k}" class="${pg===k?'on':''}"${k!=='overview'&&!anyDemo?' disabled title="Needs a demo"':''}>${l}</button>`).join('')}</div>`;
@@ -2066,7 +2075,7 @@ function renderAdd(){
       <span class="mnote">${m.demo?`<span class="dmk">Demo</span>`:'<span class="mu" title="No demo, so only the score is saved">Score only</span>'}</span>
       <span class="macts">${i?ib('eup','up','Move up',`data-i="${i}"`):'<i class="ibx"></i>'}${i<d.maps.length-1?ib('edn','down','Move down',`data-i="${i}"`):'<i class="ibx"></i>'}${ib('eflip','swap','Swap the two teams on this map',`data-i="${i}"`)}${ib('erep','up2',m.demo?'Replace the demo':'Upload the demo for this map',`data-i="${i}"`)}
         <select class="mmv" data-mk="move" data-i="${i}" aria-label="Move to another match" title="Move to another match"><option value="">Move…</option><option value="new">To a new match</option>${others.map(x=>`<option value="${esc(x.id)}">To ${esc(`${x.A} vs ${x.B}, ${dmy(x.date)}`)}</option>`).join('')}</select>
-        ${ib('erm','x','Remove this map',`data-i="${i}"`)}</span>${m.demo?`<span class="dfl" title="${esc(m.demo.file||'')}">${m.demo.file?esc(m.demo.file):'Demo file name wasn’t saved for this map'}</span>`:''}<input class="mlk" type="url" data-mk="link" data-i="${i}" value="${esc(m.link||'')}" placeholder="Xplay link for ${esc(m.map||'this map')}" autocomplete="off" aria-label="Xplay link for this map"></div>`}).join('');
+        ${ib('erm','x','Remove this map',`data-i="${i}"`)}</span>${m.demo?`<span class="dfl" title="${esc(m.demo.file||'')}">${m.demo.file?esc(m.demo.file):'Demo file name wasn’t saved for this map'}</span>`:''}<span class="mlr"><input class="mtm" type="time" data-mk="t" data-i="${i}" value="${esc(m.t||'')}" aria-label="Map start time" data-tip="When this map started"><input class="mlk" type="url" data-mk="link" data-i="${i}" value="${esc(m.link||'')}" placeholder="Xplay link for ${esc(m.map||'this map')}" autocomplete="off" aria-label="Xplay link for this map"></span></div>`}).join('');
   const pend=ED.pend.map(p=>`<div class="mrow lock"><span></span><span></span><span class="mnm">${esc(p.name)}</span><span></span><span></span><span class="mnote">${p.err?`<span class="err">${esc(p.err)}</span>`:'<span class="prog"><i></i></span> <span class="mu">Reading</span>'}</span><span class="macts">${p.err?ib('epx','x','Hide',`data-p="${ED.pend.indexOf(p)}"`):''}</span></div>`).join('');
   const nM=d.maps.length,bo=+d.bo;
   $('#af').innerHTML=`<div class="box"><h2>Edit match <small><a href="#match/${esc(s.id)}">Back to the match</a></small></h2><div class="fg">
@@ -2144,6 +2153,7 @@ $('#af').addEventListener('input',e=>{
     if(k==='map')m.map=t.value;
     if(k==='ff')m.ff=t.value==='b'?'b':'a';
     if(k==='link')m.link=t.value.trim();
+    if(k==='t'){if(/^\d\d:\d\d$/.test(t.value))m.t=t.value;else delete m.t}
     if(k==='mr')m.mr=+t.value;
     if(k==='sa'||k==='sb'){const v=Math.max(0,parseInt(t.value,10)||0);if(k==='sa'){m.a1=v;m.a2=0;m.ao=0}else{m.b1=v;m.b2=0;m.bo=0}}
     if(k==='move'&&t.value){const to=t.value,[mm]=d.maps.splice(i,1);d.moves.push({m:mm,to});ED.undo={msg:`${mm.map||'The map'} will move when you save.`,fn:()=>{const j=d.moves.findIndex(x=>x.m===mm);if(j>-1)d.moves.splice(j,1);d.maps.splice(i,0,mm)}};renderAdd()}
@@ -2161,7 +2171,7 @@ $('#af').addEventListener('submit',e=>{
   else if(String(d.link||'').trim()&&!safeUrl(String(d.link).trim()))er='The series link should start with https://';
   else if(ms.some(m=>m.link&&!safeUrl(m.link))){const k=ms.findIndex(m=>m.link&&!safeUrl(m.link));er=`The Xplay link for map ${k+1} should start with https://`}
   if(er){$('#err').textContent=er;return}
-  const s=cleanSeries({...d,A,B,link:String(d.link||'').trim(),notes:String(d.notes||'').trim(),maps:ms});fixBo(s);
+  const s=cleanSeries({...d,A,B,link:String(d.link||'').trim(),notes:String(d.notes||'').trim(),maps:ms});fixBo(s);if(s.maps[0]?.t)s.time=s.maps[0].t;
   const i=D.series.findIndex(x=>x.id===editing);if(i>-1)D.series[i]=s;
   const nw=d.moves.filter(x=>x.to==='new').map(x=>x.m);
   if(nw.length){const ns=cleanSeries({...s,id:uid(),cid:'',link:'',notes:'',bo:nw.length>3?5:nw.length>1?3:1,maps:nw});D.series.push(ns)}

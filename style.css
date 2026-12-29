@@ -1140,8 +1140,10 @@ td.nw{white-space:nowrap}
 .minfo .xpr span{color:#9a9290;white-space:nowrap}
 .minfo .xpr a{color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline;text-underline-offset:3px}
 .minfo .xpr a:hover{color:var(--ac)}
-.mrow .mlk{grid-column:3/-1;min-height:28px!important;font-size:12px;padding:0 8px;margin-top:-2px;background:#141313;border:1px solid #2a2626;color:#c9c2bf}
-@media(max-width:760px){.mrow .mlk{grid-column:1/-1}}
+.mrow .mlr{grid-column:3/-1;display:flex;gap:6px;margin-top:-2px;min-width:0}
+.mrow .mlk,.mrow .mtm{min-height:28px!important;font-size:12px;padding:0 8px;background:#141313;border:1px solid #2a2626;color:#c9c2bf}
+.mrow .mlk{flex:1;min-width:0}.mrow .mtm{width:96px!important;flex:none;color-scheme:dark}
+@media(max-width:760px){.mrow .mlr{grid-column:1/-1}}
 /* clutches */
 .cgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
 .cgrid .box{margin-bottom:12px}
