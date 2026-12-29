@@ -1642,4 +1642,10 @@ h2:has(.apq){display:flex;align-items:center;gap:8px}
 .exb.on{background:var(--ac)!important;color:#fff!important;border-color:var(--ac)!important}
 html.pub .exb{display:none!important}
 
+/* economy: one round history with a split at every half */
+.erh.erh1{width:auto;min-width:max-content;gap:3px 2px}
+@media(min-width:761px){.erh.erh1{min-width:0}}
+.erh1 .erc .bico{width:100%;max-width:18px}
+.erh1 .ern{padding-right:10px}
+
 header{background:#1a1919;border-bottom:2px solid var(--ac)}header h1{color:#fff;font-size:17px;font-weight:800}

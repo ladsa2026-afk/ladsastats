@@ -1190,7 +1190,9 @@ function ecoView(s,m){
   let g='';const step=mxE>40000?10000:mxE>16000?5000:mxE>6000?2000:1000;
   for(let v=0;v<=mxE;v+=step)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2c2828"/><text x="${pl-6}" y="${Y(v)+3.5}" text-anchor="end" class="fx">${(v/1000).toFixed(v%1000?1:0)}k</text>`;
   for(const [v,l,c] of [[3900*n,'Full buy','#c9d34a'],[1000*n,'Eco','#e8b04a']])g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-opacity=".7"/><text x="${W-pr+5}" y="${Y(v)+3.5}" class="fx" fill="${c}" style="fill:${c}">${l}</text>`;
-  if(half<R.length)g+=`<line x1="${(X(half-1)+X(half))/2}" x2="${(X(half-1)+X(half))/2}" y1="${top}" y2="${H-bot}" stroke="#4a4444" stroke-dasharray="3 3"/>`;
+  /* a split at every half, overtime halves too */
+  const gap=r=>r&&r<R.length&&(r===half||(r>2*half-1&&(r-2*half)%3===0));
+  R.forEach((x,r)=>{if(gap(r))g+=`<line x1="${(X(r-1)+X(r))/2}" x2="${(X(r-1)+X(r))/2}" y1="${top}" y2="${H-bot}" stroke="#4a4444" stroke-dasharray="3 3"/>`});
   const line=(k,col,dash)=>`<polyline fill="none" stroke="${col}" stroke-width="2" ${dash?'stroke-dasharray="5 4"':''} points="${R.map((x,r)=>X(r)+','+Y(x.eq[k])).join(' ')}"/>`;
   g+=line(0,TCA)+line(1,TCB,1);
   R.forEach((x,r)=>{const w=d.rounds[r][0];for(const [k,gg,col,nn] of [[0,'a',TCA,na],[1,'b',TCB,nb]]){const won=w===gg,tip=`Round ${r+1}: ${gg==='a'?s.A:s.B}\n$${x.eq[k].toLocaleString('en')} equipment\n${buyType(x.eq[k],nn,isP(r))}, ${won?'won':'lost'}`;
@@ -1201,9 +1203,10 @@ function ecoView(s,m){
   const br=(k,gg,nn)=>{const c={};BUYS.forEach(b=>c[b]={p:0,w:0});R.forEach((x,r)=>{const b=buyType(x.eq[k],nn,isP(r));c[b].p++;if(d.rounds[r][0]===gg)c[b].w++});
     return `<table class="ebt"><tbody>${BUYS.map(b=>`<tr><td>${bico(b)} ${b} rounds <small class="mu">${b==='Pistol'?'':b==='Eco'?`(under $${(1000*nn/1000).toFixed(0)}k)`:b==='Semi-eco'?`($${nn}k-${2*nn}k)`:b==='Semi-buy'?`($${2*nn}k-${(3.9*nn).toFixed(1)}k)`:`($${(3.9*nn).toFixed(1)}k+)`}</small></td><td class="n">${c[b].p} <span class="mu">(${c[b].w} won)</span></td></tr>`).join('')}</tbody></table>`};
   const breakdown=`<div class="box"><h2><span>Round breakdown by round start equipment value</span></h2><div class="ebg"><div><h3>${esc(s.A)}</h3>${br(0,'a',na)}</div><div><h3>${esc(s.B)}</h3>${br(1,'b',nb)}</div></div></div>`;
-  /* round history by half */
-  const parts=[['First half',0,Math.min(half,R.length)],...(half<R.length?[['Second half',half,Math.min(2*half,R.length)]]:[]),...(R.length>2*half?[['Overtime',2*half,R.length]]:[])];
-  const hist=parts.map(([t,a,b])=>`<div class="box"><h2><span>${t} round history</span></h2><div class="scroll"><div class="erh" style="grid-template-columns:120px repeat(${b-a},26px)">${[['a',0,na,s.A,TCA],['b',1,nb,s.B,TCB]].map(([gg,k,nn,name,col])=>`<span class="ern">${esc(name)}</span>${R.slice(a,b).map((x,j)=>{const r=a+j,won=d.rounds[r][0]===gg,bt=buyType(x.eq[k],nn,isP(r));return `<span class="erc${won?' w':''}" style="${won?`color:${col}`:''}" data-tip="${esc(`Round ${r+1}: ${name}\n${bt}, $${x.eq[k].toLocaleString('en')}\n${won?'Won':'Lost'}`)}">${bico(bt)}</span>`}).join('')}`).join('')}<span></span>${R.slice(a,b).map((x,j)=>`<span class="ernum">${a+j+1}</span>`).join('')}</div></div></div>`).join('');
+  /* one round history, split at every half and every overtime half, like round swing */
+  const cols=['120px'];R.forEach((x,r)=>{if(gap(r))cols.push('10px');cols.push('minmax(14px,26px)')});
+  const cells=f=>R.map((x,r)=>(gap(r)?'<span></span>':'')+f(x,r)).join('');
+  const hist=`<div class="box"><h2><span>Round history</span></h2><div class="scroll"><div class="erh erh1" style="grid-template-columns:${cols.join(' ')}">${[['a',0,na,s.A,TCA],['b',1,nb,s.B,TCB]].map(([gg,k,nn,name,col])=>`<span class="ern">${esc(name)}</span>${cells((x,r)=>{const won=d.rounds[r][0]===gg,bt=buyType(x.eq[k],nn,isP(r));return `<span class="erc${won?' w':''}" style="${won?`color:${col}`:''}" data-tip="${esc(`Round ${r+1}: ${name}\n${bt}, $${x.eq[k].toLocaleString('en')}\n${won?'Won':'Lost'}`)}">${bico(bt)}</span>`})}`).join('')}<span></span>${cells((x,r)=>`<span class="ernum">${r+1}</span>`)}</div></div></div>`;
   return chart+breakdown+hist+roundsBox(s,m,true);
 }
 
@@ -1222,7 +1225,7 @@ function renderMatch(id){
   /* end time: start + every map's length (from the demo), plus a short break between maps */
   const MT=mapTimes(s),mts=MT.filter(Boolean),last=[...mts].reverse().find(x=>x.en!=null);
   let endTip='';if(mts.length&&last){const st=mts[0].st,en=last.en+(last.en<st?1440:0),f=m2hm,dur=en-st;
-    endTip=`Started ${f(st)}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m${s.maps.length>1?'\n'+s.maps.map((m,i)=>MT[i]?`\n${m.map||'Map '+(i+1)}: ${f(MT[i].st)}${MT[i].en!=null?'–'+f(MT[i].en):''}`:'').join(''):''}`}
+    endTip=`Started ${f(st)}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m`}
   const head=`<div class="bnr" style="--ha:${hue(s.A)};--hb:${hue(s.B)}">
     <div class="bt"><a class="btl" href="${tlink(s.A)}">${logo(s.A)}<b>${esc(s.A)}</b></a><span class="${wc(top[0],top[1])}">${top[0]}</span></div>
     <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b></div>
@@ -1236,7 +1239,7 @@ function renderMatch(id){
   s.maps.forEach((m,k)=>(m.ex||[]).forEach(sid=>{const p=m.demo?.players.find(z=>z.sid===sid);if(!p)return;
     noteP.push(`<p>* ${menA(sid,p.name,MSEEN)} sin rating på map ${k+1}${m.map?` (${esc(m.map)})`:''} blir ikke telt. Ratingen vises bare her og teller ikke med i statistikken.</p>`)}));
   const xl=[...(l?[['Series',l]]:[]),...s.maps.map((m,k)=>m.link?[`Map ${k+1}: ${m.map}`,m.link]:null).filter(Boolean)];
-  const info=noteP.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}${MT[i]?esc(`, ${m2hm(MT[i].st)}${MT[i].en!=null?'–'+m2hm(MT[i].en):''}`):''}"><span class="mu">${i+1}</span><b>${esc(m.map||'Forfeit')}</b><span class="mms">${m.ff?`<b class="${wc(p,q)}">${p>q?'W':'FF'}</b><i>–</i><b class="${wc(q,p)}">${q>p?'W':'FF'}</b>`:`<b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b>`}</span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${noteP.map(x=>x).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
+  const info=noteP.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map||'Forfeit')}</b><span class="mms">${m.ff?`<b class="${wc(p,q)}">${p>q?'W':'FF'}</b><i>–</i><b class="${wc(q,p)}">${q>p?'W':'FF'}</b>`:`<b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b>`}</span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${noteP.map(x=>x).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
   /* players of the shown maps */
   const shown=(mi==='all'?s.maps:[s.maps[mi]]).filter(m=>m&&m.demo);
   const team=g=>{const M=new Map();for(const m of shown)for(const p of m.demo.players){if(p.g!==g)continue;const z=M.get(p.sid)||{sid:p.sid,name:p.name,lastName:p.name,o:zero(),wk:{},mp:new Set()};z.mp.add(s.maps.indexOf(m));sumO(z.o,p[sk]);for(const w in p.wk||{}){const q=z.wk[w]||(z.wk[w]={k:0});q.k+=p.wk[w].k}M.set(p.sid,z)}
