@@ -371,6 +371,40 @@ function tmAct(act,b){
   saveUI();renderTeamMaker();
 }
 
+/* typing @ in a text box with data-mention shows a little list of players to pick from */
+const MAC={el:null,box:null,items:[],i:0,start:0};
+function macCaret(ta,pos){const d=document.createElement('div'),cs=getComputedStyle(ta);
+  for(const k of ['boxSizing','width','fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','whiteSpace','wordWrap','tabSize'])d.style[k]=cs[k];
+  d.style.position='absolute';d.style.visibility='hidden';d.style.whiteSpace='pre-wrap';d.style.wordWrap='break-word';d.style.top='0';d.style.left='-9999px';
+  d.textContent=ta.value.slice(0,pos);const sp=document.createElement('span');sp.textContent='\u200b';d.appendChild(sp);document.body.appendChild(d);
+  const r=ta.getBoundingClientRect(),x=r.left+sp.offsetLeft-ta.scrollLeft,y=r.top+sp.offsetTop-ta.scrollTop+parseFloat(cs.lineHeight||'18');d.remove();return {x,y}}
+function macHide(){if(MAC.box)MAC.box.hidden=true;MAC.items=[]}
+function macShow(ta){
+  const pos=ta.selectionStart,before=ta.value.slice(0,pos),m=before.match(/(^|[\s(])@([\p{L}\p{N}_.\-]{0,32})$/u);
+  if(!m){macHide();return}
+  const q=m[2].toLowerCase();MAC.start=pos-m[2].length-1;MAC.el=ta;
+  lastSeenName('');const L=[...LSN.keys()].map(sid=>({sid,n:pName(sid,LSN.get(sid)),r:realOf(sid)})).filter(z=>!q||z.n.toLowerCase().includes(q)||z.r.toLowerCase().includes(q)||z.n.replace(/\s+/g,'').toLowerCase().includes(q))
+    .sort((a,b)=>(+!a.n.toLowerCase().startsWith(q))-(+!b.n.toLowerCase().startsWith(q))||a.n.localeCompare(b.n,'en',{sensitivity:'base'})).slice(0,8);
+  if(!L.length){macHide();return}
+  MAC.items=L;MAC.i=Math.min(MAC.i,L.length-1);
+  if(!MAC.box){MAC.box=document.createElement('div');MAC.box.className='mac';document.body.appendChild(MAC.box);
+    MAC.box.addEventListener('mousedown',e=>{const b=e.target.closest('[data-mi]');if(!b)return;e.preventDefault();macPick(+b.dataset.mi)})}
+  MAC.box.innerHTML=L.map((z,k)=>`<div class="mac-i${k===MAC.i?' on':''}" data-mi="${k}">${av(z.sid,22,z.n)}<span>${fullNameH(z.sid,z.n)}</span></div>`).join('');
+  MAC.box.hidden=false;const c=macCaret(ta,MAC.start),W=MAC.box.offsetWidth,H=MAC.box.offsetHeight;
+  let x=Math.min(c.x,innerWidth-W-8),y=c.y+4;if(y+H>innerHeight-8)y=c.y-H-24;MAC.box.style.left=Math.max(8,x)+'px';MAC.box.style.top=Math.max(8,y)+'px';
+}
+function macPick(k){const z=MAC.items[k],ta=MAC.el;if(!z||!ta)return;const pos=ta.selectionStart,tag='@'+z.n.replace(/\s+/g,'')+' ';
+  ta.value=ta.value.slice(0,MAC.start)+tag+ta.value.slice(pos);const np=MAC.start+tag.length;ta.setSelectionRange(np,np);ta.focus();macHide();
+  ta.dispatchEvent(new Event('input',{bubbles:true}))}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('textarea[data-mention],input[data-mention]')){MAC.i=0;macShow(t)}});
+document.addEventListener('keydown',e=>{if(!MAC.items.length||MAC.box?.hidden||e.target!==MAC.el)return;
+  if(e.key==='ArrowDown'){e.preventDefault();MAC.i=(MAC.i+1)%MAC.items.length;macShow(MAC.el)}
+  else if(e.key==='ArrowUp'){e.preventDefault();MAC.i=(MAC.i-1+MAC.items.length)%MAC.items.length;macShow(MAC.el)}
+  else if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();macPick(MAC.i)}
+  else if(e.key==='Escape'){e.preventDefault();macHide()}},true);
+document.addEventListener('focusout',e=>{if(e.target===MAC.el)setTimeout(macHide,120)});
+addEventListener('scroll',()=>{if(MAC.items.length&&MAC.el)macShow(MAC.el)},true);
+
 /* ---- every table can be sorted by clicking a column header ---- */
 const TSORT=new Map();
 const tHeadRow=t=>t.tHead&&t.tHead.rows.length?t.tHead.rows[t.tHead.rows.length-1]:null;
@@ -415,7 +449,7 @@ function tApply(t,st){
 function tScan(){for(const t of document.querySelectorAll('table:not(.tsdone)')){t.classList.add('tsdone');if(!tCanSort(t))continue;t.classList.add('tsable');
   [...tHeadRow(t).cells].forEach(c=>{if(!c.textContent.trim()||(c.colSpan||1)>1)c.classList.add('tsno')});
   const st=TSORT.get(tKey(t));if(st)tApply(t,st)}}
-window.lsT={tCol,tVal,tCell};let tScanQ=0;new MutationObserver(()=>{if(!tScanQ)tScanQ=requestAnimationFrame(()=>{tScanQ=0;tScan()})}).observe(document.body,{childList:true,subtree:true});tScan();
+window.lsT={tCol,tVal,tCell};window.lsX={get D(){return D},pAgg};let tScanQ=0;new MutationObserver(()=>{if(!tScanQ)tScanQ=requestAnimationFrame(()=>{tScanQ=0;tScan()})}).observe(document.body,{childList:true,subtree:true});tScan();
 document.addEventListener('click',e=>{
   const th=e.target.closest('table.tsable>thead>tr:last-child>th:not(.tsno)');if(!th||e.target.closest('a,button,input,label'))return;
   const t=th.closest('table'),k=tKey(t),col=tCol(th),cur=TSORT.get(k);
@@ -449,6 +483,15 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const today=()=>ymd(new Date());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const fmtD=s=>{const [y,m,d]=String(s).split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''};
+/* when each map started and ended (minutes after midnight). A start time set by an admin wins;
+   otherwise a map starts 5 minutes after the one before ends, and the first map starts at the match time.
+   A map's length comes from its demo. */
+const mapSecs=m=>m.len||(m.demo?.rd?m.demo.rd.reduce((t,r)=>t+(r.d||0)+20,0):0);
+const hm2m=t=>{if(!/^\d\d:\d\d$/.test(t||''))return null;const [h,m]=t.split(':').map(Number);return h*60+m};
+const m2hm=x=>`${String(Math.floor(x/60)%24).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`;
+function mapTimes(s){let cur=hm2m(s.time);return s.maps.map((m,i)=>{
+  const st=hm2m(m.t)??(i===0?hm2m(s.time):cur);if(st==null||m.ff){return null}
+  const len=mapSecs(m),en=len?st+Math.round(len/60):null;cur=en!=null?en+5:null;return {st,en,set:!!m.t}})}
 const fmtDay=s=>{const [y,m,d]=String(s).split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):''};
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
 const num=x=>Number.isInteger(x)?String(x):x.toFixed(1);
@@ -568,10 +611,13 @@ function cleanMap(r){
   for(const w of ['a','b'])for(const sd of ['T','CT']){const src=r.stats?.[w]?.[sd]||{};for(const k in src){const v=nv(src[k]);if(v!=='')s[w][sd][String(k)]=v}}
   const mrv=parseInt(r.mr,10);const m={map:String(r.map||'').trim(),mr:mrv>0&&mrv<=30?mrv:0,len:Math.max(0,parseInt(r.len,10)||0),st:r.st==='CT'?'CT':'T',a1:n(r.a1),b1:n(r.b1),a2:n(r.a2),b2:n(r.b2),ao:n(r.ao),bo:n(r.bo),p1:['a','b'].includes(r.p1)?r.p1:'',p2:['a','b'].includes(r.p2)?r.p2:'',stats:s};if(r.ff==='a'||r.ff==='b')m.ff=r.ff;
   {const u=safeUrl(String(r.link||'').trim());if(u)m.link=u}
+  if(/^\d\d:\d\d$/.test(r.t||''))m.t=r.t;
+  if(Array.isArray(r.ex)){const e=[...new Set(r.ex.map(x=>String(x||'').trim()).filter(Boolean))].slice(0,20);if(e.length)m.ex=e}
   const d=cleanDemo(r.demo);if(d)m.demo=d;return m;
 }
 const cleanSeries=r=>({id:String(r.id||uid()),cid:String(r.cid||'').slice(0,40),event:['tournament','friendly'].includes(r.event)?r.event:'',time:/^\d\d:\d\d$/.test(r.time||'')?r.time:'',date:/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:today(),type:String(r.type||''),bo:[1,3,5].includes(+r.bo)?+r.bo:1,A:String(r.A||'').trim(),B:String(r.B||'').trim(),An:!!r.An,Bn:!!r.Bn,link:String(r.link||''),notes:String(r.notes||''),maps:(Array.isArray(r.maps)?r.maps:[]).map(cleanMap).filter(m=>m.map||m.ff)});
 /* ---- team names come from the players: "Henry & Lars & Tobias".
+   Only the players on the first map count; substitutes on later maps are left out.
    A lineup that played before keeps its old order; if 2+ of them were a team before,
    that team's name comes first and the new players are added with " & ". Names set by hand (An/Bn) stay on that one match. ---- */
 function autoTeamsPrep(){
@@ -595,7 +641,7 @@ function autoTeams(){
   const L=[...D.series].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
   for(const s of L){
     for(const [g,k,f] of [['a','A','An'],['b','B','Bn']]){
-      const R=serRoster(s,g);if(!R.length)continue;
+      const R=serStarters(s,g);if(!R.length)continue;
       const order=autoOrder(R,ctx),key=[...R].sort().join('|');
       ctx.prev.set(key,{set:new Set(R),order,n:++AUTOSEQ});
       if(s[f])continue;
@@ -615,13 +661,13 @@ const realOf=sid=>String(PL.players[sid]?.real||'').trim();
 /* Mathias "Mafred24" Fredy */
 function fullName(sid,fb){const nick=pName(sid,fb),r=realOf(sid);if(!r)return nick;const w=r.split(/\s+/);if(w[0].toLowerCase()===nick.toLowerCase())return r;if(w.length===1)return `${w[0]} "${nick}"`;return `${w[0]} "${nick}" ${w.slice(1).join(' ')}`}
 /* same, as HTML: only the in-game name is bold */
-function fullNameH(sid,fb){const nick=pName(sid,fb),r=realOf(sid),B=`<b class="ign">${esc(nick)}</b>`;if(!r)return B;const w=r.split(/\s+/);if(w[0].toLowerCase()===nick.toLowerCase())return `${B}${w.length>1?' '+esc(w.slice(1).join(' ')):''}`;return `${esc(w[0])} "${B}"${w.length>1?' '+esc(w.slice(1).join(' ')):''}`}
+function fullNameH(sid,fb){const nick=pName(sid,fb),r=realOf(sid),B=`<b class="ign">${esc(nick)}</b>`;if(!r)return B;const w=r.split(/\s+/);if(w[0].toLowerCase()===nick.toLowerCase())return `${B}${w.length>1?' '+esc(w.slice(1).join(' ')):''}`;return `${esc(w[0])} <b class="ign">"${esc(nick)}"</b>${w.length>1?' '+esc(w.slice(1).join(' ')):''}`}
 let MENTIX=null,MENTAT=0;
 function mentionIndex(){
   if(MENTIX&&MENTAT===D.series.length+':'+Object.keys(PL.players).length)return MENTIX;
   const M=new Map(),add=(k,sid)=>{k=String(k||'').trim().toLowerCase();if(k&&!M.has(k))M.set(k,sid)};
   const seen=new Map();for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])seen.set(p.sid,p.name);
-  for(const [sid,nm] of seen){add(pName(sid,nm),sid);const r=realOf(sid);if(r){add(r,sid);add(r.split(/\s+/)[0],sid);add(r.replace(/\s+/g,''),sid)}}
+  for(const [sid,nm] of seen){add(pName(sid,nm),sid);add(pName(sid,nm).replace(/\s+/g,''),sid);const r=realOf(sid);if(r){add(r,sid);add(r.split(/\s+/)[0],sid);add(r.replace(/\s+/g,''),sid)}}
   for(const [sid,nm] of seen)add(nm,sid);
   MENTIX=M;MENTAT=D.series.length+':'+Object.keys(PL.players).length;return M;
 }
@@ -642,13 +688,16 @@ function richText(t,seen){seen=seen||new Set();
   const IX=mentionIndex();
   return esc(t).replace(/https?:\/\/[^\s<]+/g,u=>{const v=safeUrl(u.replace(/&amp;/g,'&'));return v?`<a href="${esc(v)}" target="_blank" rel="noopener">${u}</a>`:u})
     .replace(/(^|[\s(>])@([\p{L}\p{N}_.\-]{2,32})/gu,(all,pre,name)=>{let nm=name.replace(/[.\-]+$/,''),tail=name.slice(nm.length);const sid=IX.get(nm.toLowerCase());if(!sid)return all;
-      return `${pre}<a class="pmen" href="#player/${esc(sid)}" data-tipa data-tip="${esc(fullName(sid,nm))}" data-tiph="${esc(playerCard(sid,nm))}">${seen.has(sid)?`<b class="ign">${esc(pName(sid,nm))}</b>`:(seen.add(sid),fullNameH(sid,nm))}</a>${tail}`});
+      return pre+menA(sid,nm,seen)+tail});
 }
+function menA(sid,nm,seen){return `<a class="pmen" href="#player/${esc(sid)}" data-tipa data-tip="${esc(fullName(sid,nm))}" data-tiph="${esc(playerCard(sid,nm))}">${seen.has(sid)?`<b class="ign">${esc(pName(sid,nm))}</b>`:(seen.add(sid),fullNameH(sid,nm))}</a>`}
 
 /* team pictures live in settings.timg, keyed by lower-case team name */
 const timg=t=>(D.settings.timg||{})[String(t||'').trim().toLowerCase()]||'';
-const tLogo=(t,cls,txt)=>{const i=timg(t),x=txt??((String(t||'').trim()[0]||'?').toUpperCase());return i?`<span class="${cls} hasimg" style="--h:${hue(t)}"><img src="${esc(i)}" alt=""></span>`:`<span class="${cls}" style="--h:${hue(t)}">${esc(x)}</span>`};
-const initials=t=>String(t).trim().split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()||'?';
+/* logo letters skip the "Team" in names like "Team Lars" */
+const noTeam=t=>String(t||'').trim().replace(/^team\s+(?=\S)/i,'');
+const tLogo=(t,cls,txt)=>{const i=timg(t),x=txt??((noTeam(t)[0]||'?').toUpperCase());return i?`<span class="${cls} hasimg" style="--h:${hue(t)}"><img src="${esc(i)}" alt=""></span>`:`<span class="${cls}" style="--h:${hue(t)}">${esc(x)}</span>`};
+const initials=t=>noTeam(t).split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase()||'?';
 function normD(o){
   const d=blankD();if(!o||typeof o!=='object')return d;
   if(Array.isArray(o))o={matches:o};
@@ -674,7 +723,7 @@ try{const r=localStorage.getItem(LSP);if(r)PL=normP(JSON.parse(r))}catch(e){}
 if(PUB){try{const o=window.LS_PUB||JSON.parse(PUBEL.textContent);D=normD(o.D);PL=normP(o.PL);PUBAT=o.at||0}catch(e){D=blankD();PL=blankP()}}
 let U={sel:[],swr:'',swrId:'',lbWk:null,mpage:'overview',swp:'',kmx:'all',lbMin:'1',lbSide:'all',opq:'',drot:0,h:{type:'',bo:'',map:''},r:{type:'',bo:'',mr:''},t:{type:'',bo:''},p:{type:'',min:'1',side:'all',det:false,sort:'rating',dir:-1},side:'all',det:false,gf:{event:'',time:'',bo:'',type:'',map:''},gfo:'map',af:{side:'all',own:'',opp:'',rres:'',mres:''},cmp:'',eco:false,lastType:'',pv:{tab:'overview',type:'',time:'',map:'',mr:''}};
 try{const u=JSON.parse(localStorage.getItem(UI)||'{}');for(const k in u)if(k in U)U[k]=u[k]}catch(e){}
-U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],...(U.gf||{})};delete U.gf.size;U.gf.type='';U.af={side:'all',own:'',opp:'',rres:'',mres:'',...(U.af||{})};U.pv=U.pv||{tab:'overview'};if(!['overview','matches','career','weapons','utility','clutches','multikills','opponents'].includes(U.pv.tab))U.pv.tab='overview';
+U.gf={event:'',time:'30',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[],...(U.gf||{})};delete U.gf.size;/* 1 month is the standard time filter now; 'all' means all time */if(U.gfv!==3){if((!U.gf.time||U.gf.time==='14')&&!U.gf.from&&!U.gf.to)U.gf.time='30';U.gfv=3}U.gf.type='';U.af={side:'all',own:'',opp:'',rres:'',mres:'',...(U.af||{})};U.pv=U.pv||{tab:'overview'};if(!['overview','matches','career','weapons','utility','clutches','multikills','opponents'].includes(U.pv.tab))U.pv.tab='overview';
 const saveUI=()=>{try{localStorage.setItem(UI,JSON.stringify(U))}catch(e){}};
 
 /* ================= save files ================= */
@@ -811,11 +860,13 @@ function ratingRaw(p){
   return t/w;
 }
 const impact=o=>o.r?2.13*(o.nk??o.k)/o.r+0.42*(o.na??o.a)/o.r-0.41:0;
+/* a player-map an admin left out of ratings and stats */
+function isEx(m,sid){return !!(m&&m.ex&&m.ex.includes(sid))}
 function pAgg(list,side,keep){
   const M=new Map();
   for(const s of list)for(const m of s.maps){if(!m.demo)continue;
     for(const p of m.demo.players){
-      if(keep&&!keep(s,m,p))continue;const o=p[side==='all'?'all':side];if(!o||!o.r)continue;
+      if(isEx(m,p.sid))continue;if(keep&&!keep(s,m,p))continue;const o=p[side==='all'?'all':side];if(!o||!o.r)continue;
       const x=M.get(p.sid)||{sid:p.sid,name:p.name,maps:0,o:zero(),team:{},last:'',lastName:p.name};
       x.maps++;sumO(x.o,o);const tm=p.g==='a'?s.A:s.B;x.team[tm]=(x.team[tm]||0)+1;
       if(s.date>=x.last){x.last=s.date;x.lastName=p.name}
@@ -832,7 +883,7 @@ const tname=t=>t||'No type';
 const evOf=s=>s.event||(s.type==='Tournament'?'tournament':'friendly');
 const EVN={tournament:'Tournament',friendly:'Friendly'};
 function sOK(s,f){f=f||U.gf;if(f.event&&evOf(s)!==f.event)return false;if(Array.isArray(f.bo)?f.bo.length&&!f.bo.includes(String(s.bo)):f.bo&&s.bo!=f.bo)return false;if(f.type&&s.type!==f.type)return false;
-  if(f.time){const d=new Date();d.setDate(d.getDate()-(+f.time));if(s.date<ymd(d))return false}
+  if(f.time&&f.time!=='all'){const d=new Date();d.setDate(d.getDate()-(+f.time));if(s.date<ymd(d))return false}
   if(f.from&&s.date<f.from)return false;if(f.to&&s.date>f.to)return false;return true}
 const inL=(l,t)=>(l||[]).some(x=>same(x,t));
 /* opponents filter. With a team given, checks that team's opponent; without, checks both teams of the match */
@@ -842,8 +893,10 @@ function oppOK(s,team){const f=U.gf,inc=f.opIn||[],exc=f.opEx||[];if(!inc.length
 /* keep fn for player stats: the player's opponent must pass */
 const pOpp=(s,m,p)=>oppOK(s,p.g==='a'?s.A:s.B);
 /* series that pass the sidebar filters; with a map filter only that map is kept */
-function gl(noOpp){const f=U.gf;return D.series.filter(s=>sOK(s,f)&&(noOpp||oppOK(s))).map(s=>{const ms=s.maps.filter(m=>(Array.isArray(f.map)?!f.map.length||f.map.includes(m.map):!f.map||m.map===f.map)&&szOK(m,s,f));return ms.length===s.maps.length?s:{...s,maps:ms}}).filter(s=>s.maps.length)}
-const gfOn=()=>Object.values(U.gf).some(v=>Array.isArray(v)?v.length:Boolean(v));
+function gl(noOpp){const f=U.gf;return D.series.filter(s=>sOK(s,f)&&(noOpp||oppOK(s))).map(s=>{const ms=s.maps.filter(m=>(Array.isArray(f.map)?!f.map.length||f.map.includes(m.map):!f.map||m.map===f.map)&&szOK(m,s,f)&&plOK(m,f));return ms.length===s.maps.length?s:{...s,maps:ms}}).filter(s=>s.maps.length)}
+/* players filter: only maps with (any of) these players, and none of the left-out ones */
+function plOK(m,f){const inc=f.plIn||[],exc=f.plEx||[];if(!inc.length&&!exc.length)return true;const ps=(m.demo?.players||[]).map(p=>p.sid);if(!ps.length)return !inc.length;return (!inc.length||inc.some(x=>ps.includes(x)))&&!exc.some(x=>ps.includes(x))}
+const gfOn=()=>Object.entries(U.gf).some(([k,v])=>k==='time'?!!v&&v!=='30':Array.isArray(v)?v.length:Boolean(v));
 const filt=(l,f)=>l.filter(s=>(!f.type||s.type===f.type)&&(!f.bo||s.bo==f.bo)&&(!f.map||s.maps.some(m=>m.map===f.map))&&(!f.mr||s.maps.some(m=>m.mr==f.mr)));
 const MRS=()=>[...new Set(D.series.flatMap(s=>s.maps.map(m=>m.mr)).filter(Boolean))].sort((a,b)=>a-b).map(v=>[v,'MR'+v]);
 const fillSel=(el,label,opts,val)=>{el.innerHTML=(label!=null?`<option value="">${label}</option>`:'')+opts.map(([v,t])=>`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(t)}</option>`).join('')};
@@ -1044,7 +1097,7 @@ function perfView(s,m){
     const mi=s.maps.indexOf(m),sw=i=>swingPct(P[i].all)??0;
     let sel=P.findIndex(p=>p.sid===U.swp);if(sel<0)sel=[...P.keys()].sort((a,b)=>sw(b)-sw(a))[0];
     const [rmi,rr]=String(U.swr||'').split(':'),openR=U.swr&&U.swrId===s.id&&+rmi===mi&&R[+rr]?+rr:null;
-    const me=P[sel],myG=me.g,mine=myG==='a'?s.A:s.B,them=myG==='a'?s.B:s.A,myCol=myG==='a'?TCA:TCB,half=d.half||R.length;
+    const me=P[sel],myG=me.g,mine=myG==='a'?s.A:s.B,them=myG==='a'?s.B:s.A,myCol=myG==='a'?TCA:TCB,half=d.half||R.length,swGap=r=>r&&r<R.length&&(r===half||(r>2*half-1&&(r-2*half)%3===0));
     const val=i=>openR!=null?(rs[openR]?.[i]||0)*100:sw(i),fmt=v=>(v>0?'+':'')+v.toFixed(2)+'%',cls=v=>v>0.005?'W':v<-0.005?'L':'';
     const card=i=>`<button type="button" class="rsc${i===sel?' on':''}" data-act="swp" data-v="${esc(P[i].sid)}">${av(P[i].sid,38,P[i].name)}<span><b>${esc(pName(P[i].sid,P[i].name))}</b><em class="${cls(val(i))}">${fmt(val(i))}</em></span></button>`;
     const W=720,H=262,pl=8,pr=48,top=16,bot=10;
@@ -1052,7 +1105,7 @@ function perfView(s,m){
     if(openR==null){
       const vals=R.map((x,r)=>(rs[r]?.[sel]||0)*100),mx=Math.max(20,...vals.map(Math.abs)),lim=Math.ceil(mx/20)*20,cw=(W-pl-pr)/R.length,Y=v=>top+(H-top-bot)*(0.5-v/(2*lim));
       for(let v=-lim;v<=lim;v+=lim/2)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" class="${v===0?'rsz':'rsg'}"/><text x="${W-pr+8}" y="${Y(v)+3.5}" class="fx">${v>0?'+':''}${Math.round(v)} %</text>`;
-      if(half<R.length)g+=`<line x1="${pl+half*cw}" x2="${pl+half*cw}" y1="${top}" y2="${H-bot}" class="rsh"/>`;
+      R.forEach((x,r)=>{if(swGap(r))g+=`<line x1="${pl+r*cw}" x2="${pl+r*cw}" y1="${top}" y2="${H-bot}" class="rsh"/>`});
       R.forEach((x,r)=>{const v=vals[r],cx=pl+r*cw+cw/2,bw=Math.max(4,Math.min(14,cw*0.5)),y0=Y(0),y1=Y(v),[w,why]=d.rounds[r],won=w===myG;
         const k=x.ki.filter(z=>z[0]===sel&&P[z[1]]?.g!==myG&&!(z[3]&256)).length,died=x.ki.some(z=>z[1]===sel),dmg=(x.dm||[]).filter(z=>z[0]===sel&&P[z[1]]?.g!==myG).reduce((t,z)=>t+z[2],0);
         const tip=`Round ${r+1}: ${fmt(v)}\n${won?'Won':'Lost'} (${WHY[why]})\n${k} kill${k===1?'':'s'}${x.dm?`, ${dmg} damage`:''}, ${died?'died':'survived'}\nClick for the round`;
@@ -1095,7 +1148,7 @@ function perfView(s,m){
       });
       body+=`<details class="rsev"><summary>All events</summary><div class="scroll"><table class="rdt"><thead><tr><th>Time</th><th>Event</th><th class="n">Alive</th><th class="n">${esc(mine)} win %</th><th>Swing</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details>`;
     }
-    const strip=R.map((x,r)=>{const [w,why]=d.rounds[r];return `${r===half&&half<R.length?'<span class="rsgap"></span>':''}<button type="button" class="rsi${openR===r?' on':''}" style="color:${w==='a'?TCA:TCB}" data-act="swr" data-v="${openR===r?'':mi+':'+r}" data-tip="${esc(`Round ${r+1}: ${w==='a'?s.A:s.B} (${WHY[why]})`)}">${ICO[why]||ICO.other}</button>`}).join('');
+    const strip=R.map((x,r)=>{const [w,why]=d.rounds[r];return `${swGap(r)?'<span class="rsgap"></span>':''}<button type="button" class="rsi${openR===r?' on':''}" style="color:${w==='a'?TCA:TCB}" data-act="swr" data-v="${openR===r?'':mi+':'+r}" data-tip="${esc(`Round ${r+1}: ${w==='a'?s.A:s.B} (${WHY[why]})`)}">${ICO[why]||ICO.other}</button>`}).join('');
     const hv=openR!=null?(rs[openR]?.[sel]||0)*100:sw(sel);
     swing=`<div class="box"><h2><span>Round swing</span></h2><div class="rsw swdet">
       <div class="rsrow">${iA.map(card).join('')}</div>
@@ -1137,7 +1190,9 @@ function ecoView(s,m){
   let g='';const step=mxE>40000?10000:mxE>16000?5000:mxE>6000?2000:1000;
   for(let v=0;v<=mxE;v+=step)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2c2828"/><text x="${pl-6}" y="${Y(v)+3.5}" text-anchor="end" class="fx">${(v/1000).toFixed(v%1000?1:0)}k</text>`;
   for(const [v,l,c] of [[3900*n,'Full buy','#c9d34a'],[1000*n,'Eco','#e8b04a']])g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-opacity=".7"/><text x="${W-pr+5}" y="${Y(v)+3.5}" class="fx" fill="${c}" style="fill:${c}">${l}</text>`;
-  if(half<R.length)g+=`<line x1="${(X(half-1)+X(half))/2}" x2="${(X(half-1)+X(half))/2}" y1="${top}" y2="${H-bot}" stroke="#4a4444" stroke-dasharray="3 3"/>`;
+  /* a split at every half, overtime halves too */
+  const gap=r=>r&&r<R.length&&(r===half||(r>2*half-1&&(r-2*half)%3===0));
+  R.forEach((x,r)=>{if(gap(r))g+=`<line x1="${(X(r-1)+X(r))/2}" x2="${(X(r-1)+X(r))/2}" y1="${top}" y2="${H-bot}" stroke="#4a4444" stroke-dasharray="3 3"/>`});
   const line=(k,col,dash)=>`<polyline fill="none" stroke="${col}" stroke-width="2" ${dash?'stroke-dasharray="5 4"':''} points="${R.map((x,r)=>X(r)+','+Y(x.eq[k])).join(' ')}"/>`;
   g+=line(0,TCA)+line(1,TCB,1);
   R.forEach((x,r)=>{const w=d.rounds[r][0];for(const [k,gg,col,nn] of [[0,'a',TCA,na],[1,'b',TCB,nb]]){const won=w===gg,tip=`Round ${r+1}: ${gg==='a'?s.A:s.B}\n$${x.eq[k].toLocaleString('en')} equipment\n${buyType(x.eq[k],nn,isP(r))}, ${won?'won':'lost'}`;
@@ -1148,9 +1203,10 @@ function ecoView(s,m){
   const br=(k,gg,nn)=>{const c={};BUYS.forEach(b=>c[b]={p:0,w:0});R.forEach((x,r)=>{const b=buyType(x.eq[k],nn,isP(r));c[b].p++;if(d.rounds[r][0]===gg)c[b].w++});
     return `<table class="ebt"><tbody>${BUYS.map(b=>`<tr><td>${bico(b)} ${b} rounds <small class="mu">${b==='Pistol'?'':b==='Eco'?`(under $${(1000*nn/1000).toFixed(0)}k)`:b==='Semi-eco'?`($${nn}k-${2*nn}k)`:b==='Semi-buy'?`($${2*nn}k-${(3.9*nn).toFixed(1)}k)`:`($${(3.9*nn).toFixed(1)}k+)`}</small></td><td class="n">${c[b].p} <span class="mu">(${c[b].w} won)</span></td></tr>`).join('')}</tbody></table>`};
   const breakdown=`<div class="box"><h2><span>Round breakdown by round start equipment value</span></h2><div class="ebg"><div><h3>${esc(s.A)}</h3>${br(0,'a',na)}</div><div><h3>${esc(s.B)}</h3>${br(1,'b',nb)}</div></div></div>`;
-  /* round history by half */
-  const parts=[['First half',0,Math.min(half,R.length)],...(half<R.length?[['Second half',half,Math.min(2*half,R.length)]]:[]),...(R.length>2*half?[['Overtime',2*half,R.length]]:[])];
-  const hist=parts.map(([t,a,b])=>`<div class="box"><h2><span>${t} round history</span></h2><div class="scroll"><div class="erh" style="grid-template-columns:120px repeat(${b-a},26px)">${[['a',0,na,s.A,TCA],['b',1,nb,s.B,TCB]].map(([gg,k,nn,name,col])=>`<span class="ern">${esc(name)}</span>${R.slice(a,b).map((x,j)=>{const r=a+j,won=d.rounds[r][0]===gg,bt=buyType(x.eq[k],nn,isP(r));return `<span class="erc${won?' w':''}" style="${won?`color:${col}`:''}" data-tip="${esc(`Round ${r+1}: ${name}\n${bt}, $${x.eq[k].toLocaleString('en')}\n${won?'Won':'Lost'}`)}">${bico(bt)}</span>`}).join('')}`).join('')}<span></span>${R.slice(a,b).map((x,j)=>`<span class="ernum">${a+j+1}</span>`).join('')}</div></div></div>`).join('');
+  /* one round history, split at every half and every overtime half, like round swing */
+  const cols=['120px'];R.forEach((x,r)=>{if(gap(r))cols.push('10px');cols.push('minmax(14px,26px)')});
+  const cells=f=>R.map((x,r)=>(gap(r)?'<span></span>':'')+f(x,r)).join('');
+  const hist=`<div class="box"><h2><span>Round history</span></h2><div class="scroll"><div class="erh erh1" style="grid-template-columns:${cols.join(' ')}">${[['a',0,na,s.A,TCA],['b',1,nb,s.B,TCB]].map(([gg,k,nn,name,col])=>`<span class="ern">${esc(name)}</span>${cells((x,r)=>{const won=d.rounds[r][0]===gg,bt=buyType(x.eq[k],nn,isP(r));return `<span class="erc${won?' w':''}" style="${won?`color:${col}`:''}" data-tip="${esc(`Round ${r+1}: ${name}\n${bt}, $${x.eq[k].toLocaleString('en')}\n${won?'Won':'Lost'}`)}">${bico(bt)}</span>`})}`).join('')}<span></span>${cells((x,r)=>`<span class="ernum">${r+1}</span>`)}</div></div></div>`;
   return chart+breakdown+hist+roundsBox(s,m,true);
 }
 
@@ -1167,10 +1223,9 @@ function renderMatch(id){
   const logo=t=>tLogo(t,'blg',initials(t));
   const what=one?esc(s.maps[0].map):'Best of '+s.bo,big=s.time?esc(s.time):what;
   /* end time: start + every map's length (from the demo), plus a short break between maps */
-  const mapSecs=m=>m.len||(m.demo?.rd?m.demo.rd.reduce((t,r)=>t+(r.d||0)+20,0):0);
-  const played=s.maps.reduce((t,m)=>t+mapSecs(m),0),breaks=Math.max(0,s.maps.length-1)*300;
-  let endTip='';if(s.time&&played){const [hh,mm]=s.time.split(':').map(Number),st=hh*60+mm,en=st+Math.round((played+breaks)/60),f=x=>`${String(Math.floor(x/60)%24).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`,dur=en-st;
-    endTip=`Started ${s.time}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m`}
+  const MT=mapTimes(s),mts=MT.filter(Boolean),last=[...mts].reverse().find(x=>x.en!=null);
+  let endTip='';if(mts.length&&last){const st=mts[0].st,en=last.en+(last.en<st?1440:0),f=m2hm,dur=en-st;
+    endTip=`Started ${f(st)}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m`}
   const head=`<div class="bnr" style="--ha:${hue(s.A)};--hb:${hue(s.B)}">
     <div class="bt"><a class="btl" href="${tlink(s.A)}">${logo(s.A)}<b>${esc(s.A)}</b></a><span class="${wc(top[0],top[1])}">${top[0]}</span></div>
     <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b></div>
@@ -1180,8 +1235,11 @@ function renderMatch(id){
   /* info box: your own text plus the Xplay link, only when there is something to show */
   const MSEEN=new Set(),lk=t=>richText(t,MSEEN);
   const lines=String(s.notes||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
+  const noteP=lines.map(x=>`<p>${lk(x)}</p>`);
+  s.maps.forEach((m,k)=>(m.ex||[]).forEach(sid=>{const p=m.demo?.players.find(z=>z.sid===sid);if(!p)return;
+    noteP.push(`<p>* ${menA(sid,p.name,MSEEN)} sin rating på map ${k+1}${m.map?` (${esc(m.map)})`:''} blir ikke telt. Ratingen vises bare her og teller ikke med i statistikken.</p>`)}));
   const xl=[...(l?[['Series',l]]:[]),...s.maps.map((m,k)=>m.link?[`Map ${k+1}: ${m.map}`,m.link]:null).filter(Boolean)];
-  const info=lines.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map||'Forfeit')}</b><span class="mms">${m.ff?`<b class="${wc(p,q)}">${p>q?'W':'FF'}</b><i>–</i><b class="${wc(q,p)}">${q>p?'W':'FF'}</b>`:`<b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b>`}</span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${lines.map(x=>`<p>${lk(x)}</p>`).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
+  const info=noteP.length||xl.length?`<div class="mirow"><div class="mmaps"><h3>Maps</h3><div class="mmb"><div class="mmh"><span></span><span></span><span class="mms"><b>${esc(s.A)}</b><i>–</i><b>${esc(s.B)}</b></span></div>${s.maps.map((m,i)=>{const [p,q]=mapScore(m);return `<button type="button" class="mmr" data-act="tab" data-v="${i}" title="Open ${esc(m.map)}"><span class="mu">${i+1}</span><b>${esc(m.map||'Forfeit')}</b><span class="mms">${m.ff?`<b class="${wc(p,q)}">${p>q?'W':'FF'}</b><i>–</i><b class="${wc(q,p)}">${q>p?'W':'FF'}</b>`:`<b class="${wc(p,q)}">${p}</b><i>–</i><b class="${wc(q,p)}">${q}</b>`}</span></button>`}).join('')}</div></div><div class="minfo"><h3>Information</h3><div class="mib">${noteP.map(x=>x).join('')}${xl.length?`<div class="xpls">${xl.map(([t,u])=>`<div class="xpr"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`).join('')}</div>`:''}</div></div></div>`:'';
   /* players of the shown maps */
   const shown=(mi==='all'?s.maps:[s.maps[mi]]).filter(m=>m&&m.demo);
   const team=g=>{const M=new Map();for(const m of shown)for(const p of m.demo.players){if(p.g!==g)continue;const z=M.get(p.sid)||{sid:p.sid,name:p.name,lastName:p.name,o:zero(),wk:{},mp:new Set()};z.mp.add(s.maps.indexOf(m));sumO(z.o,p[sk]);for(const w in p.wk||{}){const q=z.wk[w]||(z.wk[w]={k:0});q.k+=p.wk[w].k}M.set(p.sid,z)}
@@ -1198,8 +1256,9 @@ function renderMatch(id){
   const subsOf=rows=>mi==='all'&&shown.length>1&&rows.some(z=>z.mp.size<shown.length);
   const andList=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l[l.length-1];
   const dots=z=>`<span class="subd" title="${esc(z.mp.size>=shown.length?'Played in all maps this series':'Played on '+andList([...z.mp].sort((a,b)=>a-b).map(k=>s.maps[k]?.map)))}">${shown.map(m=>`<span class="sdot${z.mp.has(s.maps.indexOf(m))?' on':''}"></span>`).join('')}</span>`;
-  const msT=(name,rows)=>`<table class="mst${det?' det':''}${subsOf(rows)?' hsub':''}"><colgroup><col class="cn">${C.map(()=>'<col>').join('')}<col></colgroup><thead><tr><th class="tn">${esc(name)}</th>${C.map(c=>`<th class="n">${c[0]}</th>`).join('')}<th class="n">Rating</th></tr></thead><tbody>${rows.map(z=>{const r=rk(z.o);return `<tr><td>${subsOf(rows)?`<span class="subw">${dots(z)}${plink(z.sid,z.lastName)}</span>`:plink(z.sid,z.lastName)}</td>${C.map(c=>c[1]?`<td class="n">${z.o.r?c[1](z.o):'—'}</td>`:swc(z.o)).join('')}<td class="n"><span class="rt ${r>=1.1?'hi':r<=0.9?'lo':''}">${r==null?'—':r.toFixed(2)}</span></td></tr>`}).join('')||`<tr><td class="mu" colspan="${C.length+2}">No player stats.</td></tr>`}</tbody></table>`;
+  const msT=(name,rows)=>`<table class="mst${det?' det':''}${subsOf(rows)?' hsub':''}"><colgroup><col class="cn">${C.map(()=>'<col>').join('')}<col></colgroup><thead><tr><th class="tn">${esc(name)}</th>${C.map(c=>`<th class="n">${c[0]}</th>`).join('')}<th class="n">Rating</th></tr></thead><tbody>${rows.map(z=>{const r=rk(z.o),xk=shown.filter(m=>isEx(m,z.sid)).map(m=>s.maps.indexOf(m)+1),nm=xk.length?`<span class="exn">${plink(z.sid,z.lastName)}${exMark(xk)}</span>`:plink(z.sid,z.lastName);return `<tr${xk.length?' class="exr"':''}><td>${subsOf(rows)?`<span class="subw">${dots(z)}${nm}</span>`:nm}${mi!=='all'?`<button type="button" class="exb edit-only${xk.length?' on':''}" data-act="pex" data-v="${esc(z.sid)}" data-m="${mi}" data-tip="${xk.length?'Count this map in ratings and stats again':'Leave this map out of ratings and stats'}" aria-label="Leave out of stats">${xk.length?'Not counted':'Count'}</button>`:''}</td>${C.map(c=>c[1]?`<td class="n">${z.o.r?c[1](z.o):'—'}</td>`:swc(z.o)).join('')}<td class="n"><span class="rt ${r>=1.1?'hi':r<=0.9?'lo':''}">${r==null?'—':r.toFixed(2)}</span></td></tr>`}).join('')||`<tr><td class="mu" colspan="${C.length+2}">No player stats.</td></tr>`}</tbody></table>`;
   const ecoAvail=shown.some(m=>m.demo.rd);
+  function exMark(xk){return xk.length?`<span class="exs" data-tip="${esc(xk.length>1?'Maps '+xk.join(' and ')+' are':'Map '+xk[0]+' is')} not counted in ratings and stats">*</span>`:''}
   const msHead=`<div class="msh"><h3>Match stats</h3><div class="msc"><button type="button" class="ecob${eco?' on':''}" data-act="eco" ${ecoAvail?'':'disabled title="Needs round data from a demo"'}>Eco-adjusted</button><span class="mu">Side</span><span class="tg">${[['all','Both'],['T','Terrorist'],['CT','Counter-Terrorist']].map(([v,t])=>`<button type="button" data-act="side" data-v="${v}" class="${side===v?'on':''}">${t}</button>`).join('')}</span></div></div>
     <div class="mtab">${s.maps.length>1?`<button type="button" data-act="tab" data-v="all" class="${mi==='all'?'on':''}">All maps</button>`:''}${s.maps.map((m,i)=>`<button type="button" data-act="tab" data-v="${i}" class="${mi===i?'on':''}">${esc(m.map)}</button>`).join('')}<label class="dts"><input type="checkbox" data-act="det" ${det?'checked':''}> Detailed stats</label></div>`;
   const matchStats=`<div class="ms">${msHead}${shown.length?`<div class="scroll">${msT(s.A,TA)}</div><div class="scroll" style="margin-top:10px">${msT(s.B,TB)}</div>`:`<p class="empty">No demo for ${mi==='all'?'this match':'this map'} yet. Import its demo and choose “Add to an existing series” to fill in player stats.</p>`}</div>`;
@@ -1235,7 +1294,7 @@ function renderMatch(id){
   /* player of the match (not for 1v1) */
   const dm=s.maps.filter(m=>m.demo),is1v1=dm.length&&dm.every(m=>(m.demo.ts||5)===1);
   if(dm.length&&!is1v1){
-    const M=new Map();for(const m of dm)for(const p of m.demo.players){const z=M.get(p.sid)||{sid:p.sid,lastName:p.name,o:zero(),g:p.g};sumO(z.o,p.all);M.set(p.sid,z)}
+    const M=new Map();for(const m of dm)for(const p of m.demo.players){if(isEx(m,p.sid))continue;const z=M.get(p.sid)||{sid:p.sid,lastName:p.name,o:zero(),g:p.g};sumO(z.o,p.all);M.set(p.sid,z)}
     const c=[...M.values()].sort((a,b)=>(rating(b.o)??-9)-(rating(a.o)??-9))[0];
     if(c&&c.o.r){const o=c.o,sw=swingPct(o)??0;
       const bars=[['KPR',o.k/o.r,0.68,2],['DPR',o.d/o.r,0.68,2],['KAST',o.kast/o.r*100,70,1,'%'],['Impact',impact(o),1,2],['Swing',sw,0,2,'%',1],['ADR',o.dmg/o.r,75,1],['Rating',rating(o),1,2]];
@@ -1247,9 +1306,9 @@ function renderMatch(id){
   const si=D.series.indexOf(s),before=z=>z===s||z.date<s.date||(z.date===s.date&&(z.time&&s.time?z.time<s.time||(z.time===s.time&&D.series.indexOf(z)<si):D.series.indexOf(z)<si));
   const pair=D.series.filter(z=>((same(z.A,s.A)&&same(z.B,s.B))||(same(z.A,s.B)&&same(z.B,s.A)))&&before(z)).sort(byDate);
   let wa=0,wb=0,ot=0;const hr=[];
-  for(const z of pair)for(const m of z.maps){if(m.ff)continue;const [p,q]=mapScore(m),ma=same(z.A,s.A)?p:q,mb=same(z.A,s.A)?q:p;if(ma>mb)wa++;else if(mb>ma)wb++;if(m.ao||m.bo)ot++;hr.push({z,m,ma,mb})}
+  for(const z of pair)for(const m of z.maps.slice().reverse()){if(m.ff)continue;const [p,q]=mapScore(m),ma=same(z.A,s.A)?p:q,mb=same(z.A,s.A)?q:p;if(ma>mb)wa++;else if(mb>ma)wb++;if(m.ao||m.bo)ot++;hr.push({z,m,ma,mb})}
   body+=`<div class="box"><h2><span>Head to head</span></h2><div class="h2s"><div>${esc(s.A)}</div><div><b>${wa}</b><small>Wins</small></div><div><b>${ot}</b><small>Overtimes</small></div><div><b>${wb}</b><small>Wins</small></div><div style="justify-content:flex-end">${esc(s.B)}</div></div>
-    <div class="scroll"><table class="h2l"><tbody>${hr.map(({z,m,ma,mb},i)=>{const gi=[...new Set(hr.slice(0,i+1).map(h=>h.z.id))].length-1,first=!i||hr[i-1].z.id!==z.id;return `<tr data-href="#match/${esc(z.id)}" style="cursor:pointer" class="${[gi%2?'g2':'g1',z.id===s.id?'cur':''].join(' ')}"><td class="mu">${esc(dmy(z.date))}</td><td class="${ma>mb?'b':''}">${esc(s.A)}</td><td class="${mb>ma?'b':''}">${esc(s.B)}</td><td class="mu">${first?`${z.time?esc(z.time):'BO'+z.bo}${sLab(z)?' '+esc(sLab(z)):''}`:''}</td><td class="mu">${esc(m.map)}</td><td class="n"><span class="${wc(ma,mb)}">${ma}</span> - <span class="${wc(mb,ma)}">${mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
+    <div class="scroll"><table class="h2l"><tbody>${hr.map(({z,m,ma,mb},i)=>{const gi=[...new Set(hr.slice(0,i+1).map(h=>h.z.id))].length-1,first=!i||hr[i-1].z.id!==z.id;return `<tr data-href="#match/${esc(z.id)}" style="cursor:pointer" class="${[gi%2?'g2':'g1',z.id===s.id?'cur':''].join(' ')}"><td class="mu">${esc(dmy(z.date))}</td><td class="${ma>mb?'b':''}">${esc(s.A)}</td><td class="${mb>ma?'b':''}">${esc(s.B)}</td><td class="mu">${(()=>{const t=mapTimes(z)[z.maps.indexOf(m)],own=t&&t.set?m2hm(t.st):'';return first?`${own||(z.time?esc(z.time):'BO'+z.bo)}${sLab(z)?' '+esc(sLab(z)):''}`:own})()}</td><td class="mu">${esc(m.map)}</td><td class="n"><span class="${wc(ma,mb)}">${ma}</span> - <span class="${wc(mb,ma)}">${mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
   /* page tabs: Overview / Performance / Economy */
   const pg=U.mpage||'overview',anyDemo=s.maps.some(m=>m.demo);
   const ptabs=`<div class="tabs mpt">${[['overview','Overview'],['perf','Performance'],['eco','Economy']].map(([k,l])=>`<button type="button" data-act="mpage" data-v="${k}" class="${pg===k?'on':''}"${k!=='overview'&&!anyDemo?' disabled title="Needs a demo"':''}>${l}</button>`).join('')}</div>`;
@@ -1299,6 +1358,8 @@ function dnHover(svg,i){
 }
 const TIP=document.createElement('div');TIP.id='tip';TIP.hidden=true;document.body.appendChild(TIP);
 let TIPON=null;
+/* text cut off with … gets the browser's own hover text with the whole thing */
+document.addEventListener('mouseover',e=>{let el=e.target;for(let k=0;k<3&&el&&el.nodeType===1;k++,el=el.parentElement){if(el.title||el.hasAttribute('data-tip'))return;if(el.scrollWidth>el.clientWidth+1&&getComputedStyle(el).textOverflow==='ellipsis'){el.title=el.textContent.trim();return}}},true);
 const tipAnchor=t=>{const r=t.getBoundingClientRect(),W2=TIP.offsetWidth,H2=TIP.offsetHeight;let x=r.left+r.width/2-W2/2,y=r.bottom+8;if(x<6)x=6;if(x+W2>innerWidth-6)x=innerWidth-W2-6;if(y+H2>innerHeight-6)y=r.top-H2-8;TIP.style.left=x+'px';TIP.style.top=Math.max(6,y)+'px'};
 const tipFill=t=>{const h=t.dataset.tiph;TIP.classList.toggle('rich',!!h);if(h){TIP.innerHTML=h;return}const [a,...rest]=t.dataset.tip.split('\n');TIP.innerHTML=`<b>${esc(a)}</b>${rest.map(r=>`<span>${esc(r)}</span>`).join('')}`};
 document.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const t=e.target.closest?.('[data-tip]');
@@ -1311,7 +1372,7 @@ document.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='m
   TIP.style.left=x+'px';TIP.style.top=y+'px'});
 document.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')TIP.hidden=true},true);
 addEventListener('scroll',()=>{TIP.hidden=true;TIPON=null},true);
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='apq'){const q=t.value.trim().toLowerCase();document.querySelectorAll('.apl tbody tr[data-q]').forEach(r=>r.hidden=!!q&&!r.dataset.q.includes(q));return}if(t.dataset&&'opq' in t.dataset){U.opq=t.value;const l=document.getElementById('opl');if(l)l.innerHTML=oppList()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&'plq' in t.dataset){U.plq=t.value;const l=document.getElementById('pll');if(l)l.innerHTML=plList();return}if(t.id==='apq'){const q=t.value.trim().toLowerCase();document.querySelectorAll('.apl tbody tr[data-q]').forEach(r=>r.hidden=!!q&&!r.dataset.q.includes(q));return}if(t.dataset&&'opq' in t.dataset){U.opq=t.value;const l=document.getElementById('opl');if(l)l.innerHTML=oppList()}});
 /* touch screens have no hover: tap something with a tip to show it, tap elsewhere to hide */
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const t=e.target.closest?.('[data-tip]');
   if(!t){TIP.hidden=true;TIPON=null;return}
@@ -1332,7 +1393,7 @@ const SNIPE=new Set(['awp','ssg08','scar20','g3sg1']);
 /* every map this player has, with sidebar filters applied */
 function playerGames(sid){
   const out=[];
-  for(const s of gl(true))s.maps.forEach(m=>{const x=m.demo?.players.find(z=>z.sid===sid);if(x&&pOpp(s,m,x))out.push({s,m,i:D.series.find(z=>z.id===s.id).maps.indexOf(m),x})});
+  for(const s of gl(true))s.maps.forEach(m=>{const x=m.demo?.players.find(z=>z.sid===sid);if(x&&!isEx(m,sid)&&pOpp(s,m,x))out.push({s,m,i:D.series.find(z=>z.id===s.id).maps.indexOf(m),x})});
   return out.sort((a,b)=>byDate(a.s,b.s)||b.i-a.i);
 }
 const mapWon=g=>{const [p,q]=mapScore(g.m);return g.x.g==='a'?p>q:q>p};
@@ -1741,6 +1802,8 @@ let IMP={files:[],groups:[],busy:false,gn:0};
 const fEnd=f=>f.lm+((f.res?.len||0)+(f.res?.tail||0))*1000;
 const gFiles=g=>IMP.files.filter(f=>f.res&&f.g===g.id).sort((a,b)=>a.o-b.o);
 const sidsOf=(fs,g)=>[...new Set(fs.flatMap(f=>f.res.players.filter(p=>p.g===g).map(p=>p.sid)))];
+/* who a team is named after: the players on the first map, so substitutes who come in later are left out */
+const serStarters=(s,g)=>{for(const m of s.maps){const l=m.demo?m.demo.players.filter(p=>p.g===g).map(p=>p.sid):[];if(l.length)return [...new Set(l)]}return []};
 const serRoster=(s,g)=>[...new Set(s.maps.flatMap(m=>m.demo?m.demo.players.filter(p=>p.g===g).map(p=>p.sid):[]))];
 const teamRoster=name=>[...(rosterIndex().get(String(name||'').toLowerCase())?.ids||[])];
 const fixBo=s=>{if(s.maps.length>s.bo)s.bo=s.maps.length<=3?3:5};
@@ -1774,7 +1837,7 @@ function setupGroup(g){
   for(const f of fs)alignTo(f,refA,refB);
   if(!g.named){
     const ix=rosterIndex();
-    const nm=k=>{const x=fs.flatMap(f=>f.res.players.filter(p=>p.g===k)),u=[...new Set(x.map(p=>p.sid))];
+    const nm=k=>{const x=(fs.find(f=>f.res.players.some(p=>p.g===k))||fs[0]).res.players.filter(p=>p.g===k),u=[...new Set(x.map(p=>p.sid))];
       const top=x.slice().sort((p,q)=>q.all.k-p.all.k)[0];
       return autoNameFor(u)||guessTeam(u,ix)||(top?pName(top.sid,top.name):'Team '+k.toUpperCase())};
     g.A=nm('a');g.B=nm('b');g.named=true;
@@ -2015,7 +2078,7 @@ function renderAdd(){
       <span class="mnote">${m.demo?`<span class="dmk">Demo</span>`:'<span class="mu" title="No demo, so only the score is saved">Score only</span>'}</span>
       <span class="macts">${i?ib('eup','up','Move up',`data-i="${i}"`):'<i class="ibx"></i>'}${i<d.maps.length-1?ib('edn','down','Move down',`data-i="${i}"`):'<i class="ibx"></i>'}${ib('eflip','swap','Swap the two teams on this map',`data-i="${i}"`)}${ib('erep','up2',m.demo?'Replace the demo':'Upload the demo for this map',`data-i="${i}"`)}
         <select class="mmv" data-mk="move" data-i="${i}" aria-label="Move to another match" title="Move to another match"><option value="">Move…</option><option value="new">To a new match</option>${others.map(x=>`<option value="${esc(x.id)}">To ${esc(`${x.A} vs ${x.B}, ${dmy(x.date)}`)}</option>`).join('')}</select>
-        ${ib('erm','x','Remove this map',`data-i="${i}"`)}</span>${m.demo?`<span class="dfl" title="${esc(m.demo.file||'')}">${m.demo.file?esc(m.demo.file):'Demo file name wasn’t saved for this map'}</span>`:''}<input class="mlk" type="url" data-mk="link" data-i="${i}" value="${esc(m.link||'')}" placeholder="Xplay link for ${esc(m.map||'this map')}" autocomplete="off" aria-label="Xplay link for this map"></div>`}).join('');
+        ${ib('erm','x','Remove this map',`data-i="${i}"`)}</span>${m.demo?`<span class="dfl" title="${esc(m.demo.file||'')}">${m.demo.file?esc(m.demo.file):'Demo file name wasn’t saved for this map'}</span>`:''}<span class="mlr"><input class="mtm" type="time" data-mk="t" data-i="${i}" value="${esc(m.t||'')}" aria-label="Map start time" data-tip="When this map started"><input class="mlk" type="url" data-mk="link" data-i="${i}" value="${esc(m.link||'')}" placeholder="Xplay link for ${esc(m.map||'this map')}" autocomplete="off" aria-label="Xplay link for this map"></span></div>`}).join('');
   const pend=ED.pend.map(p=>`<div class="mrow lock"><span></span><span></span><span class="mnm">${esc(p.name)}</span><span></span><span></span><span class="mnote">${p.err?`<span class="err">${esc(p.err)}</span>`:'<span class="prog"><i></i></span> <span class="mu">Reading</span>'}</span><span class="macts">${p.err?ib('epx','x','Hide',`data-p="${ED.pend.indexOf(p)}"`):''}</span></div>`).join('');
   const nM=d.maps.length,bo=+d.bo;
   $('#af').innerHTML=`<div class="box"><h2>Edit match <small><a href="#match/${esc(s.id)}">Back to the match</a></small></h2><div class="fg">
@@ -2025,7 +2088,7 @@ function renderAdd(){
     <div><label class="l" for="a-time">Start time</label><input id="a-time" type="time" data-h="time" value="${esc(d.time||'')}"></div>
     <div><label class="l" for="a-type">Game size</label><select id="a-type" data-h="type"><option value="">From the demos${(()=>{const l=sLab({...d,type:''});return l?' ('+esc(l)+')':''})()}</option>${D.settings.types.map(t=>`<option${t===d.type?' selected':''}>${esc(t)}</option>`).join('')}${d.type&&!D.settings.types.includes(d.type)?`<option selected>${esc(d.type)}</option>`:''}</select></div>
     <div><span class="l">Format</span><div class="seg" role="radiogroup">${BOS.map(([v,t])=>`<label><input type="radio" name="bo" value="${v}" data-h="bo"${d.bo==v?' checked':''}>${t}</label>`).join('')}</div></div>
-    <div class="w2"><label class="l" for="a-notes">Information</label><textarea id="a-notes" data-h="notes" rows="3" placeholder="For example: Played on LAN at Henry’s place. Tias had a broken mouse in map 2.">${esc(d.notes)}</textarea></div>
+    <div class="w2"><label class="l" for="a-notes">Information</label><textarea id="a-notes" data-h="notes" data-mention rows="3" placeholder="For example: Played on LAN at Henry’s place. Tias had a broken mouse in map 2.">${esc(d.notes)}</textarea></div>
     <div class="w2"><label class="l" for="a-link">Xplay link for the whole series</label><input id="a-link" type="url" data-h="link" value="${esc(d.link)}" placeholder="https://xplay.com/…" autocomplete="off"></div>
     ${ED.more?`<div><label class="l" for="a-ev">Event type</label><select id="a-ev" data-h="event">${[['','From match type'],['tournament','Tournament'],['friendly','Friendly']].map(([v,t])=>`<option value="${v}"${(d.event||'')===v?' selected':''}>${t}</option>`).join('')}</select></div>`:`<div class="w2"><button type="button" class="lnk" data-act="emore">Event type</button></div>`}
   </div></div>
@@ -2076,7 +2139,7 @@ $('#af').addEventListener('click',e=>{
   const mv=(j)=>{const [m]=M.splice(i,1);M.splice(j,0,m);renderAdd()};
   if(a==='eup')mv(i-1);
   if(a==='edn')mv(i+1);
-  if(a==='eauto'){const k=b.dataset.k;draft[k+'n']=false;draft[k]=autoNameFor(serRoster(draft,k==='A'?'a':'b'))||draft[k];renderAdd();return}
+  if(a==='eauto'){const k=b.dataset.k;draft[k+'n']=false;draft[k]=autoNameFor(serStarters(draft,k==='A'?'a':'b'))||draft[k];renderAdd();return}
   if(a==='eflip'){flipMap(M[i]);renderAdd()}
   if(a==='erep'){edRep=i;$('#ed-in').click()}
   if(a==='erm'){const [m]=M.splice(i,1);ED.undo={msg:`Removed ${m.map||'a map'}.`,fn:()=>M.splice(i,0,m)};renderAdd()}
@@ -2093,6 +2156,7 @@ $('#af').addEventListener('input',e=>{
     if(k==='map')m.map=t.value;
     if(k==='ff')m.ff=t.value==='b'?'b':'a';
     if(k==='link')m.link=t.value.trim();
+    if(k==='t'){if(/^\d\d:\d\d$/.test(t.value))m.t=t.value;else delete m.t}
     if(k==='mr')m.mr=+t.value;
     if(k==='sa'||k==='sb'){const v=Math.max(0,parseInt(t.value,10)||0);if(k==='sa'){m.a1=v;m.a2=0;m.ao=0}else{m.b1=v;m.b2=0;m.bo=0}}
     if(k==='move'&&t.value){const to=t.value,[mm]=d.maps.splice(i,1);d.moves.push({m:mm,to});ED.undo={msg:`${mm.map||'The map'} will move when you save.`,fn:()=>{const j=d.moves.findIndex(x=>x.m===mm);if(j>-1)d.moves.splice(j,1);d.maps.splice(i,0,mm)}};renderAdd()}
@@ -2110,7 +2174,7 @@ $('#af').addEventListener('submit',e=>{
   else if(String(d.link||'').trim()&&!safeUrl(String(d.link).trim()))er='The series link should start with https://';
   else if(ms.some(m=>m.link&&!safeUrl(m.link))){const k=ms.findIndex(m=>m.link&&!safeUrl(m.link));er=`The Xplay link for map ${k+1} should start with https://`}
   if(er){$('#err').textContent=er;return}
-  const s=cleanSeries({...d,A,B,link:String(d.link||'').trim(),notes:String(d.notes||'').trim(),maps:ms});fixBo(s);
+  const s=cleanSeries({...d,A,B,link:String(d.link||'').trim(),notes:String(d.notes||'').trim(),maps:ms});fixBo(s);if(s.maps[0]?.t)s.time=s.maps[0].t;
   const i=D.series.findIndex(x=>x.id===editing);if(i>-1)D.series[i]=s;
   const nw=d.moves.filter(x=>x.to==='new').map(x=>x.m);
   if(nw.length){const ns=cleanSeries({...s,id:uid(),cid:'',link:'',notes:'',bo:nw.length>3?5:nw.length>1?3:1,maps:nw});D.series.push(ns)}
@@ -2171,7 +2235,7 @@ document.addEventListener('click',e=>{
   const th=e.target.closest('th[data-sort]');if(th){const k=th.dataset.sort;if(U.p.sort===k)U.p.dir*=-1;else{U.p.sort=k;U.p.dir=k==='name'?1:-1}saveUI();renderPlayers();return}
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(CLOUD&&CLOUDACTS.has(a)){if(b.tagName==='A')e.preventDefault();cloudAction(a,b,e);return}
-  if(RO()&&['pimg','pimgx','pname','edit','del','addtype','rmtype','bkdir','bkoff','choose','open','wipe','isave','impj','iclear','rmf','mgone','exp','rec','publish','trn','trnok','timg','timgx'].includes(a))return;
+  if(RO()&&['pimg','pimgx','pname','edit','del','addtype','rmtype','bkdir','bkoff','choose','open','wipe','isave','impj','iclear','rmf','mgone','exp','pex','rec','publish','trn','trnok','timg','timgx'].includes(a))return;
   if(a==='edit')startEdit(b.dataset.id);
   if(a==='ptab'){U.pv.tab=b.dataset.v;saveUI();render()}
   if(a==='swap'){U.sel=[U.sel[1],U.sel[0]];saveUI();render()}
@@ -2197,6 +2261,7 @@ document.addEventListener('click',e=>{
   if(a==='tab'){const id=view()[1];U.mapTab={...(U.mapTab||{}),[id]:b.dataset.v==='all'?'all':+b.dataset.v};saveUI();render()}
   if(a==='side'){U.side=b.dataset.v;saveUI();render()}
   if(a==='eco'){U.eco=!U.eco;saveUI();render()}
+  if(a==='pex'&&!RO()){const s=D.series.find(x=>x.id===view()[1]),m=s&&s.maps[+b.dataset.m],sid=b.dataset.v;if(m){const l=(m.ex||[]).filter(x=>x!==sid);if(!isEx(m,sid))l.push(sid);if(l.length)m.ex=l;else delete m.ex;commit();TIP.hidden=true;render()}}
   if(a==='gfo'){U.gfo=U.gfo===b.dataset.v?'':b.dataset.v;saveUI();renderFilters()}
   if(a==='gtog'){const k=b.dataset.k,v=b.dataset.v;let l=Array.isArray(U.gf[k])?[...U.gf[k]]:U.gf[k]?[String(U.gf[k])]:[];l=l.includes(v)?l.filter(x=>x!==v):[...l,v];U.gf[k]=l.length?l:'';saveUI();render();return}
   if(a==='gsz'){const l=b.dataset.v,cur=Array.isArray(U.gf.sizes)?[...U.gf.sizes]:szDef();const nx=cur.includes(l)?cur.filter(x=>x!==l):[...cur,l];const d=szDef();U.gf.sizes=nx.length===d.length&&nx.every(x=>d.includes(x))?null:nx;saveUI();render();return}
@@ -2205,13 +2270,16 @@ document.addEventListener('click',e=>{
   if(a==='gszdef'){U.gf.sizes=null;saveUI();render();return}
   if(a==='gf'){U.gf[b.dataset.k]=b.dataset.v;if(b.dataset.k==='time'){U.gf.from='';U.gf.to=''}saveUI();render()}
   if(a==='opin'||a==='opex'){const t=b.dataset.t,f=U.gf,k=a==='opin'?'opIn':'opEx',o=a==='opin'?'opEx':'opIn';f[o]=(f[o]||[]).filter(x=>!same(x,t));f[k]=inL(f[k],t)?f[k].filter(x=>!same(x,t)):[...(f[k]||[]),t];saveUI();render()}
+  if(a==='plin'||a==='plex'){const t=b.dataset.t,f=U.gf,k=a==='plin'?'plIn':'plEx',o=a==='plin'?'plEx':'plIn';f[o]=(f[o]||[]).filter(x=>x!==t);f[k]=(f[k]||[]).includes(t)?f[k].filter(x=>x!==t):[...(f[k]||[]),t];saveUI();render();return}
+  if(a==='plx'){const t=b.dataset.t;U.gf.plIn=(U.gf.plIn||[]).filter(x=>x!==t);U.gf.plEx=(U.gf.plEx||[]).filter(x=>x!==t);saveUI();render();return}
   if(a==='opx'){const t=b.dataset.t;U.gf.opIn=(U.gf.opIn||[]).filter(x=>!same(x,t));U.gf.opEx=(U.gf.opEx||[]).filter(x=>!same(x,t));saveUI();render()}
   if(a==='clmore'){U.clMore=!U.clMore;saveUI();render();return}
   if(a==='openmap'){e.preventDefault();U.mapTab={...(U.mapTab||{}),[b.dataset.id]:+b.dataset.i};saveUI();location.hash='#match/'+b.dataset.id;return}
   if(a==='mpick'){U.mapsPick=U.mapsPick===b.dataset.v?'':b.dataset.v;U.mapsN=40;saveUI();render();return}
   if(a==='mapsmore'){U.mapsN=(U.mapsN||40)+60;render();return}
   if(a==='actref'){loadActivity();return}
-  if(a==='gfclr'){U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[]};U.gfCustom=false;U.opq='';saveUI();render()}
+  if(a==='gfdates'){if(b.dataset.v==='1'){if(e.detail<2)return;U.gfCustom=true;U.gf.time=''}else{U.gfCustom=false;U.gf.from='';U.gf.to='';if(!U.gf.time)U.gf.time='30'}saveUI();render();return}
+  if(a==='gfclr'){U.gf={event:'',time:'30',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[]};U.gfCustom=false;U.opq='';U.plq='';saveUI();render()}
   if(a==='pside'){U.p.side=b.dataset.v;saveUI();renderPlayers()}
   if(a==='h2hpair'){U.sel=[b.dataset.a,b.dataset.b];U.h={type:'',bo:'',map:''};saveUI()}
   if(a==='team'){const t=b.dataset.team,c={};for(const s of D.series){const o=same(s.A,t)?s.B:same(s.B,t)?s.A:null;if(o)c[o]=(c[o]||0)+1}U.sel=[t,Object.entries(c).sort((x,y)=>y[1]-x[1])[0]?.[0]];U.h={type:'',bo:'',map:''};saveUI()}
@@ -2595,7 +2663,7 @@ function initSearch(){
 /* ===== leaderboards ===== */
 function lbAgg(){
   const M=new Map();
-  for(const s of gl(true))for(const m of s.maps){if(!m.demo)continue;for(const p of m.demo.players){if(!pOpp(s,m,p))continue;const side=U.lbSide||'all',o=p[side];if(!o||!o.r)continue;
+  for(const s of gl(true))for(const m of s.maps){if(!m.demo)continue;for(const p of m.demo.players){if(isEx(m,p.sid)||!pOpp(s,m,p))continue;const side=U.lbSide||'all',o=p[side];if(!o||!o.r)continue;
     const x=M.get(p.sid)||{sid:p.sid,name:p.name,maps:0,o:zero(),awp:0,team:{},last:''};x.maps++;sumO(x.o,o);if(side==='all')x.awp+=p.wk?.awp?.k||0;
     const tm=p.g==='a'?s.A:s.B;x.team[tm]=(x.team[tm]||0)+1;if(s.date>=x.last){x.last=s.date;x.name=p.name}M.set(p.sid,x)}}
   for(const x of M.values())x.tm=Object.entries(x.team).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
@@ -2649,24 +2717,34 @@ function renderFilters(){
   const seg=(k,opts)=>`<div class="fseg" role="group">${opts.map(([v,t,tip])=>`<button type="button" data-act="gf" data-k="${k}" data-v="${esc(v)}" class="${String(f[k]||'')===String(v)?'on':''}"${tip?` title="${esc(tip)}"`:''}>${esc(t)}</button>`).join('')}</div>`;
   const sel=(k,all,opts)=>`<select class="fsel${f[k]?' set':''}" data-gfs="${k}" aria-label="${esc(all)}"><option value="">${esc(all)}</option>${opts}</select>`;
   const opts=(k,l)=>l.map(([v,t])=>`<option value="${esc(v)}"${String(f[k])===String(v)?' selected':''}>${esc(t)}</option>`).join('');
-  const custom=U.gfCustom||f.from||f.to,tv=custom?'custom':String(f.time||'');
-  const time=`<select class="fsel${tv?' set':''}" data-gft aria-label="Time">${[['','All time'],['7','Last week'],['30','Last month'],['90','Last 3 months'],['180','Last 6 months'],['365','Last year'],['custom','Pick dates…']].map(([v,t])=>`<option value="${v}"${tv===v?' selected':''}>${t}</option>`).join('')}</select>${custom?`<div class="fdates"><label>From<input type="date" data-gfd="from" value="${esc(f.from)}"></label><label>To<input type="date" data-gfd="to" value="${esc(f.to)}"></label></div>`:''}`;
+  const custom=U.gfCustom||f.from||f.to,tv=custom?'custom':String(f.time||'all');
+  const time=`${custom?'':`<select class="fsel${tv!=='30'?' set':''}" data-gft aria-label="Time">${[['all','All time'],['7','Last week'],['30','Last month'],['90','Last 3 months'],['180','Last 6 months'],['365','Last year']].map(([v,t])=>`<option value="${v}"${tv===v?' selected':''}>${t}</option>`).join('')}</select>`}${custom?`<div class="fdates"><label>From<input type="date" data-gfd="from" value="${esc(f.from)}"></label><label>To<input type="date" data-gfd="to" value="${esc(f.to)}"></label></div>`:''}`;
   const pick=k=>Array.isArray(f[k])?f[k]:f[k]?[String(f[k])]:[];
   const chipB=(k,v,t)=>{const l=pick(k),on=l.includes(v);return `<button type="button" data-act="gtog" data-k="${k}" data-v="${esc(v)}" class="${on?'on':''}" aria-pressed="${on}" title="${l.length&&!on?'Add '+esc(t):on?'Remove '+esc(t):'Only '+esc(t)}">${esc(t)}</button>`};
   const maps=`<select class="fsel${f.map?' set':''}" data-gfs="map" aria-label="Map"><option value="">All maps</option>${mapGroups().map(([g,l])=>`${g?`<optgroup label="${esc(g)}">`:''}${l.map(m=>`<option${f.map===m?' selected':''}>${esc(m)}</option>`).join('')}${g?'</optgroup>':''}`).join('')}</select>`;
   /* opponents */
   const inc=f.opIn||[],exc=f.opEx||[],open=U.gfo==='opp',cnt=inc.length+exc.length;
   const chips=[...inc.map(t=>`<span class="chip in" title="Only matches against ${esc(t)}">+ ${esc(t)}<button type="button" data-act="opx" data-t="${esc(t)}" aria-label="Remove">×</button></span>`),...exc.map(t=>`<span class="chip ex" title="Matches against ${esc(t)} are left out">− ${esc(t)}<button type="button" data-act="opx" data-t="${esc(t)}" aria-label="Remove">×</button></span>`)].join('');
-  const opp=`<div class="frow"><button type="button" class="fopb${cnt?' set':''}" data-act="gfo" data-v="opp"><span>${cnt?[inc.length?'Only '+inc.length:'',exc.length?'Not '+exc.length:''].filter(Boolean).join(', ')+' team'+(cnt>1?'s':''):'All opponents'}</span>${chev(open)}</button>${chips&&!open?`<div class="chips">${chips}</div>`:''}${open?`<div class="fo fop">${chips?`<div class="chips">${chips}</div>`:''}<input type="search" data-opq placeholder="Search team" value="${esc(U.opq||'')}"><div id="opl">${oppList()}</div></div>`:''}</div>`;
+  const opp=`<div class="frow"><button type="button" class="fopb${cnt?' set':''}" data-act="gfo" data-v="opp"><span>${cnt?[inc.length?'Only '+inc.length:'',exc.length?'Not '+exc.length:''].filter(Boolean).join(', ')+' team'+(cnt>1?'s':''):'All teams'}</span>${chev(open)}</button>${chips&&!open?`<div class="chips">${chips}</div>`:''}${open?`<div class="fo fop">${chips?`<div class="chips">${chips}</div>`:''}<input type="search" data-opq placeholder="Search team" value="${esc(U.opq||'')}"><div id="opl">${oppList()}</div></div>`:''}</div>`;
+  const pin=f.plIn||[],pex=f.plEx||[],popen=U.gfo==='pl',pcnt=pin.length+pex.length,pnm=sid=>pName(sid,lastSeenName(sid));
+  const pchips=[...pin.map(x=>`<span class="chip in" title="Only maps with ${esc(pnm(x))}">+ ${esc(pnm(x))}<button type="button" data-act="plx" data-t="${esc(x)}" aria-label="Remove">×</button></span>`),...pex.map(x=>`<span class="chip ex" title="Maps with ${esc(pnm(x))} are left out">− ${esc(pnm(x))}<button type="button" data-act="plx" data-t="${esc(x)}" aria-label="Remove">×</button></span>`)].join('');
+  const plw=`<div class="frow"><button type="button" class="fopb${pcnt?' set':''}" data-act="gfo" data-v="pl"><span>${pcnt?[pin.length?'Only '+pin.length:'',pex.length?'Not '+pex.length:''].filter(Boolean).join(', ')+' player'+(pcnt>1?'s':''):'All players'}</span>${chev(popen)}</button>${pchips&&!popen?`<div class="chips">${pchips}</div>`:''}${popen?`<div class="fo fop">${pchips?`<div class="chips">${pchips}</div>`:''}<input type="search" data-plq placeholder="Search player" value="${esc(U.plq||'')}"><div id="pll">${plList()}</div></div>`:''}</div>`;
   const n=gl().reduce((t,s)=>t+s.maps.length,0),on=gfOn();
   $('#gfil').innerHTML=`<div class="fhd"><h3>Filters</h3>${on?'<button type="button" class="fclr2" data-act="gfclr">Clear all</button>':''}</div><div class="fbody">
-    <div class="frow"><span class="fl">Game size <span class="flk">${Array.isArray(f.sizes)?'<button type="button" data-act="gszdef" title="Everything except 1v1">Reset</button>':''}${(Array.isArray(f.sizes)?f.sizes:szDef()).length<sizesAll().length?'<button type="button" data-act="gszall">All</button>':''}${(Array.isArray(f.sizes)?f.sizes:szDef()).length?'<button type="button" data-act="gsznone">None</button>':''}</span></span><div class="fchips">${sizesAll().map(([l,n])=>{const on=Array.isArray(f.sizes)?f.sizes.includes(l):l!=='1v1';return `<button type="button" data-act="gsz" data-v="${esc(l)}" class="${on?'on':''}" aria-pressed="${on}" title="${n} map${n===1?'':'s'}">${esc(l)}</button>`}).join('')||'<span class="fhint">No games yet</span>'}</div></div>
-    <div class="frow"><span class="fl">Time</span>${time}</div>
+    <div class="frow"><span class="fl">Game size <span class="flk">${Array.isArray(f.sizes)?'<button type="button" data-act="gszdef">Reset</button>':''}</span></span><div class="fchips">${sizesAll().map(([l,n])=>{const on=Array.isArray(f.sizes)?f.sizes.includes(l):l!=='1v1';return `<button type="button" data-act="gsz" data-v="${esc(l)}" class="${on?'on':''}" aria-pressed="${on}" title="${n} map${n===1?'':'s'}">${esc(l)}</button>`}).join('')||'<span class="fhint">No games yet</span>'}</div></div>
+    <div class="frow"><span class="fl">Time <span class="flk">${U.gfCustom||f.from||f.to?'<button type="button" data-act="gfdates" data-v="0">Back to presets</button>':'<button type="button" data-act="gfdates" data-v="1" title="Double-click to pick dates">Pick dates</button>'}</span></span>${time}</div>
     <div class="frow"><span class="fl">Format ${pick('bo').length?'<span class="flk"><button type="button" data-act="gf" data-k="bo" data-v="">All</button></span>':''}</span><div class="fchips">${BOS.map(([v,t])=>chipB('bo',String(v),t)).join('')}</div></div>
     <div class="frow"><span class="fl">Maps ${pick('map').length?'<span class="flk"><button type="button" data-act="gf" data-k="map" data-v="">All</button></span>':''}</span><div class="fchips">${[...new Set(mapsAll().map(niceMap))].filter(Boolean).sort((a,b)=>a.localeCompare(b)).map(m=>chipB('map',m,m)).join('')||'<span class="fhint">No maps yet</span>'}</div></div>
     <div class="frow"><span class="fl">Event</span>${sel('event','All events',opts('event',[['tournament','Tournaments'],['friendly','Friendlies']]))}</div>
-        <div class="frow"><span class="fl">Opponents</span>${opp}</div></div>
+        <div class="frow"><span class="fl">Teams</span>${opp}</div>
+        <div class="frow"><span class="fl">Players</span>${plw}</div></div>
     <div class="fcount"><span>${n} map${n===1?'':'s'} match these filters</span></div>`;
+}
+let LSN=null,LSNAT='';
+function lastSeenName(sid){const k=D.series.length;if(!LSN||LSNAT!==k){LSN=new Map();for(const s of D.series)for(const m of s.maps)for(const p of m.demo?.players||[])LSN.set(p.sid,p.name);LSNAT=k}return LSN.get(sid)||sid}
+function plList(){
+  lastSeenName('');const q=(U.plq||'').trim().toLowerCase(),f=U.gf,L=[...LSN.keys()].map(sid=>[sid,pName(sid,LSN.get(sid))]).filter(([sid,n])=>!q||n.toLowerCase().includes(q)||realOf(sid).toLowerCase().includes(q)).sort((a,b)=>a[1].localeCompare(b[1],'en',{sensitivity:'base'}));
+  return L.slice(0,40).map(([sid,n])=>{const i=(f.plIn||[]).includes(sid),x=(f.plEx||[]).includes(sid);return `<div class="opr"><span>${esc(n)}</span><button type="button" class="${i?'on in':''}" data-act="plin" data-t="${esc(sid)}" title="Only maps with ${esc(n)}">+</button><button type="button" class="${x?'on ex':''}" data-act="plex" data-t="${esc(sid)}" title="Leave out maps with ${esc(n)}">−</button></div>`}).join('')||'<p class="fhint">No player matches.</p>';
 }
 function oppList(){
   const q=(U.opq||'').trim().toLowerCase(),f=U.gf,T=teams().filter(t=>!q||t.toLowerCase().includes(q));

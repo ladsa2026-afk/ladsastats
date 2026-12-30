@@ -723,7 +723,7 @@ try{const r=localStorage.getItem(LSP);if(r)PL=normP(JSON.parse(r))}catch(e){}
 if(PUB){try{const o=window.LS_PUB||JSON.parse(PUBEL.textContent);D=normD(o.D);PL=normP(o.PL);PUBAT=o.at||0}catch(e){D=blankD();PL=blankP()}}
 let U={sel:[],swr:'',swrId:'',lbWk:null,mpage:'overview',swp:'',kmx:'all',lbMin:'1',lbSide:'all',opq:'',drot:0,h:{type:'',bo:'',map:''},r:{type:'',bo:'',mr:''},t:{type:'',bo:''},p:{type:'',min:'1',side:'all',det:false,sort:'rating',dir:-1},side:'all',det:false,gf:{event:'',time:'',bo:'',type:'',map:''},gfo:'map',af:{side:'all',own:'',opp:'',rres:'',mres:''},cmp:'',eco:false,lastType:'',pv:{tab:'overview',type:'',time:'',map:'',mr:''}};
 try{const u=JSON.parse(localStorage.getItem(UI)||'{}');for(const k in u)if(k in U)U[k]=u[k]}catch(e){}
-U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[],...(U.gf||{})};delete U.gf.size;U.gf.type='';U.af={side:'all',own:'',opp:'',rres:'',mres:'',...(U.af||{})};U.pv=U.pv||{tab:'overview'};if(!['overview','matches','career','weapons','utility','clutches','multikills','opponents'].includes(U.pv.tab))U.pv.tab='overview';
+U.gf={event:'',time:'30',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[],...(U.gf||{})};delete U.gf.size;/* 1 month is the standard time filter now; 'all' means all time */if(U.gfv!==3){if((!U.gf.time||U.gf.time==='14')&&!U.gf.from&&!U.gf.to)U.gf.time='30';U.gfv=3}U.gf.type='';U.af={side:'all',own:'',opp:'',rres:'',mres:'',...(U.af||{})};U.pv=U.pv||{tab:'overview'};if(!['overview','matches','career','weapons','utility','clutches','multikills','opponents'].includes(U.pv.tab))U.pv.tab='overview';
 const saveUI=()=>{try{localStorage.setItem(UI,JSON.stringify(U))}catch(e){}};
 
 /* ================= save files ================= */
@@ -883,7 +883,7 @@ const tname=t=>t||'No type';
 const evOf=s=>s.event||(s.type==='Tournament'?'tournament':'friendly');
 const EVN={tournament:'Tournament',friendly:'Friendly'};
 function sOK(s,f){f=f||U.gf;if(f.event&&evOf(s)!==f.event)return false;if(Array.isArray(f.bo)?f.bo.length&&!f.bo.includes(String(s.bo)):f.bo&&s.bo!=f.bo)return false;if(f.type&&s.type!==f.type)return false;
-  if(f.time){const d=new Date();d.setDate(d.getDate()-(+f.time));if(s.date<ymd(d))return false}
+  if(f.time&&f.time!=='all'){const d=new Date();d.setDate(d.getDate()-(+f.time));if(s.date<ymd(d))return false}
   if(f.from&&s.date<f.from)return false;if(f.to&&s.date>f.to)return false;return true}
 const inL=(l,t)=>(l||[]).some(x=>same(x,t));
 /* opponents filter. With a team given, checks that team's opponent; without, checks both teams of the match */
@@ -896,7 +896,7 @@ const pOpp=(s,m,p)=>oppOK(s,p.g==='a'?s.A:s.B);
 function gl(noOpp){const f=U.gf;return D.series.filter(s=>sOK(s,f)&&(noOpp||oppOK(s))).map(s=>{const ms=s.maps.filter(m=>(Array.isArray(f.map)?!f.map.length||f.map.includes(m.map):!f.map||m.map===f.map)&&szOK(m,s,f)&&plOK(m,f));return ms.length===s.maps.length?s:{...s,maps:ms}}).filter(s=>s.maps.length)}
 /* players filter: only maps with (any of) these players, and none of the left-out ones */
 function plOK(m,f){const inc=f.plIn||[],exc=f.plEx||[];if(!inc.length&&!exc.length)return true;const ps=(m.demo?.players||[]).map(p=>p.sid);if(!ps.length)return !inc.length;return (!inc.length||inc.some(x=>ps.includes(x)))&&!exc.some(x=>ps.includes(x))}
-const gfOn=()=>Object.values(U.gf).some(v=>Array.isArray(v)?v.length:Boolean(v));
+const gfOn=()=>Object.entries(U.gf).some(([k,v])=>k==='time'?!!v&&v!=='30':Array.isArray(v)?v.length:Boolean(v));
 const filt=(l,f)=>l.filter(s=>(!f.type||s.type===f.type)&&(!f.bo||s.bo==f.bo)&&(!f.map||s.maps.some(m=>m.map===f.map))&&(!f.mr||s.maps.some(m=>m.mr==f.mr)));
 const MRS=()=>[...new Set(D.series.flatMap(s=>s.maps.map(m=>m.mr)).filter(Boolean))].sort((a,b)=>a-b).map(v=>[v,'MR'+v]);
 const fillSel=(el,label,opts,val)=>{el.innerHTML=(label!=null?`<option value="">${label}</option>`:'')+opts.map(([v,t])=>`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(t)}</option>`).join('')};
@@ -2278,8 +2278,8 @@ document.addEventListener('click',e=>{
   if(a==='mpick'){U.mapsPick=U.mapsPick===b.dataset.v?'':b.dataset.v;U.mapsN=40;saveUI();render();return}
   if(a==='mapsmore'){U.mapsN=(U.mapsN||40)+60;render();return}
   if(a==='actref'){loadActivity();return}
-  if(a==='gfdates'){if(b.dataset.v==='1'){if(e.detail<2)return;U.gfCustom=true;U.gf.time=''}else{U.gfCustom=false;U.gf.from='';U.gf.to=''}saveUI();render();return}
-  if(a==='gfclr'){U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[]};U.gfCustom=false;U.opq='';U.plq='';saveUI();render()}
+  if(a==='gfdates'){if(b.dataset.v==='1'){if(e.detail<2)return;U.gfCustom=true;U.gf.time=''}else{U.gfCustom=false;U.gf.from='';U.gf.to='';if(!U.gf.time)U.gf.time='30'}saveUI();render();return}
+  if(a==='gfclr'){U.gf={event:'',time:'30',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[]};U.gfCustom=false;U.opq='';U.plq='';saveUI();render()}
   if(a==='pside'){U.p.side=b.dataset.v;saveUI();renderPlayers()}
   if(a==='h2hpair'){U.sel=[b.dataset.a,b.dataset.b];U.h={type:'',bo:'',map:''};saveUI()}
   if(a==='team'){const t=b.dataset.team,c={};for(const s of D.series){const o=same(s.A,t)?s.B:same(s.B,t)?s.A:null;if(o)c[o]=(c[o]||0)+1}U.sel=[t,Object.entries(c).sort((x,y)=>y[1]-x[1])[0]?.[0]];U.h={type:'',bo:'',map:''};saveUI()}
@@ -2717,8 +2717,8 @@ function renderFilters(){
   const seg=(k,opts)=>`<div class="fseg" role="group">${opts.map(([v,t,tip])=>`<button type="button" data-act="gf" data-k="${k}" data-v="${esc(v)}" class="${String(f[k]||'')===String(v)?'on':''}"${tip?` title="${esc(tip)}"`:''}>${esc(t)}</button>`).join('')}</div>`;
   const sel=(k,all,opts)=>`<select class="fsel${f[k]?' set':''}" data-gfs="${k}" aria-label="${esc(all)}"><option value="">${esc(all)}</option>${opts}</select>`;
   const opts=(k,l)=>l.map(([v,t])=>`<option value="${esc(v)}"${String(f[k])===String(v)?' selected':''}>${esc(t)}</option>`).join('');
-  const custom=U.gfCustom||f.from||f.to,tv=custom?'custom':String(f.time||'');
-  const time=`${custom?'':`<select class="fsel${tv?' set':''}" data-gft aria-label="Time">${[['','All time'],['7','Last week'],['30','Last month'],['90','Last 3 months'],['180','Last 6 months'],['365','Last year']].map(([v,t])=>`<option value="${v}"${tv===v?' selected':''}>${t}</option>`).join('')}</select>`}${custom?`<div class="fdates"><label>From<input type="date" data-gfd="from" value="${esc(f.from)}"></label><label>To<input type="date" data-gfd="to" value="${esc(f.to)}"></label></div>`:''}`;
+  const custom=U.gfCustom||f.from||f.to,tv=custom?'custom':String(f.time||'all');
+  const time=`${custom?'':`<select class="fsel${tv!=='30'?' set':''}" data-gft aria-label="Time">${[['all','All time'],['7','Last week'],['30','Last month'],['90','Last 3 months'],['180','Last 6 months'],['365','Last year']].map(([v,t])=>`<option value="${v}"${tv===v?' selected':''}>${t}</option>`).join('')}</select>`}${custom?`<div class="fdates"><label>From<input type="date" data-gfd="from" value="${esc(f.from)}"></label><label>To<input type="date" data-gfd="to" value="${esc(f.to)}"></label></div>`:''}`;
   const pick=k=>Array.isArray(f[k])?f[k]:f[k]?[String(f[k])]:[];
   const chipB=(k,v,t)=>{const l=pick(k),on=l.includes(v);return `<button type="button" data-act="gtog" data-k="${k}" data-v="${esc(v)}" class="${on?'on':''}" aria-pressed="${on}" title="${l.length&&!on?'Add '+esc(t):on?'Remove '+esc(t):'Only '+esc(t)}">${esc(t)}</button>`};
   const maps=`<select class="fsel${f.map?' set':''}" data-gfs="map" aria-label="Map"><option value="">All maps</option>${mapGroups().map(([g,l])=>`${g?`<optgroup label="${esc(g)}">`:''}${l.map(m=>`<option${f.map===m?' selected':''}>${esc(m)}</option>`).join('')}${g?'</optgroup>':''}`).join('')}</select>`;
