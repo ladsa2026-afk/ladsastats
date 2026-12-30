@@ -723,7 +723,7 @@ try{const r=localStorage.getItem(LSP);if(r)PL=normP(JSON.parse(r))}catch(e){}
 if(PUB){try{const o=window.LS_PUB||JSON.parse(PUBEL.textContent);D=normD(o.D);PL=normP(o.PL);PUBAT=o.at||0}catch(e){D=blankD();PL=blankP()}}
 let U={sel:[],swr:'',swrId:'',lbWk:null,mpage:'overview',swp:'',kmx:'all',lbMin:'1',lbSide:'all',opq:'',drot:0,h:{type:'',bo:'',map:''},r:{type:'',bo:'',mr:''},t:{type:'',bo:''},p:{type:'',min:'1',side:'all',det:false,sort:'rating',dir:-1},side:'all',det:false,gf:{event:'',time:'',bo:'',type:'',map:''},gfo:'map',af:{side:'all',own:'',opp:'',rres:'',mres:''},cmp:'',eco:false,lastType:'',pv:{tab:'overview',type:'',time:'',map:'',mr:''}};
 try{const u=JSON.parse(localStorage.getItem(UI)||'{}');for(const k in u)if(k in U)U[k]=u[k]}catch(e){}
-U.gf={event:'',time:'30',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[],...(U.gf||{})};delete U.gf.size;/* every visit starts on the last month; a time picked earlier isn't kept */U.gf.time='30';U.gf.from='';U.gf.to='';U.gfCustom=false;delete U.gfv;U.gf.type='';U.af={side:'all',own:'',opp:'',rres:'',mres:'',...(U.af||{})};U.pv=U.pv||{tab:'overview'};if(!['overview','matches','career','weapons','utility','clutches','multikills','opponents'].includes(U.pv.tab))U.pv.tab='overview';
+U.gf={event:'',time:'30',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[],...(U.gf||{})};delete U.gf.size;/* 1v2 is off by default now: take it out of a saved pick once */if(!U.szv2){if(Array.isArray(U.gf.sizes))U.gf.sizes=U.gf.sizes.filter(l=>l!=='1v2');U.szv2=1}/* every visit starts on the last month; a time picked earlier isn't kept */U.gf.time='30';U.gf.from='';U.gf.to='';U.gfCustom=false;delete U.gfv;U.gf.type='';U.af={side:'all',own:'',opp:'',rres:'',mres:'',...(U.af||{})};U.pv=U.pv||{tab:'overview'};if(!['overview','matches','career','weapons','utility','clutches','multikills','opponents'].includes(U.pv.tab))U.pv.tab='overview';
 const saveUI=()=>{try{localStorage.setItem(UI,JSON.stringify(U))}catch(e){}};
 
 /* ================= save files ================= */
@@ -2333,7 +2333,7 @@ const sLab=s=>[...new Set(s.maps.map(m=>mLabel(m,s)))].filter(l=>l!=='Other').jo
 function sizesAll(){const c=new Map();for(const s of D.series)for(const m of s.maps){const l=mLabel(m,s);c.set(l,(c.get(l)||0)+1)}
   const ord=D.settings.types.map(t=>t.replace(/\s+/g,'').toLowerCase()),k=l=>{const i=ord.indexOf(l.toLowerCase());return i>-1?i:l==='Other'?999:100+l.split('v').reduce((t,x)=>t+ +x,0)};
   return [...c.keys()].sort((a,b)=>k(a)-k(b)||a.localeCompare(b)).map(l=>[l,c.get(l)])}
-const szDef=()=>sizesAll().map(x=>x[0]).filter(l=>l!=='1v1');
+const szDef=()=>sizesAll().map(x=>x[0]).filter(l=>l!=='1v1'&&l!=='1v2');
 const szOK=(m,s,f)=>{const z=(f||U.gf).sizes,l=mLabel(m,s);return Array.isArray(z)?z.includes(l):l!=='1v1'};
 const sized=l=>l.map(s=>{const ms=s.maps.filter(m=>szOK(m,s));return ms.length===s.maps.length?s:{...s,maps:ms}}).filter(s=>s.maps.length);
 function szMore(){
