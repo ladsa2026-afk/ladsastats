@@ -2333,13 +2333,15 @@ const sLab=s=>[...new Set(s.maps.map(m=>mLabel(m,s)))].filter(l=>l!=='Other').jo
 function sizesAll(){const c=new Map();for(const s of D.series)for(const m of s.maps){const l=mLabel(m,s);c.set(l,(c.get(l)||0)+1)}
   const ord=D.settings.types.map(t=>t.replace(/\s+/g,'').toLowerCase()),k=l=>{const i=ord.indexOf(l.toLowerCase());return i>-1?i:l==='Other'?999:100+l.split('v').reduce((t,x)=>t+ +x,0)};
   return [...c.keys()].sort((a,b)=>k(a)-k(b)||a.localeCompare(b)).map(l=>[l,c.get(l)])}
-const szDef=()=>sizesAll().map(x=>x[0]).filter(l=>l!=='1v1'&&l!=='1v2');
-const szOK=(m,s,f)=>{const z=(f||U.gf).sizes,l=mLabel(m,s);return Array.isArray(z)?z.includes(l):l!=='1v1'};
+/* game sizes that are off until someone turns them on */
+const SZOFF=['1v1','1v2'];
+const szDef=()=>sizesAll().map(x=>x[0]).filter(l=>!SZOFF.includes(l));
+const szOK=(m,s,f)=>{const z=(f||U.gf).sizes,l=mLabel(m,s);return Array.isArray(z)?z.includes(l):!SZOFF.includes(l)};
 const sized=l=>l.map(s=>{const ms=s.maps.filter(m=>szOK(m,s));return ms.length===s.maps.length?s:{...s,maps:ms}}).filter(s=>s.maps.length);
 function szMore(){
   if(Array.isArray(U.gf.sizes))return '';
-  const n=D.series.reduce((t,s)=>t+s.maps.filter(m=>is1v1(m,s)).length,0);
-  return n?` <button type="button" class="sm" data-act="gszall">Show 1v1s too (${n} map${n===1?'':'s'})</button>`:'';
+  const n=D.series.reduce((t,s)=>t+s.maps.filter(m=>SZOFF.includes(mLabel(m,s))).length,0);
+  return n?` <button type="button" class="sm" data-act="gszall">Show 1v1s and 1v2s too (${n} map${n===1?'':'s'})</button>`:'';
 }
 
 /* ================= maps page: every map result, plus win streaks ================= */
@@ -2731,7 +2733,7 @@ function renderFilters(){
   const plw=`<div class="frow"><button type="button" class="fopb${pcnt?' set':''}" data-act="gfo" data-v="pl"><span>${pcnt?[pin.length?'Only '+pin.length:'',pex.length?'Not '+pex.length:''].filter(Boolean).join(', ')+' player'+(pcnt>1?'s':''):'All players'}</span>${chev(popen)}</button>${pchips&&!popen?`<div class="chips">${pchips}</div>`:''}${popen?`<div class="fo fop">${pchips?`<div class="chips">${pchips}</div>`:''}<input type="search" data-plq placeholder="Search player" value="${esc(U.plq||'')}"><div id="pll">${plList()}</div></div>`:''}</div>`;
   const n=gl().reduce((t,s)=>t+s.maps.length,0),on=gfOn();
   $('#gfil').innerHTML=`<div class="fhd"><h3>Filters</h3>${on?'<button type="button" class="fclr2" data-act="gfclr">Clear all</button>':''}</div><div class="fbody">
-    <div class="frow"><span class="fl">Game size <span class="flk">${Array.isArray(f.sizes)?'<button type="button" data-act="gszdef">Reset</button>':''}</span></span><div class="fchips">${sizesAll().map(([l,n])=>{const on=Array.isArray(f.sizes)?f.sizes.includes(l):l!=='1v1';return `<button type="button" data-act="gsz" data-v="${esc(l)}" class="${on?'on':''}" aria-pressed="${on}" title="${n} map${n===1?'':'s'}">${esc(l)}</button>`}).join('')||'<span class="fhint">No games yet</span>'}</div></div>
+    <div class="frow"><span class="fl">Game size <span class="flk">${Array.isArray(f.sizes)?'<button type="button" data-act="gszdef">Reset</button>':''}</span></span><div class="fchips">${sizesAll().map(([l,n])=>{const on=Array.isArray(f.sizes)?f.sizes.includes(l):!SZOFF.includes(l);return `<button type="button" data-act="gsz" data-v="${esc(l)}" class="${on?'on':''}" aria-pressed="${on}" title="${n} map${n===1?'':'s'}">${esc(l)}</button>`}).join('')||'<span class="fhint">No games yet</span>'}</div></div>
     <div class="frow"><span class="fl">Time <span class="flk">${U.gfCustom||f.from||f.to?'<button type="button" data-act="gfdates" data-v="0">Back to presets</button>':'<button type="button" data-act="gfdates" data-v="1" title="Double-click to pick dates">Pick dates</button>'}</span></span>${time}</div>
     <div class="frow"><span class="fl">Format ${pick('bo').length?'<span class="flk"><button type="button" data-act="gf" data-k="bo" data-v="">All</button></span>':''}</span><div class="fchips">${BOS.map(([v,t])=>chipB('bo',String(v),t)).join('')}</div></div>
     <div class="frow"><span class="fl">Maps ${pick('map').length?'<span class="flk"><button type="button" data-act="gf" data-k="map" data-v="">All</button></span>':''}</span><div class="fchips">${[...new Set(mapsAll().map(niceMap))].filter(Boolean).sort((a,b)=>a.localeCompare(b)).map(m=>chipB('map',m,m)).join('')||'<span class="fhint">No maps yet</span>'}</div></div>

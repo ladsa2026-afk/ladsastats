@@ -483,6 +483,15 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const today=()=>ymd(new Date());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const fmtD=s=>{const [y,m,d]=String(s).split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''};
+/* when each map started and ended (minutes after midnight). A start time set by an admin wins;
+   otherwise a map starts 5 minutes after the one before ends, and the first map starts at the match time.
+   A map's length comes from its demo. */
+const mapSecs=m=>m.len||(m.demo?.rd?m.demo.rd.reduce((t,r)=>t+(r.d||0)+20,0):0);
+const hm2m=t=>{if(!/^\d\d:\d\d$/.test(t||''))return null;const [h,m]=t.split(':').map(Number);return h*60+m};
+const m2hm=x=>`${String(Math.floor(x/60)%24).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`;
+function mapTimes(s){let cur=hm2m(s.time);return s.maps.map((m,i)=>{
+  const st=hm2m(m.t)??(i===0?hm2m(s.time):cur);if(st==null||m.ff){return null}
+  const len=mapSecs(m),en=len?st+Math.round(len/60):null;cur=en!=null?en+5:null;return {st,en,set:!!m.t}})}
 const fmtDay=s=>{const [y,m,d]=String(s).split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):''};
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
 const num=x=>Number.isInteger(x)?String(x):x.toFixed(1);
@@ -602,11 +611,13 @@ function cleanMap(r){
   for(const w of ['a','b'])for(const sd of ['T','CT']){const src=r.stats?.[w]?.[sd]||{};for(const k in src){const v=nv(src[k]);if(v!=='')s[w][sd][String(k)]=v}}
   const mrv=parseInt(r.mr,10);const m={map:String(r.map||'').trim(),mr:mrv>0&&mrv<=30?mrv:0,len:Math.max(0,parseInt(r.len,10)||0),st:r.st==='CT'?'CT':'T',a1:n(r.a1),b1:n(r.b1),a2:n(r.a2),b2:n(r.b2),ao:n(r.ao),bo:n(r.bo),p1:['a','b'].includes(r.p1)?r.p1:'',p2:['a','b'].includes(r.p2)?r.p2:'',stats:s};if(r.ff==='a'||r.ff==='b')m.ff=r.ff;
   {const u=safeUrl(String(r.link||'').trim());if(u)m.link=u}
+  if(/^\d\d:\d\d$/.test(r.t||''))m.t=r.t;
   if(Array.isArray(r.ex)){const e=[...new Set(r.ex.map(x=>String(x||'').trim()).filter(Boolean))].slice(0,20);if(e.length)m.ex=e}
   const d=cleanDemo(r.demo);if(d)m.demo=d;return m;
 }
 const cleanSeries=r=>({id:String(r.id||uid()),cid:String(r.cid||'').slice(0,40),event:['tournament','friendly'].includes(r.event)?r.event:'',time:/^\d\d:\d\d$/.test(r.time||'')?r.time:'',date:/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:today(),type:String(r.type||''),bo:[1,3,5].includes(+r.bo)?+r.bo:1,A:String(r.A||'').trim(),B:String(r.B||'').trim(),An:!!r.An,Bn:!!r.Bn,link:String(r.link||''),notes:String(r.notes||''),maps:(Array.isArray(r.maps)?r.maps:[]).map(cleanMap).filter(m=>m.map||m.ff)});
 /* ---- team names come from the players: "Henry & Lars & Tobias".
+   Only the players on the first map count; substitutes on later maps are left out.
    A lineup that played before keeps its old order; if 2+ of them were a team before,
    that team's name comes first and the new players are added with " & ". Names set by hand (An/Bn) stay on that one match. ---- */
 function autoTeamsPrep(){
@@ -630,7 +641,7 @@ function autoTeams(){
   const L=[...D.series].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
   for(const s of L){
     for(const [g,k,f] of [['a','A','An'],['b','B','Bn']]){
-      const R=serRoster(s,g);if(!R.length)continue;
+      const R=serStarters(s,g);if(!R.length)continue;
       const order=autoOrder(R,ctx),key=[...R].sort().join('|');
       ctx.prev.set(key,{set:new Set(R),order,n:++AUTOSEQ});
       if(s[f])continue;
@@ -712,7 +723,7 @@ try{const r=localStorage.getItem(LSP);if(r)PL=normP(JSON.parse(r))}catch(e){}
 if(PUB){try{const o=window.LS_PUB||JSON.parse(PUBEL.textContent);D=normD(o.D);PL=normP(o.PL);PUBAT=o.at||0}catch(e){D=blankD();PL=blankP()}}
 let U={sel:[],swr:'',swrId:'',lbWk:null,mpage:'overview',swp:'',kmx:'all',lbMin:'1',lbSide:'all',opq:'',drot:0,h:{type:'',bo:'',map:''},r:{type:'',bo:'',mr:''},t:{type:'',bo:''},p:{type:'',min:'1',side:'all',det:false,sort:'rating',dir:-1},side:'all',det:false,gf:{event:'',time:'',bo:'',type:'',map:''},gfo:'map',af:{side:'all',own:'',opp:'',rres:'',mres:''},cmp:'',eco:false,lastType:'',pv:{tab:'overview',type:'',time:'',map:'',mr:''}};
 try{const u=JSON.parse(localStorage.getItem(UI)||'{}');for(const k in u)if(k in U)U[k]=u[k]}catch(e){}
-U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[],...(U.gf||{})};delete U.gf.size;U.gf.type='';U.af={side:'all',own:'',opp:'',rres:'',mres:'',...(U.af||{})};U.pv=U.pv||{tab:'overview'};if(!['overview','matches','career','weapons','utility','clutches','multikills','opponents'].includes(U.pv.tab))U.pv.tab='overview';
+U.gf={event:'',time:'30',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[],...(U.gf||{})};delete U.gf.size;/* 1v2 is off by default now: take it out of a saved pick once */if(!U.szv2){if(Array.isArray(U.gf.sizes))U.gf.sizes=U.gf.sizes.filter(l=>l!=='1v2');U.szv2=1}/* every visit starts on the last month; a time picked earlier isn't kept */U.gf.time='30';U.gf.from='';U.gf.to='';U.gfCustom=false;delete U.gfv;U.gf.type='';U.af={side:'all',own:'',opp:'',rres:'',mres:'',...(U.af||{})};U.pv=U.pv||{tab:'overview'};if(!['overview','matches','career','weapons','utility','clutches','multikills','opponents'].includes(U.pv.tab))U.pv.tab='overview';
 const saveUI=()=>{try{localStorage.setItem(UI,JSON.stringify(U))}catch(e){}};
 
 /* ================= save files ================= */
@@ -872,7 +883,7 @@ const tname=t=>t||'No type';
 const evOf=s=>s.event||(s.type==='Tournament'?'tournament':'friendly');
 const EVN={tournament:'Tournament',friendly:'Friendly'};
 function sOK(s,f){f=f||U.gf;if(f.event&&evOf(s)!==f.event)return false;if(Array.isArray(f.bo)?f.bo.length&&!f.bo.includes(String(s.bo)):f.bo&&s.bo!=f.bo)return false;if(f.type&&s.type!==f.type)return false;
-  if(f.time){const d=new Date();d.setDate(d.getDate()-(+f.time));if(s.date<ymd(d))return false}
+  if(f.time&&f.time!=='all'){const d=new Date();d.setDate(d.getDate()-(+f.time));if(s.date<ymd(d))return false}
   if(f.from&&s.date<f.from)return false;if(f.to&&s.date>f.to)return false;return true}
 const inL=(l,t)=>(l||[]).some(x=>same(x,t));
 /* opponents filter. With a team given, checks that team's opponent; without, checks both teams of the match */
@@ -885,7 +896,7 @@ const pOpp=(s,m,p)=>oppOK(s,p.g==='a'?s.A:s.B);
 function gl(noOpp){const f=U.gf;return D.series.filter(s=>sOK(s,f)&&(noOpp||oppOK(s))).map(s=>{const ms=s.maps.filter(m=>(Array.isArray(f.map)?!f.map.length||f.map.includes(m.map):!f.map||m.map===f.map)&&szOK(m,s,f)&&plOK(m,f));return ms.length===s.maps.length?s:{...s,maps:ms}}).filter(s=>s.maps.length)}
 /* players filter: only maps with (any of) these players, and none of the left-out ones */
 function plOK(m,f){const inc=f.plIn||[],exc=f.plEx||[];if(!inc.length&&!exc.length)return true;const ps=(m.demo?.players||[]).map(p=>p.sid);if(!ps.length)return !inc.length;return (!inc.length||inc.some(x=>ps.includes(x)))&&!exc.some(x=>ps.includes(x))}
-const gfOn=()=>Object.values(U.gf).some(v=>Array.isArray(v)?v.length:Boolean(v));
+const gfOn=()=>Object.entries(U.gf).some(([k,v])=>k==='time'?!!v&&v!=='30':Array.isArray(v)?v.length:Boolean(v));
 const filt=(l,f)=>l.filter(s=>(!f.type||s.type===f.type)&&(!f.bo||s.bo==f.bo)&&(!f.map||s.maps.some(m=>m.map===f.map))&&(!f.mr||s.maps.some(m=>m.mr==f.mr)));
 const MRS=()=>[...new Set(D.series.flatMap(s=>s.maps.map(m=>m.mr)).filter(Boolean))].sort((a,b)=>a-b).map(v=>[v,'MR'+v]);
 const fillSel=(el,label,opts,val)=>{el.innerHTML=(label!=null?`<option value="">${label}</option>`:'')+opts.map(([v,t])=>`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(t)}</option>`).join('')};
@@ -1086,7 +1097,7 @@ function perfView(s,m){
     const mi=s.maps.indexOf(m),sw=i=>swingPct(P[i].all)??0;
     let sel=P.findIndex(p=>p.sid===U.swp);if(sel<0)sel=[...P.keys()].sort((a,b)=>sw(b)-sw(a))[0];
     const [rmi,rr]=String(U.swr||'').split(':'),openR=U.swr&&U.swrId===s.id&&+rmi===mi&&R[+rr]?+rr:null;
-    const me=P[sel],myG=me.g,mine=myG==='a'?s.A:s.B,them=myG==='a'?s.B:s.A,myCol=myG==='a'?TCA:TCB,half=d.half||R.length;
+    const me=P[sel],myG=me.g,mine=myG==='a'?s.A:s.B,them=myG==='a'?s.B:s.A,myCol=myG==='a'?TCA:TCB,half=d.half||R.length,swGap=r=>r&&r<R.length&&(r===half||(r>2*half-1&&(r-2*half)%3===0));
     const val=i=>openR!=null?(rs[openR]?.[i]||0)*100:sw(i),fmt=v=>(v>0?'+':'')+v.toFixed(2)+'%',cls=v=>v>0.005?'W':v<-0.005?'L':'';
     const card=i=>`<button type="button" class="rsc${i===sel?' on':''}" data-act="swp" data-v="${esc(P[i].sid)}">${av(P[i].sid,38,P[i].name)}<span><b>${esc(pName(P[i].sid,P[i].name))}</b><em class="${cls(val(i))}">${fmt(val(i))}</em></span></button>`;
     const W=720,H=262,pl=8,pr=48,top=16,bot=10;
@@ -1094,7 +1105,7 @@ function perfView(s,m){
     if(openR==null){
       const vals=R.map((x,r)=>(rs[r]?.[sel]||0)*100),mx=Math.max(20,...vals.map(Math.abs)),lim=Math.ceil(mx/20)*20,cw=(W-pl-pr)/R.length,Y=v=>top+(H-top-bot)*(0.5-v/(2*lim));
       for(let v=-lim;v<=lim;v+=lim/2)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" class="${v===0?'rsz':'rsg'}"/><text x="${W-pr+8}" y="${Y(v)+3.5}" class="fx">${v>0?'+':''}${Math.round(v)} %</text>`;
-      if(half<R.length)g+=`<line x1="${pl+half*cw}" x2="${pl+half*cw}" y1="${top}" y2="${H-bot}" class="rsh"/>`;
+      R.forEach((x,r)=>{if(swGap(r))g+=`<line x1="${pl+r*cw}" x2="${pl+r*cw}" y1="${top}" y2="${H-bot}" class="rsh"/>`});
       R.forEach((x,r)=>{const v=vals[r],cx=pl+r*cw+cw/2,bw=Math.max(4,Math.min(14,cw*0.5)),y0=Y(0),y1=Y(v),[w,why]=d.rounds[r],won=w===myG;
         const k=x.ki.filter(z=>z[0]===sel&&P[z[1]]?.g!==myG&&!(z[3]&256)).length,died=x.ki.some(z=>z[1]===sel),dmg=(x.dm||[]).filter(z=>z[0]===sel&&P[z[1]]?.g!==myG).reduce((t,z)=>t+z[2],0);
         const tip=`Round ${r+1}: ${fmt(v)}\n${won?'Won':'Lost'} (${WHY[why]})\n${k} kill${k===1?'':'s'}${x.dm?`, ${dmg} damage`:''}, ${died?'died':'survived'}\nClick for the round`;
@@ -1137,7 +1148,7 @@ function perfView(s,m){
       });
       body+=`<details class="rsev"><summary>All events</summary><div class="scroll"><table class="rdt"><thead><tr><th>Time</th><th>Event</th><th class="n">Alive</th><th class="n">${esc(mine)} win %</th><th>Swing</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details>`;
     }
-    const strip=R.map((x,r)=>{const [w,why]=d.rounds[r];return `${r===half&&half<R.length?'<span class="rsgap"></span>':''}<button type="button" class="rsi${openR===r?' on':''}" style="color:${w==='a'?TCA:TCB}" data-act="swr" data-v="${openR===r?'':mi+':'+r}" data-tip="${esc(`Round ${r+1}: ${w==='a'?s.A:s.B} (${WHY[why]})`)}">${ICO[why]||ICO.other}</button>`}).join('');
+    const strip=R.map((x,r)=>{const [w,why]=d.rounds[r];return `${swGap(r)?'<span class="rsgap"></span>':''}<button type="button" class="rsi${openR===r?' on':''}" style="color:${w==='a'?TCA:TCB}" data-act="swr" data-v="${openR===r?'':mi+':'+r}" data-tip="${esc(`Round ${r+1}: ${w==='a'?s.A:s.B} (${WHY[why]})`)}">${ICO[why]||ICO.other}</button>`}).join('');
     const hv=openR!=null?(rs[openR]?.[sel]||0)*100:sw(sel);
     swing=`<div class="box"><h2><span>Round swing</span></h2><div class="rsw swdet">
       <div class="rsrow">${iA.map(card).join('')}</div>
@@ -1179,7 +1190,9 @@ function ecoView(s,m){
   let g='';const step=mxE>40000?10000:mxE>16000?5000:mxE>6000?2000:1000;
   for(let v=0;v<=mxE;v+=step)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2c2828"/><text x="${pl-6}" y="${Y(v)+3.5}" text-anchor="end" class="fx">${(v/1000).toFixed(v%1000?1:0)}k</text>`;
   for(const [v,l,c] of [[3900*n,'Full buy','#c9d34a'],[1000*n,'Eco','#e8b04a']])g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-opacity=".7"/><text x="${W-pr+5}" y="${Y(v)+3.5}" class="fx" fill="${c}" style="fill:${c}">${l}</text>`;
-  if(half<R.length)g+=`<line x1="${(X(half-1)+X(half))/2}" x2="${(X(half-1)+X(half))/2}" y1="${top}" y2="${H-bot}" stroke="#4a4444" stroke-dasharray="3 3"/>`;
+  /* a split at every half, overtime halves too */
+  const gap=r=>r&&r<R.length&&(r===half||(r>2*half-1&&(r-2*half)%3===0));
+  R.forEach((x,r)=>{if(gap(r))g+=`<line x1="${(X(r-1)+X(r))/2}" x2="${(X(r-1)+X(r))/2}" y1="${top}" y2="${H-bot}" stroke="#4a4444" stroke-dasharray="3 3"/>`});
   const line=(k,col,dash)=>`<polyline fill="none" stroke="${col}" stroke-width="2" ${dash?'stroke-dasharray="5 4"':''} points="${R.map((x,r)=>X(r)+','+Y(x.eq[k])).join(' ')}"/>`;
   g+=line(0,TCA)+line(1,TCB,1);
   R.forEach((x,r)=>{const w=d.rounds[r][0];for(const [k,gg,col,nn] of [[0,'a',TCA,na],[1,'b',TCB,nb]]){const won=w===gg,tip=`Round ${r+1}: ${gg==='a'?s.A:s.B}\n$${x.eq[k].toLocaleString('en')} equipment\n${buyType(x.eq[k],nn,isP(r))}, ${won?'won':'lost'}`;
@@ -1190,9 +1203,10 @@ function ecoView(s,m){
   const br=(k,gg,nn)=>{const c={};BUYS.forEach(b=>c[b]={p:0,w:0});R.forEach((x,r)=>{const b=buyType(x.eq[k],nn,isP(r));c[b].p++;if(d.rounds[r][0]===gg)c[b].w++});
     return `<table class="ebt"><tbody>${BUYS.map(b=>`<tr><td>${bico(b)} ${b} rounds <small class="mu">${b==='Pistol'?'':b==='Eco'?`(under $${(1000*nn/1000).toFixed(0)}k)`:b==='Semi-eco'?`($${nn}k-${2*nn}k)`:b==='Semi-buy'?`($${2*nn}k-${(3.9*nn).toFixed(1)}k)`:`($${(3.9*nn).toFixed(1)}k+)`}</small></td><td class="n">${c[b].p} <span class="mu">(${c[b].w} won)</span></td></tr>`).join('')}</tbody></table>`};
   const breakdown=`<div class="box"><h2><span>Round breakdown by round start equipment value</span></h2><div class="ebg"><div><h3>${esc(s.A)}</h3>${br(0,'a',na)}</div><div><h3>${esc(s.B)}</h3>${br(1,'b',nb)}</div></div></div>`;
-  /* round history by half */
-  const parts=[['First half',0,Math.min(half,R.length)],...(half<R.length?[['Second half',half,Math.min(2*half,R.length)]]:[]),...(R.length>2*half?[['Overtime',2*half,R.length]]:[])];
-  const hist=parts.map(([t,a,b])=>`<div class="box"><h2><span>${t} round history</span></h2><div class="scroll"><div class="erh" style="grid-template-columns:120px repeat(${b-a},26px)">${[['a',0,na,s.A,TCA],['b',1,nb,s.B,TCB]].map(([gg,k,nn,name,col])=>`<span class="ern">${esc(name)}</span>${R.slice(a,b).map((x,j)=>{const r=a+j,won=d.rounds[r][0]===gg,bt=buyType(x.eq[k],nn,isP(r));return `<span class="erc${won?' w':''}" style="${won?`color:${col}`:''}" data-tip="${esc(`Round ${r+1}: ${name}\n${bt}, $${x.eq[k].toLocaleString('en')}\n${won?'Won':'Lost'}`)}">${bico(bt)}</span>`}).join('')}`).join('')}<span></span>${R.slice(a,b).map((x,j)=>`<span class="ernum">${a+j+1}</span>`).join('')}</div></div></div>`).join('');
+  /* one round history, split at every half and every overtime half, like round swing */
+  const cols=['120px'];R.forEach((x,r)=>{if(gap(r))cols.push('10px');cols.push('minmax(14px,26px)')});
+  const cells=f=>R.map((x,r)=>(gap(r)?'<span></span>':'')+f(x,r)).join('');
+  const hist=`<div class="box"><h2><span>Round history</span></h2><div class="scroll"><div class="erh erh1" style="grid-template-columns:${cols.join(' ')}">${[['a',0,na,s.A,TCA],['b',1,nb,s.B,TCB]].map(([gg,k,nn,name,col])=>`<span class="ern">${esc(name)}</span>${cells((x,r)=>{const won=d.rounds[r][0]===gg,bt=buyType(x.eq[k],nn,isP(r));return `<span class="erc${won?' w':''}" style="${won?`color:${col}`:''}" data-tip="${esc(`Round ${r+1}: ${name}\n${bt}, $${x.eq[k].toLocaleString('en')}\n${won?'Won':'Lost'}`)}">${bico(bt)}</span>`})}`).join('')}<span></span>${cells((x,r)=>`<span class="ernum">${r+1}</span>`)}</div></div></div>`;
   return chart+breakdown+hist+roundsBox(s,m,true);
 }
 
@@ -1209,10 +1223,9 @@ function renderMatch(id){
   const logo=t=>tLogo(t,'blg',initials(t));
   const what=one?esc(s.maps[0].map):'Best of '+s.bo,big=s.time?esc(s.time):what;
   /* end time: start + every map's length (from the demo), plus a short break between maps */
-  const mapSecs=m=>m.len||(m.demo?.rd?m.demo.rd.reduce((t,r)=>t+(r.d||0)+20,0):0);
-  const played=s.maps.reduce((t,m)=>t+mapSecs(m),0),breaks=Math.max(0,s.maps.length-1)*300;
-  let endTip='';if(s.time&&played){const [hh,mm]=s.time.split(':').map(Number),st=hh*60+mm,en=st+Math.round((played+breaks)/60),f=x=>`${String(Math.floor(x/60)%24).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`,dur=en-st;
-    endTip=`Started ${s.time}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m`}
+  const MT=mapTimes(s),mts=MT.filter(Boolean),last=[...mts].reverse().find(x=>x.en!=null);
+  let endTip='';if(mts.length&&last){const st=mts[0].st,en=last.en+(last.en<st?1440:0),f=m2hm,dur=en-st;
+    endTip=`Started ${f(st)}\nEnded ${f(en)}${en>=1440?' (next day)':''}\nLength ${dur>=60?Math.floor(dur/60)+'h ':''}${dur%60}m`}
   const head=`<div class="bnr" style="--ha:${hue(s.A)};--hb:${hue(s.B)}">
     <div class="bt"><a class="btl" href="${tlink(s.A)}">${logo(s.A)}<b>${esc(s.A)}</b></a><span class="${wc(top[0],top[1])}">${top[0]}</span></div>
     <div class="bc"><div class="bbig${s.time?' btime':''}"${endTip?` data-tip="${esc(endTip)}"`:''}>${big}</div><small>${esc(fmtDay(s.date).replace(/^\w+, /,''))}</small><span>${s.time?(one?what+' ':'')+esc(s.type||''):esc(s.type||'')}</span><b>Match over</b></div>
@@ -1293,9 +1306,9 @@ function renderMatch(id){
   const si=D.series.indexOf(s),before=z=>z===s||z.date<s.date||(z.date===s.date&&(z.time&&s.time?z.time<s.time||(z.time===s.time&&D.series.indexOf(z)<si):D.series.indexOf(z)<si));
   const pair=D.series.filter(z=>((same(z.A,s.A)&&same(z.B,s.B))||(same(z.A,s.B)&&same(z.B,s.A)))&&before(z)).sort(byDate);
   let wa=0,wb=0,ot=0;const hr=[];
-  for(const z of pair)for(const m of z.maps){if(m.ff)continue;const [p,q]=mapScore(m),ma=same(z.A,s.A)?p:q,mb=same(z.A,s.A)?q:p;if(ma>mb)wa++;else if(mb>ma)wb++;if(m.ao||m.bo)ot++;hr.push({z,m,ma,mb})}
+  for(const z of pair)for(const m of z.maps.slice().reverse()){if(m.ff)continue;const [p,q]=mapScore(m),ma=same(z.A,s.A)?p:q,mb=same(z.A,s.A)?q:p;if(ma>mb)wa++;else if(mb>ma)wb++;if(m.ao||m.bo)ot++;hr.push({z,m,ma,mb})}
   body+=`<div class="box"><h2><span>Head to head</span></h2><div class="h2s"><div>${esc(s.A)}</div><div><b>${wa}</b><small>Wins</small></div><div><b>${ot}</b><small>Overtimes</small></div><div><b>${wb}</b><small>Wins</small></div><div style="justify-content:flex-end">${esc(s.B)}</div></div>
-    <div class="scroll"><table class="h2l"><tbody>${hr.map(({z,m,ma,mb},i)=>{const gi=[...new Set(hr.slice(0,i+1).map(h=>h.z.id))].length-1,first=!i||hr[i-1].z.id!==z.id;return `<tr data-href="#match/${esc(z.id)}" style="cursor:pointer" class="${[gi%2?'g2':'g1',z.id===s.id?'cur':''].join(' ')}"><td class="mu">${esc(dmy(z.date))}</td><td class="${ma>mb?'b':''}">${esc(s.A)}</td><td class="${mb>ma?'b':''}">${esc(s.B)}</td><td class="mu">${first?`${z.time?esc(z.time):'BO'+z.bo}${sLab(z)?' '+esc(sLab(z)):''}`:''}</td><td class="mu">${esc(m.map)}</td><td class="n"><span class="${wc(ma,mb)}">${ma}</span> - <span class="${wc(mb,ma)}">${mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
+    <div class="scroll"><table class="h2l"><tbody>${hr.map(({z,m,ma,mb},i)=>{const gi=[...new Set(hr.slice(0,i+1).map(h=>h.z.id))].length-1,first=!i||hr[i-1].z.id!==z.id;return `<tr data-href="#match/${esc(z.id)}" style="cursor:pointer" class="${[gi%2?'g2':'g1',z.id===s.id?'cur':''].join(' ')}"><td class="mu">${esc(dmy(z.date))}</td><td class="${ma>mb?'b':''}">${esc(s.A)}</td><td class="${mb>ma?'b':''}">${esc(s.B)}</td><td class="mu">${(()=>{const t=mapTimes(z)[z.maps.indexOf(m)],own=t&&t.set?m2hm(t.st):'';return first?`${own||(z.time?esc(z.time):'BO'+z.bo)}${sLab(z)?' '+esc(sLab(z)):''}`:own})()}</td><td class="mu">${esc(m.map)}</td><td class="n"><span class="${wc(ma,mb)}">${ma}</span> - <span class="${wc(mb,ma)}">${mb}</span></td></tr>`}).join('')}</tbody></table></div></div>`;
   /* page tabs: Overview / Performance / Economy */
   const pg=U.mpage||'overview',anyDemo=s.maps.some(m=>m.demo);
   const ptabs=`<div class="tabs mpt">${[['overview','Overview'],['perf','Performance'],['eco','Economy']].map(([k,l])=>`<button type="button" data-act="mpage" data-v="${k}" class="${pg===k?'on':''}"${k!=='overview'&&!anyDemo?' disabled title="Needs a demo"':''}>${l}</button>`).join('')}</div>`;
@@ -1789,6 +1802,8 @@ let IMP={files:[],groups:[],busy:false,gn:0};
 const fEnd=f=>f.lm+((f.res?.len||0)+(f.res?.tail||0))*1000;
 const gFiles=g=>IMP.files.filter(f=>f.res&&f.g===g.id).sort((a,b)=>a.o-b.o);
 const sidsOf=(fs,g)=>[...new Set(fs.flatMap(f=>f.res.players.filter(p=>p.g===g).map(p=>p.sid)))];
+/* who a team is named after: the players on the first map, so substitutes who come in later are left out */
+const serStarters=(s,g)=>{for(const m of s.maps){const l=m.demo?m.demo.players.filter(p=>p.g===g).map(p=>p.sid):[];if(l.length)return [...new Set(l)]}return []};
 const serRoster=(s,g)=>[...new Set(s.maps.flatMap(m=>m.demo?m.demo.players.filter(p=>p.g===g).map(p=>p.sid):[]))];
 const teamRoster=name=>[...(rosterIndex().get(String(name||'').toLowerCase())?.ids||[])];
 const fixBo=s=>{if(s.maps.length>s.bo)s.bo=s.maps.length<=3?3:5};
@@ -1822,7 +1837,7 @@ function setupGroup(g){
   for(const f of fs)alignTo(f,refA,refB);
   if(!g.named){
     const ix=rosterIndex();
-    const nm=k=>{const x=fs.flatMap(f=>f.res.players.filter(p=>p.g===k)),u=[...new Set(x.map(p=>p.sid))];
+    const nm=k=>{const x=(fs.find(f=>f.res.players.some(p=>p.g===k))||fs[0]).res.players.filter(p=>p.g===k),u=[...new Set(x.map(p=>p.sid))];
       const top=x.slice().sort((p,q)=>q.all.k-p.all.k)[0];
       return autoNameFor(u)||guessTeam(u,ix)||(top?pName(top.sid,top.name):'Team '+k.toUpperCase())};
     g.A=nm('a');g.B=nm('b');g.named=true;
@@ -2063,7 +2078,7 @@ function renderAdd(){
       <span class="mnote">${m.demo?`<span class="dmk">Demo</span>`:'<span class="mu" title="No demo, so only the score is saved">Score only</span>'}</span>
       <span class="macts">${i?ib('eup','up','Move up',`data-i="${i}"`):'<i class="ibx"></i>'}${i<d.maps.length-1?ib('edn','down','Move down',`data-i="${i}"`):'<i class="ibx"></i>'}${ib('eflip','swap','Swap the two teams on this map',`data-i="${i}"`)}${ib('erep','up2',m.demo?'Replace the demo':'Upload the demo for this map',`data-i="${i}"`)}
         <select class="mmv" data-mk="move" data-i="${i}" aria-label="Move to another match" title="Move to another match"><option value="">Move…</option><option value="new">To a new match</option>${others.map(x=>`<option value="${esc(x.id)}">To ${esc(`${x.A} vs ${x.B}, ${dmy(x.date)}`)}</option>`).join('')}</select>
-        ${ib('erm','x','Remove this map',`data-i="${i}"`)}</span>${m.demo?`<span class="dfl" title="${esc(m.demo.file||'')}">${m.demo.file?esc(m.demo.file):'Demo file name wasn’t saved for this map'}</span>`:''}<input class="mlk" type="url" data-mk="link" data-i="${i}" value="${esc(m.link||'')}" placeholder="Xplay link for ${esc(m.map||'this map')}" autocomplete="off" aria-label="Xplay link for this map"></div>`}).join('');
+        ${ib('erm','x','Remove this map',`data-i="${i}"`)}</span>${m.demo?`<span class="dfl" title="${esc(m.demo.file||'')}">${m.demo.file?esc(m.demo.file):'Demo file name wasn’t saved for this map'}</span>`:''}<span class="mlr"><input class="mtm" type="time" data-mk="t" data-i="${i}" value="${esc(m.t||'')}" aria-label="Map start time" data-tip="When this map started"><input class="mlk" type="url" data-mk="link" data-i="${i}" value="${esc(m.link||'')}" placeholder="Xplay link for ${esc(m.map||'this map')}" autocomplete="off" aria-label="Xplay link for this map"></span></div>`}).join('');
   const pend=ED.pend.map(p=>`<div class="mrow lock"><span></span><span></span><span class="mnm">${esc(p.name)}</span><span></span><span></span><span class="mnote">${p.err?`<span class="err">${esc(p.err)}</span>`:'<span class="prog"><i></i></span> <span class="mu">Reading</span>'}</span><span class="macts">${p.err?ib('epx','x','Hide',`data-p="${ED.pend.indexOf(p)}"`):''}</span></div>`).join('');
   const nM=d.maps.length,bo=+d.bo;
   $('#af').innerHTML=`<div class="box"><h2>Edit match <small><a href="#match/${esc(s.id)}">Back to the match</a></small></h2><div class="fg">
@@ -2124,7 +2139,7 @@ $('#af').addEventListener('click',e=>{
   const mv=(j)=>{const [m]=M.splice(i,1);M.splice(j,0,m);renderAdd()};
   if(a==='eup')mv(i-1);
   if(a==='edn')mv(i+1);
-  if(a==='eauto'){const k=b.dataset.k;draft[k+'n']=false;draft[k]=autoNameFor(serRoster(draft,k==='A'?'a':'b'))||draft[k];renderAdd();return}
+  if(a==='eauto'){const k=b.dataset.k;draft[k+'n']=false;draft[k]=autoNameFor(serStarters(draft,k==='A'?'a':'b'))||draft[k];renderAdd();return}
   if(a==='eflip'){flipMap(M[i]);renderAdd()}
   if(a==='erep'){edRep=i;$('#ed-in').click()}
   if(a==='erm'){const [m]=M.splice(i,1);ED.undo={msg:`Removed ${m.map||'a map'}.`,fn:()=>M.splice(i,0,m)};renderAdd()}
@@ -2141,6 +2156,7 @@ $('#af').addEventListener('input',e=>{
     if(k==='map')m.map=t.value;
     if(k==='ff')m.ff=t.value==='b'?'b':'a';
     if(k==='link')m.link=t.value.trim();
+    if(k==='t'){if(/^\d\d:\d\d$/.test(t.value))m.t=t.value;else delete m.t}
     if(k==='mr')m.mr=+t.value;
     if(k==='sa'||k==='sb'){const v=Math.max(0,parseInt(t.value,10)||0);if(k==='sa'){m.a1=v;m.a2=0;m.ao=0}else{m.b1=v;m.b2=0;m.bo=0}}
     if(k==='move'&&t.value){const to=t.value,[mm]=d.maps.splice(i,1);d.moves.push({m:mm,to});ED.undo={msg:`${mm.map||'The map'} will move when you save.`,fn:()=>{const j=d.moves.findIndex(x=>x.m===mm);if(j>-1)d.moves.splice(j,1);d.maps.splice(i,0,mm)}};renderAdd()}
@@ -2158,7 +2174,7 @@ $('#af').addEventListener('submit',e=>{
   else if(String(d.link||'').trim()&&!safeUrl(String(d.link).trim()))er='The series link should start with https://';
   else if(ms.some(m=>m.link&&!safeUrl(m.link))){const k=ms.findIndex(m=>m.link&&!safeUrl(m.link));er=`The Xplay link for map ${k+1} should start with https://`}
   if(er){$('#err').textContent=er;return}
-  const s=cleanSeries({...d,A,B,link:String(d.link||'').trim(),notes:String(d.notes||'').trim(),maps:ms});fixBo(s);
+  const s=cleanSeries({...d,A,B,link:String(d.link||'').trim(),notes:String(d.notes||'').trim(),maps:ms});fixBo(s);if(s.maps[0]?.t)s.time=s.maps[0].t;
   const i=D.series.findIndex(x=>x.id===editing);if(i>-1)D.series[i]=s;
   const nw=d.moves.filter(x=>x.to==='new').map(x=>x.m);
   if(nw.length){const ns=cleanSeries({...s,id:uid(),cid:'',link:'',notes:'',bo:nw.length>3?5:nw.length>1?3:1,maps:nw});D.series.push(ns)}
@@ -2262,8 +2278,8 @@ document.addEventListener('click',e=>{
   if(a==='mpick'){U.mapsPick=U.mapsPick===b.dataset.v?'':b.dataset.v;U.mapsN=40;saveUI();render();return}
   if(a==='mapsmore'){U.mapsN=(U.mapsN||40)+60;render();return}
   if(a==='actref'){loadActivity();return}
-  if(a==='gfdates'){if(b.dataset.v==='1'){if(e.detail<2)return;U.gfCustom=true;U.gf.time=''}else{U.gfCustom=false;U.gf.from='';U.gf.to=''}saveUI();render();return}
-  if(a==='gfclr'){U.gf={event:'',time:'',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[]};U.gfCustom=false;U.opq='';U.plq='';saveUI();render()}
+  if(a==='gfdates'){if(b.dataset.v==='1'){if(e.detail<2)return;U.gfCustom=true;U.gf.time=''}else{U.gfCustom=false;U.gf.from='';U.gf.to='';if(!U.gf.time)U.gf.time='30'}saveUI();render();return}
+  if(a==='gfclr'){U.gf={event:'',time:'30',from:'',to:'',bo:'',type:'',map:'',sizes:null,opIn:[],opEx:[],plIn:[],plEx:[]};U.gfCustom=false;U.opq='';U.plq='';saveUI();render()}
   if(a==='pside'){U.p.side=b.dataset.v;saveUI();renderPlayers()}
   if(a==='h2hpair'){U.sel=[b.dataset.a,b.dataset.b];U.h={type:'',bo:'',map:''};saveUI()}
   if(a==='team'){const t=b.dataset.team,c={};for(const s of D.series){const o=same(s.A,t)?s.B:same(s.B,t)?s.A:null;if(o)c[o]=(c[o]||0)+1}U.sel=[t,Object.entries(c).sort((x,y)=>y[1]-x[1])[0]?.[0]];U.h={type:'',bo:'',map:''};saveUI()}
@@ -2317,13 +2333,15 @@ const sLab=s=>[...new Set(s.maps.map(m=>mLabel(m,s)))].filter(l=>l!=='Other').jo
 function sizesAll(){const c=new Map();for(const s of D.series)for(const m of s.maps){const l=mLabel(m,s);c.set(l,(c.get(l)||0)+1)}
   const ord=D.settings.types.map(t=>t.replace(/\s+/g,'').toLowerCase()),k=l=>{const i=ord.indexOf(l.toLowerCase());return i>-1?i:l==='Other'?999:100+l.split('v').reduce((t,x)=>t+ +x,0)};
   return [...c.keys()].sort((a,b)=>k(a)-k(b)||a.localeCompare(b)).map(l=>[l,c.get(l)])}
-const szDef=()=>sizesAll().map(x=>x[0]).filter(l=>l!=='1v1');
-const szOK=(m,s,f)=>{const z=(f||U.gf).sizes,l=mLabel(m,s);return Array.isArray(z)?z.includes(l):l!=='1v1'};
+/* game sizes that are off until someone turns them on */
+const SZOFF=['1v1','1v2'];
+const szDef=()=>sizesAll().map(x=>x[0]).filter(l=>!SZOFF.includes(l));
+const szOK=(m,s,f)=>{const z=(f||U.gf).sizes,l=mLabel(m,s);return Array.isArray(z)?z.includes(l):!SZOFF.includes(l)};
 const sized=l=>l.map(s=>{const ms=s.maps.filter(m=>szOK(m,s));return ms.length===s.maps.length?s:{...s,maps:ms}}).filter(s=>s.maps.length);
 function szMore(){
   if(Array.isArray(U.gf.sizes))return '';
-  const n=D.series.reduce((t,s)=>t+s.maps.filter(m=>is1v1(m,s)).length,0);
-  return n?` <button type="button" class="sm" data-act="gszall">Show 1v1s too (${n} map${n===1?'':'s'})</button>`:'';
+  const n=D.series.reduce((t,s)=>t+s.maps.filter(m=>SZOFF.includes(mLabel(m,s))).length,0);
+  return n?` <button type="button" class="sm" data-act="gszall">Show 1v1s and 1v2s too (${n} map${n===1?'':'s'})</button>`:'';
 }
 
 /* ================= maps page: every map result, plus win streaks ================= */
@@ -2701,8 +2719,8 @@ function renderFilters(){
   const seg=(k,opts)=>`<div class="fseg" role="group">${opts.map(([v,t,tip])=>`<button type="button" data-act="gf" data-k="${k}" data-v="${esc(v)}" class="${String(f[k]||'')===String(v)?'on':''}"${tip?` title="${esc(tip)}"`:''}>${esc(t)}</button>`).join('')}</div>`;
   const sel=(k,all,opts)=>`<select class="fsel${f[k]?' set':''}" data-gfs="${k}" aria-label="${esc(all)}"><option value="">${esc(all)}</option>${opts}</select>`;
   const opts=(k,l)=>l.map(([v,t])=>`<option value="${esc(v)}"${String(f[k])===String(v)?' selected':''}>${esc(t)}</option>`).join('');
-  const custom=U.gfCustom||f.from||f.to,tv=custom?'custom':String(f.time||'');
-  const time=`${custom?'':`<select class="fsel${tv?' set':''}" data-gft aria-label="Time">${[['','All time'],['7','Last week'],['30','Last month'],['90','Last 3 months'],['180','Last 6 months'],['365','Last year']].map(([v,t])=>`<option value="${v}"${tv===v?' selected':''}>${t}</option>`).join('')}</select>`}${custom?`<div class="fdates"><label>From<input type="date" data-gfd="from" value="${esc(f.from)}"></label><label>To<input type="date" data-gfd="to" value="${esc(f.to)}"></label></div>`:''}`;
+  const custom=U.gfCustom||f.from||f.to,tv=custom?'custom':String(f.time||'all');
+  const time=`${custom?'':`<select class="fsel${tv!=='30'?' set':''}" data-gft aria-label="Time">${[['all','All time'],['7','Last week'],['30','Last month'],['90','Last 3 months'],['180','Last 6 months'],['365','Last year']].map(([v,t])=>`<option value="${v}"${tv===v?' selected':''}>${t}</option>`).join('')}</select>`}${custom?`<div class="fdates"><label>From<input type="date" data-gfd="from" value="${esc(f.from)}"></label><label>To<input type="date" data-gfd="to" value="${esc(f.to)}"></label></div>`:''}`;
   const pick=k=>Array.isArray(f[k])?f[k]:f[k]?[String(f[k])]:[];
   const chipB=(k,v,t)=>{const l=pick(k),on=l.includes(v);return `<button type="button" data-act="gtog" data-k="${k}" data-v="${esc(v)}" class="${on?'on':''}" aria-pressed="${on}" title="${l.length&&!on?'Add '+esc(t):on?'Remove '+esc(t):'Only '+esc(t)}">${esc(t)}</button>`};
   const maps=`<select class="fsel${f.map?' set':''}" data-gfs="map" aria-label="Map"><option value="">All maps</option>${mapGroups().map(([g,l])=>`${g?`<optgroup label="${esc(g)}">`:''}${l.map(m=>`<option${f.map===m?' selected':''}>${esc(m)}</option>`).join('')}${g?'</optgroup>':''}`).join('')}</select>`;
@@ -2715,7 +2733,7 @@ function renderFilters(){
   const plw=`<div class="frow"><button type="button" class="fopb${pcnt?' set':''}" data-act="gfo" data-v="pl"><span>${pcnt?[pin.length?'Only '+pin.length:'',pex.length?'Not '+pex.length:''].filter(Boolean).join(', ')+' player'+(pcnt>1?'s':''):'All players'}</span>${chev(popen)}</button>${pchips&&!popen?`<div class="chips">${pchips}</div>`:''}${popen?`<div class="fo fop">${pchips?`<div class="chips">${pchips}</div>`:''}<input type="search" data-plq placeholder="Search player" value="${esc(U.plq||'')}"><div id="pll">${plList()}</div></div>`:''}</div>`;
   const n=gl().reduce((t,s)=>t+s.maps.length,0),on=gfOn();
   $('#gfil').innerHTML=`<div class="fhd"><h3>Filters</h3>${on?'<button type="button" class="fclr2" data-act="gfclr">Clear all</button>':''}</div><div class="fbody">
-    <div class="frow"><span class="fl">Game size <span class="flk">${Array.isArray(f.sizes)?'<button type="button" data-act="gszdef" title="Everything except 1v1">Reset</button>':''}${(Array.isArray(f.sizes)?f.sizes:szDef()).length<sizesAll().length?'<button type="button" data-act="gszall">All</button>':''}${(Array.isArray(f.sizes)?f.sizes:szDef()).length?'<button type="button" data-act="gsznone">None</button>':''}</span></span><div class="fchips">${sizesAll().map(([l,n])=>{const on=Array.isArray(f.sizes)?f.sizes.includes(l):l!=='1v1';return `<button type="button" data-act="gsz" data-v="${esc(l)}" class="${on?'on':''}" aria-pressed="${on}" title="${n} map${n===1?'':'s'}">${esc(l)}</button>`}).join('')||'<span class="fhint">No games yet</span>'}</div></div>
+    <div class="frow"><span class="fl">Game size <span class="flk">${Array.isArray(f.sizes)?'<button type="button" data-act="gszdef">Reset</button>':''}</span></span><div class="fchips">${sizesAll().map(([l,n])=>{const on=Array.isArray(f.sizes)?f.sizes.includes(l):!SZOFF.includes(l);return `<button type="button" data-act="gsz" data-v="${esc(l)}" class="${on?'on':''}" aria-pressed="${on}" title="${n} map${n===1?'':'s'}">${esc(l)}</button>`}).join('')||'<span class="fhint">No games yet</span>'}</div></div>
     <div class="frow"><span class="fl">Time <span class="flk">${U.gfCustom||f.from||f.to?'<button type="button" data-act="gfdates" data-v="0">Back to presets</button>':'<button type="button" data-act="gfdates" data-v="1" title="Double-click to pick dates">Pick dates</button>'}</span></span>${time}</div>
     <div class="frow"><span class="fl">Format ${pick('bo').length?'<span class="flk"><button type="button" data-act="gf" data-k="bo" data-v="">All</button></span>':''}</span><div class="fchips">${BOS.map(([v,t])=>chipB('bo',String(v),t)).join('')}</div></div>
     <div class="frow"><span class="fl">Maps ${pick('map').length?'<span class="flk"><button type="button" data-act="gf" data-k="map" data-v="">All</button></span>':''}</span><div class="fchips">${[...new Set(mapsAll().map(niceMap))].filter(Boolean).sort((a,b)=>a.localeCompare(b)).map(m=>chipB('map',m,m)).join('')||'<span class="fhint">No maps yet</span>'}</div></div>
